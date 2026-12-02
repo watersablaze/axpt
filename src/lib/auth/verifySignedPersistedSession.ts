@@ -1,6 +1,6 @@
 import { jwtVerify } from 'jose'
 
-import type { SessionPayload } from '@/shared/types/auth'
+import type { SessionPayload, VerifiedSessionPayload } from '@/shared/types/auth'
 import {
   isActivePersistedSession,
   type PersistedSessionRecord,
@@ -15,7 +15,7 @@ export async function verifySignedPersistedSession(
   signingSecret: Uint8Array,
   lookup: SessionLookup,
   now: Date = new Date(),
-): Promise<SessionPayload | null> {
+): Promise<VerifiedSessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, signingSecret, {
       algorithms: ['HS256'],
@@ -49,7 +49,11 @@ export async function verifySignedPersistedSession(
       return null
     }
 
-    return payload as unknown as SessionPayload
+    const id = session?.id
+    return {
+      ...(payload as unknown as SessionPayload),
+      persistedSessionId: typeof id === "string" && id.trim() === id && id.length > 0 ? id : null,
+    }
   } catch {
     return null
   }

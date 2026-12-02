@@ -1,0 +1,24 @@
+{
+  "note": "Synthetic canonical-envelope vector only; ASCII keys and string/integer/boolean values; not proof of full RFC 8785 conformance or complete LOE validation.",
+  "canonical": "{\"declarationDigest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"domain\":\"FW-LOE-SUBMISSION-DIGEST-V1\",\"grant\":\"synthetic-g1\",\"instrument\":\"KG-FWI-PA-2026-001\",\"invitation\":\"synthetic-i1\",\"member\":\"synthetic-m1\",\"nomination\":\"synthetic-n1\",\"particulars\":{\"authority\":[\"NEGOTIATE\",\"REPRESENT\"],\"ethicalAffirmation\":true,\"quantity\":\"50\"},\"recipient\":\"synthetic-u1\",\"version\":1}",
+  "sha256": "54c579d6e340cf0f252770e54c99bbe2eccd765824f935b87b23c3a639975ea9",
+  "input": {
+    "domain": "FW-LOE-SUBMISSION-DIGEST-V1",
+    "instrument": "KG-FWI-PA-2026-001",
+    "version": 1,
+    "nomination": "synthetic-n1",
+    "invitation": "synthetic-i1",
+    "grant": "synthetic-g1",
+    "recipient": "synthetic-u1",
+    "member": "synthetic-m1",
+    "declarationDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "particulars": {
+      "authority": [
+        "NEGOTIATE",
+        "REPRESENT"
+      ],
+      "quantity": "50",
+      "ethicalAffirmation": true
+    }
+  }
+}

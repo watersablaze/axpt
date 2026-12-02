@@ -1,20 +1,21 @@
 import { prisma } from '@/infrastructure/db/prisma'
 import { SIGNING_SECRET } from '@/infrastructure/env/secrets'
-import type { SessionPayload } from '@/shared/types/auth'
+import type { VerifiedSessionPayload } from '@/shared/types/auth'
 import {
   verifySignedPersistedSession,
 } from './verifySignedPersistedSession'
 
 export async function verifySessionToken(
   token: string
-): Promise<SessionPayload | null> {
-  return verifySignedPersistedSession(
+): Promise<VerifiedSessionPayload | null> {
+  const verified = await verifySignedPersistedSession(
     token,
     SIGNING_SECRET,
     async (tokenId) =>
       prisma.session.findUnique({
         where: { tokenId },
         select: {
+          id: true,
           userId: true,
           status: true,
           expiresAt: true,
@@ -23,4 +24,5 @@ export async function verifySessionToken(
         },
       }),
   )
+  return verified?.persistedSessionId ? verified : null
 }

@@ -1,0 +1,3 @@
+.root { display: grid; gap: 1rem; }
+.row { border-block-start: 1px solid currentColor; padding-block: 1rem; }
+.row button:disabled { opacity: .55; cursor: not-allowed; }

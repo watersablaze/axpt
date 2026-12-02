@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import HomeWorkspaceShell from "./HomeWorkspaceShell";
+import { loadFrenchWardLoeWorkspaceWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadFrenchWardLoeWorkspaceWithClient";
 import { createPassageRehearsalMatters } from "./passageRehearsal";
 
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -239,6 +240,7 @@ export default async function FrenchWardHomePage({
 
   return (
     <HomeWorkspaceShell
+      loeRows={await loadFrenchWardLoeWorkspaceWithClient({client: prisma, userId: principal.userId})}
       home={home}
       passageRehearsal={
         process.env.NODE_ENV === "development" &&

@@ -1,3 +1,4 @@
+import { assertLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -153,6 +154,11 @@ export async function decideInstitutionalAccessWithClient(params: {
 
     if (!request || request.status !== "PENDING") {
       throw new Error("ACCESS_REQUEST_NOT_PENDING");
+    }
+
+    // Generic approval must not provision or decline LOE requests.
+    if (String(request.scope) === "LOE_INTAKE_ACCESS") {
+      throw new Error("LOE_PURPOSE_SPECIFIC_AUTHORITY_REQUIRED");
     }
 
     if (
@@ -315,4 +321,64 @@ export async function decideInstitutionalAccessWithClient(params: {
       recipientProvisioned,
     };
   }, { timeout: 15_000 });
+}
+
+/** Purpose-specific provisioning remains disabled; no second grant writer. */
+export async function provisionLoeInstitutionalAccessWithClient(_params: unknown): Promise<never> {
+  return assertLoeRuntimeEnabled();
+}
+
+
+// 1F.7C.3: data mapping only; no delegate calls or authority admission.
+export type LoeAccessMappingInput = Readonly<{
+  requestId: string; grantId: string; recipientUserId: string;
+  recipientEmail: string; nominationEmail: string; recipientName: string;
+  institutionalAffiliation: string; recipientPosition: string; purpose: string;
+  issuerUserId: string; decisionReason: string; now: Date; expiresAt: Date;
+}>;
+export function mapLoeAccessProvisioning(input: LoeAccessMappingInput) {
+  const fields = [input.requestId,input.grantId,input.recipientUserId,input.recipientEmail,
+    input.nominationEmail,input.recipientName,input.institutionalAffiliation,input.recipientPosition,
+    input.purpose,input.issuerUserId,input.decisionReason];
+  if (fields.some(v => typeof v !== "string" || !v.trim() || v !== v.trim() || /[\u0000-\u001f\u007f]/.test(v))) throw new Error("INVALID_LOE_ACCESS_MAPPING");
+  if (input.recipientEmail !== input.nominationEmail || input.recipientEmail !== input.recipientEmail.toLowerCase() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.recipientEmail)) throw new Error("LOE_RECIPIENT_MISMATCH");
+  if (!Number.isFinite(input.now.getTime()) || !Number.isFinite(input.expiresAt.getTime()) || input.expiresAt <= input.now) throw new Error("LOE_EXPIRY_INVALID");
+  const resource = { scope: "LOE_INTAKE_ACCESS", resourceReference: "french-ward:loe-intake:v1", resourceVersion: 1 } as const;
+  const request = { id:input.requestId, requesterName:input.recipientName, requesterEmail:input.recipientEmail,
+    institutionalAffiliation:input.institutionalAffiliation, requesterCapacity:input.recipientPosition,
+    purpose:input.purpose, ...resource, status:"PENDING", createdAt:input.now } satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessRequestUncheckedCreateInput;
+  const approvalWhere = { id:input.requestId, requesterEmail:input.recipientEmail, ...resource, status:"PENDING" } satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessRequestWhereInput;
+  const approvalData = { status:"APPROVED", decisionPolicy:"FW_LOE_GOVERNING_REVIEW_V1", decisionReason:input.decisionReason,
+    decidedByUserId:input.issuerUserId, decidedAt:input.now } satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessRequestUncheckedUpdateManyInput;
+  const grant = { id:input.grantId, requestId:input.requestId, recipientUserId:input.recipientUserId,
+    recipientEmail:input.recipientEmail, ...resource, issuedByUserId:input.issuerUserId, issuedAt:input.now, expiresAt:input.expiresAt } satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessGrantUncheckedCreateInput;
+  const common = {requestId:input.requestId, actorUserId:input.issuerUserId, occurredAt:input.now};
+  const requested = {...common, type:"REQUESTED"} satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessEventUncheckedCreateInput;
+  const approved = {...common, type:"APPROVED",reason:input.decisionReason} satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessEventUncheckedCreateInput;
+  const granted = {...common, grantId:input.grantId,type:"GRANTED",metadata:{recipientUserId:input.recipientUserId,recipientProvisioned:false,accountPolicy:"EMAIL_PIN_RECIPIENT_V1"}} satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessEventUncheckedCreateInput;
+  return {request,requested,approvalWhere,approvalData,approved,grant,granted};
+}
+
+/** Prepared transaction-client writer. The operational gate MUST remain first.
+ * Future activation requires independently qualified authority and a shared lock.
+ * This function never opens a nested transaction. */
+function assertLoeProvisioningPreparationAllowed(): void {
+  assertLoeRuntimeEnabled();
+}
+
+export async function writeLoeAccessProvisioningInTransaction(
+  tx: import("@axpt/source-authority-join").Prisma.TransactionClient,
+  input: LoeAccessMappingInput,
+): Promise<void> {
+  assertLoeProvisioningPreparationAllowed();
+  const p = mapLoeAccessProvisioning(input);
+  const recipient = await tx.user.findUnique({where:{id:input.recipientUserId},select:{id:true,email:true}});
+  if (!recipient || recipient.id !== input.recipientUserId || recipient.email !== input.recipientEmail) throw new Error("LOE_CANONICAL_RECIPIENT_MISMATCH");
+  await tx.institutionalAccessRequest.create({data:p.request});
+  await tx.institutionalAccessEvent.create({data:p.requested});
+  const changed = await tx.institutionalAccessRequest.updateMany({where:p.approvalWhere,data:p.approvalData});
+  if (changed.count !== 1) throw new Error("LOE_ACCESS_APPROVAL_CONFLICT");
+  await tx.institutionalAccessEvent.create({data:p.approved});
+  await tx.institutionalAccessGrant.create({data:p.grant});
+  await tx.institutionalAccessEvent.create({data:p.granted});
 }

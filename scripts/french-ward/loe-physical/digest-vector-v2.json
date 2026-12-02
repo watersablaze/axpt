@@ -1,0 +1,48 @@
+{
+  "input": {
+    "domain": "FW-LOE-SUBMISSION-DIGEST-V1",
+    "resourceReference": "french-ward:loe-intake:v1",
+    "resourceVersion": 1,
+    "instrument": "synthetic-instrument-id",
+    "instrumentVersion": "synthetic-version-id",
+    "binding": "synthetic-binding",
+    "member": "synthetic-member",
+    "nomination": "synthetic-nomination",
+    "invitation": "synthetic-invitation",
+    "request": "synthetic-request",
+    "grant": "synthetic-grant",
+    "recipient": "synthetic-recipient",
+    "declarationDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "particulars": {
+      "legalName": "Synthetic KG",
+      "jurisdiction": "ZA",
+      "representative": "Synthetic",
+      "position": "Representative",
+      "email": "test@example.invalid",
+      "mission": "Test",
+      "classification": "ROUGH",
+      "ownership": "OWN",
+      "readiness": "READY",
+      "valuationStatus": "NOT_YET",
+      "authority": [
+        "NEGOTIATE",
+        "REPRESENT"
+      ],
+      "objectives": [
+        "MARKETS"
+      ],
+      "capacity": [
+        "OWNER"
+      ],
+      "documents": [
+        "REGISTRATION"
+      ],
+      "ethicalAffirmation": true,
+      "accuracyAffirmation": true,
+      "nonBindingAffirmation": true,
+      "quantity": "50"
+    }
+  },
+  "canonical": "{\"binding\":\"synthetic-binding\",\"declarationDigest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"domain\":\"FW-LOE-SUBMISSION-DIGEST-V1\",\"grant\":\"synthetic-grant\",\"instrument\":\"synthetic-instrument-id\",\"instrumentVersion\":\"synthetic-version-id\",\"invitation\":\"synthetic-invitation\",\"member\":\"synthetic-member\",\"nomination\":\"synthetic-nomination\",\"particulars\":{\"accuracyAffirmation\":true,\"authority\":[\"NEGOTIATE\",\"REPRESENT\"],\"capacity\":[\"OWNER\"],\"classification\":\"ROUGH\",\"documents\":[\"REGISTRATION\"],\"email\":\"test@example.invalid\",\"ethicalAffirmation\":true,\"jurisdiction\":\"ZA\",\"legalName\":\"Synthetic KG\",\"mission\":\"Test\",\"nonBindingAffirmation\":true,\"objectives\":[\"MARKETS\"],\"ownership\":\"OWN\",\"position\":\"Representative\",\"quantity\":\"50\",\"readiness\":\"READY\",\"representative\":\"Synthetic\",\"valuationStatus\":\"NOT_YET\"},\"recipient\":\"synthetic-recipient\",\"request\":\"synthetic-request\",\"resourceReference\":\"french-ward:loe-intake:v1\",\"resourceVersion\":1}",
+  "sha256": "b6aa8a245c6d1becec51f1a8a83fcb4275aa9cfb26cb41595cf0f8acc97bc02c"
+}

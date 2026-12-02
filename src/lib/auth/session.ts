@@ -5,7 +5,7 @@ import { SignJWT, jwtVerify } from 'jose'
 
 import { COOKIE_NAME, SESSION_COOKIE_NAME } from '@/shared/constants/cookies'
 import { SIGNING_SECRET } from '@/infrastructure/env/secrets'
-import type { SessionPayload } from '@/shared/types/auth'
+import type { SessionPayload, VerifiedSessionPayload } from '@/shared/types/auth'
 import { verifySessionToken } from './verifySessionToken'
 
 const allowedDocs = ['whitepaper', 'hemp', 'chinje'] as const
@@ -145,7 +145,7 @@ export async function decodeSessionToken(
  * Canonical secure session reader
  * Includes revocation verification
  */
-export async function getSessionFromCookie(): Promise<SessionPayload | null> {
+export async function getSessionFromCookie(): Promise<VerifiedSessionPayload | null> {
   const token = await getTokenFromCookie()
 
   console.log('[auth/session] cookie token present', !!token)
@@ -161,9 +161,10 @@ export async function getSessionFromCookie(): Promise<SessionPayload | null> {
     email: payload?.email ?? null,
   })
 
-  if (!payload) return null
+  if (!payload?.persistedSessionId) return null
 
-  return normalizePayload(payload)
+  const normalized = normalizePayload(payload)
+  return normalized ? { ...normalized, persistedSessionId: payload.persistedSessionId } : null
 }
 
 /**

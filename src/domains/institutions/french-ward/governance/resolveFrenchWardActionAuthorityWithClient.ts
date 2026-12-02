@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   PrismaClient,
 } from "@prisma/client";
@@ -8,6 +9,12 @@ import {
 } from "./loadCurrentFrenchWardGoverningStandingWithClient";
 
 export const FRENCH_WARD_ACTION = {
+  SEND_LOE: "SEND_LOE",
+  REVIEW_LOE_NOMINATION: "REVIEW_LOE_NOMINATION",
+  ISSUE_LOE_INVITATION: "ISSUE_LOE_INVITATION",
+  REVOKE_LOE_INVITATION: "REVOKE_LOE_INVITATION",
+  REVIEW_LOE_SUBMISSION: "REVIEW_LOE_SUBMISSION",
+
   SEND_LOI:
     "SEND_LOI",
 
@@ -84,7 +91,7 @@ export async function resolveFrenchWardActionAuthorityWithClient(
     client: Pick<
       PrismaClient,
       "frenchWardGoverningOfficer"
-    >;
+    > & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentEvidence">>;
     userId: string;
     action: FrenchWardAction;
   },
@@ -104,6 +111,12 @@ export async function resolveFrenchWardActionAuthorityWithClient(
         FRENCH_WARD_ACTION_AUTHORITY_REASON.INVALID_ACTION,
       standing: null,
     } as FrenchWardActionAuthorityDecision;
+  }
+
+  if (action === FRENCH_WARD_ACTION.REVIEW_LOE_SUBMISSION ||
+      action === FRENCH_WARD_ACTION.REVOKE_LOE_INVITATION) {
+    return { allowed: false, action,
+      reason: FRENCH_WARD_ACTION_AUTHORITY_REASON.ACTION_RESTRICTED, standing: null };
   }
 
   const userId =
@@ -161,9 +174,62 @@ export async function resolveFrenchWardActionAuthorityWithClient(
     };
   }
 
+  if (action === FRENCH_WARD_ACTION.SEND_LOE ||
+      action === FRENCH_WARD_ACTION.REVIEW_LOE_NOMINATION ||
+      action === FRENCH_WARD_ACTION.ISSUE_LOE_INVITATION) {
+    if (standing.reference !== "FW-GOV-002" || !await hasSendLoeAuthority(params.client, userId)) {
+      return { allowed: false, action,
+        reason: FRENCH_WARD_ACTION_AUTHORITY_REASON.ACTION_RESTRICTED, standing };
+    }
+  }
+
   return {
     allowed: true,
     action: params.action,
     standing,
   };
+}
+
+
+/** Appointments remain separate from independently pinned action evidence. */
+async function hasSendLoeAuthority(
+  client: Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentEvidence">>,
+  userId: string,
+): Promise<boolean> {
+  const id = process.env.FW_LOE_SEND_AUTHORITY_ID ?? "";
+  const digest = process.env.FW_LOE_SEND_DECISION_SHA256 ?? "";
+  if (!id || id.trim() !== id || !/^[a-f0-9]{64}$/.test(digest) ||
+      !client.instrumentAuthority || !client.instrumentEvidence) return false;
+
+  const now = new Date();
+  const authority = await client.instrumentAuthority.findFirst({
+    where: {
+      id, authorityKey: "SEND_LOE", action: "SEND_LOE",
+      authorityClass: { in: ["RESERVED", "DELEGATED"] },
+      effectiveAt: { lte: now }, revokedAt: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      instrument: { is: { reference: "KG-FWI-PA-2026-001", kind: "COOPERATION_FRAMEWORK",
+        status: { in: ["EXECUTED", "ACTIVE"] } } },
+      holderParty: { is: { userId } },
+    },
+    select: { id: true, instrumentId: true, holderPartyId: true, authorityClass: true,
+      effectiveAt: true, expiresAt: true,
+      holderParty: { select: { instrumentId: true } } },
+  });
+  if (!authority || !authority.holderPartyId ||
+      authority.holderParty?.instrumentId !== authority.instrumentId) return false;
+
+  const evidence = await client.instrumentEvidence.findMany({
+    where: { instrumentId: authority.instrumentId, subjectType: "AUTHORITY",
+      subjectId: authority.id, contentHash: digest, recordedAt: { lte: now } },
+    select: { id: true }, take: 2,
+  });
+  if (evidence.length !== 1) return false;
+  const decision = JSON.stringify([
+    "FW_LOE_SEND_DECISION_V1", authority.instrumentId, authority.id, evidence[0].id,
+    "FW-GOV-002", userId, authority.holderPartyId, authority.authorityClass,
+    "SEND_LOE", "french-ward:loe-intake:v1", 1,
+    authority.effectiveAt.toISOString(), authority.expiresAt?.toISOString() ?? null,
+  ]);
+  return createHash("sha256").update(decision, "utf8").digest("hex") === digest;
 }

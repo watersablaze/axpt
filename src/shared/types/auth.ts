@@ -33,3 +33,8 @@ export type SessionPayload = {
   exp: number
   email?: string
 }
+
+/** Server verification output only; never a JWT input claim. */
+export type VerifiedSessionPayload = SessionPayload & {
+  readonly persistedSessionId: string | null
+}
