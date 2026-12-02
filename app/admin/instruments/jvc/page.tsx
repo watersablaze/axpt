@@ -1,3 +1,6 @@
+import JvcReview from "../../../french-ward/jvc/edition-01/JvcReview";
+import CopyInvitation from "./CopyInvitation";
+import styles from "./admin.module.css";
 import { createHash } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 
@@ -149,45 +152,68 @@ export default async function JvcAdministration({
   ]);
 
   return (
-    <main style={{ maxWidth: 720, margin: "auto", padding: "2rem 1rem" }}>
-      <h1>JVC · Edition 01</h1>
+    <main className={styles.workspace}>
+      <header className={styles.heading}>
+        <h1>JVC · Edition 01</h1>
+        <p>Partner review administration</p>
+      </header>
       {typeof status === "string" && Object.hasOwn(notices, status) && (
-        <p role="status">{notices[status]}</p>
+        <p role="status" className={styles.notice}>{notices[status]}</p>
       )}
-      <h2>Private PDF admission</h2>
-      {pdf ? <p>Edition 01 is admitted.</p> : (
-        <form action={admit}>
-          {pdf === undefined && <p>Private storage could not be verified.</p>}
-          <label>Approved PDF (up to 900 KiB) <input name="pdf" type="file" accept="application/pdf" required /></label>
-          <button type="submit">Admit Edition 01</button>
+
+      <section className={styles.panel} aria-labelledby="admission">
+        <h2 id="admission">Document admission</h2>
+        {pdf ? <p>Edition 01 is admitted.</p> : (
+          <form action={admit} className={styles.admission}>
+            {pdf === undefined && <p>Private storage could not be verified.</p>}
+            <label>Approved PDF <span className={styles.hint}>(up to 900 KiB)</span>
+              <input name="pdf" type="file" accept="application/pdf" required />
+            </label>
+            <button className={styles.primary} type="submit">Admit Edition 01</button>
+          </form>
+        )}
+        <details className={styles.preview}>
+          <summary>Preview recipient presentation</summary>
+          <JvcReview />
+        </details>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="access">
+        <h2 id="access">Recipient access</h2>
+        {!pdf && <p>Admit the approved PDF to enable reviewer grants.</p>}
+        <form action={issue} className={styles.fields}>
+          <label>Party
+            <select name="party" required>{parties.map(party => <option key={party}>{party}</option>)}</select>
+          </label>
+          <label>Reviewer name <input name="name" maxLength={191} required /></label>
+          <label>AXPT sign-in email <input name="email" type="email" maxLength={254} required /></label>
+          <label>Access duration (days) <input name="days" type="number" min={1} max={30} defaultValue={7} required /></label>
+          <button className={styles.primary} type="submit" disabled={!pdf}>Grant review access</button>
         </form>
-      )}
-      <h2>Recipient access</h2>
-      <form action={issue} style={{ display: "grid", gap: "0.75rem" }}>
-        <label>Party <select name="party" required>{parties.map(party => <option key={party}>{party}</option>)}</select></label>
-        <label>Reviewer name <input name="name" maxLength={191} required /></label>
-        <label>AXPT sign-in email <input name="email" type="email" maxLength={254} required /></label>
-        <label>Access duration in days <input name="days" type="number" min={1} max={30} defaultValue={7} required /></label>
-        <button type="submit" disabled={!pdf}>Grant review access</button>
-      </form>
-      <p>Invitation link <a href={JVC_LOGIN_PATH}>https://www.axpt.io{JVC_LOGIN_PATH}</a></p>
-      {grants.length > 0 && (
-        <ul>
-          {grants.map(grant => (
-            <li key={grant.id}>
-              <p>{grant.recipientEmail} · {grant.revokedAt ? "Revoked" : grant.expiresAt <= new Date()
-                ? "Expired" : "Expires " + grant.expiresAt.toISOString()}</p>
-              {!grant.revokedAt && grant.expiresAt > new Date() && (
-                <form action={revoke}>
-                  <input name="grantId" type="hidden" value={grant.id} />
-                  <label>Revocation reason <input name="reason" maxLength={3000} required /></label>
-                  <button type="submit">Revoke access</button>
-                </form>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+        {grants.length > 0 && (
+          <ul className={styles.grants}>
+            {grants.map(grant => (
+              <li key={grant.id}>
+                <p><strong>{grant.recipientEmail}</strong> · {grant.revokedAt ? "Revoked" : grant.expiresAt <= new Date()
+                  ? "Expired" : "Expires " + grant.expiresAt.toISOString()}</p>
+                {!grant.revokedAt && grant.expiresAt > new Date() && (
+                  <form action={revoke} className={styles.admission}>
+                    <input type="hidden" name="grantId" value={grant.id} />
+                    <label>Revocation reason <input name="reason" maxLength={3000} required /></label>
+                    <button className={styles.danger} type="submit">Revoke access</button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="invitation">
+        <h2 id="invitation">Invitation distribution</h2>
+        <p>Send the link after issuing access. Reviewers sign in with the email on their grant.</p>
+        <CopyInvitation url={"https://www.axpt.io" + JVC_LOGIN_PATH} />
+      </section>
     </main>
   );
 }

@@ -1,0 +1,51 @@
+.workspace {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  color: #f4f4f5;
+  color-scheme: dark;
+}
+
+.heading h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 650; }
+.heading p, .panel p, .hint { color: #c4c4cc; }
+.panel .preview article p { color: inherit; }
+.panel, .notice {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #3f3f46;
+  border-radius: 0.75rem;
+  background: #18181b;
+}
+.panel { display: grid; gap: 0.85rem; min-width: 0; }
+.panel h2 { font-size: 1.15rem; font-weight: 650; }
+.panel label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 550; }
+.panel input, .panel select, .panel button {
+  border: 1px solid #666671;
+  border-radius: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  color: #fafafa;
+  background: #242429;
+}
+.panel input, .panel select { width: 100%; min-width: 0; }
+.panel input::file-selector-button { margin-inline-end: 0.65rem; color: #fff; background: #41414a; border: 0; border-radius: 0.25rem; padding: 0.25rem 0.55rem; }
+.panel button { justify-self: start; cursor: pointer; font-size: 0.9rem; font-weight: 650; }
+.panel button:hover:not(:disabled) { border-color: #e0d5bd; }
+.panel button:disabled { opacity: 0.55; cursor: not-allowed; }
+.panel :is(input, select, button, summary):focus-visible { outline: 2px solid #e6cb97; outline-offset: 3px; }
+.panel .primary { background: #e6cb97; border-color: #e6cb97; color: #251c10; }
+.panel .danger { color: #fca5a5; }
+.admission, .fields, .grants { display: grid; gap: 0.8rem; }
+.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields button { grid-column: 1 / -1; }
+.copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; }
+.preview, .grants li { border-top: 1px solid #3f3f46; padding-top: 0.85rem; }
+.preview summary { cursor: pointer; color: #e6cb97; width: fit-content; }
+.grants p { margin-bottom: 0.5rem; overflow-wrap: anywhere; }
+
+@media (max-width: 38rem) {
+  .fields, .copy { grid-template-columns: minmax(0, 1fr); }
+}
