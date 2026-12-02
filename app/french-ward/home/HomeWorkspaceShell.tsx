@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { LoeInvitationsModule } from "./LoeInvitationsModule";
+import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 
 import {
   useMemo,
@@ -22,6 +24,7 @@ import { BulletinBoard } from "./BulletinBoard";
 import refinement from "./home-refinement.module.css";
 
 type Props = {
+  loeRows?: readonly LoeReviewRow[] | null;
   home: FrenchWardHomeProjection;
   actions: FrenchWardHomeActionPosture;
   passageRehearsal?: FrenchWardHomeProjection["matters"];
@@ -47,7 +50,8 @@ type ModuleId =
   | "people"
   | "actions"
   | "bulletin"
-  | "arp";
+  | "arp"
+  | "loe";
 
 type ActionViewId =
   | "send-loi"
@@ -108,6 +112,7 @@ const MODULES: readonly {
     label: "ARP Register",
     descriptor: "Current appointments in the Authorized Representation Program",
   },
+  { index: "09", id: "loe", label: "LOE Invitations", descriptor: "Institutional invitation review" },
 ];
 
 function humanize(value: string) {
@@ -124,6 +129,7 @@ export default function HomeWorkspaceShell({
   home,
   actions,
   initialModule = "home",
+  loeRows = null,
   initialBulletinPostId,
   canPublishBulletin = false,
   bulletinPosts,
@@ -484,7 +490,8 @@ export default function HomeWorkspaceShell({
           <ul>
             {MODULES.filter((module) =>
               (module.id !== "bulletin" || bulletinPosts !== null) &&
-              (module.id !== "arp" || arpAppointments !== null),
+              (module.id !== "arp" || arpAppointments !== null) &&
+              (module.id !== "loe" || loeRows !== null),
             ).map((module) => {
               const active =
                 activeModule === module.id;
@@ -616,6 +623,8 @@ export default function HomeWorkspaceShell({
               </strong>
             </button>
           </header>
+
+          {activeModule === "loe" && loeRows !== null ? <LoeInvitationsModule rows={loeRows} /> : null}
 
           {activeModule === "bulletin" && bulletinPosts !== null ? (
             <BulletinBoard

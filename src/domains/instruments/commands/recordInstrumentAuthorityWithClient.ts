@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { isProtectedIndividualDelegationAuthority } from "../access/individualDelegationAcceptanceContract";
 
 import {
   isInstrumentAuthorityActive,
@@ -42,6 +43,10 @@ export async function recordInstrumentAuthorityWithClient(params: {
 
   if (!action) {
     throw new Error("[INSTRUMENT_AUTHORITY_ACTION_REQUIRED]");
+  }
+
+  if (isProtectedIndividualDelegationAuthority(authorityKey, action)) {
+    throw new Error("[PROTECTED_INSTRUMENT_AUTHORITY_ISSUANCE_UNQUALIFIED]");
   }
 
   const effectiveAt = params.effectiveAt ?? new Date();

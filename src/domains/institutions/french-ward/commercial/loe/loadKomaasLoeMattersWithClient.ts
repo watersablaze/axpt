@@ -1,0 +1,158 @@
+import type { PrismaClient } from "@prisma/client";
+import { getPrincipal } from "@/domains/auth/getPrincipal";
+import { getSessionFromCookie } from "@/lib/auth/session";
+import { INDIVIDUAL_DELEGATION_ACCEPTANCE_V1 } from "@/domains/instruments/access/individualDelegationAcceptanceContract";
+import {
+  resolveKomaasChamberAdmissionWithClient,
+  type KomaasAdmissionClient,
+} from "@/domains/instruments/access/resolveKomaasChamberAdmissionWithClient";
+import { isLoeRuntimeEnabled } from "./loeRuntimeBoundary";
+import {
+  projectKomaasLoeReceipt,
+  type KomaasLoeMatter,
+  type KomaasLoeReceipt,
+} from "./loeApplicationContract";
+
+type MattersClient = KomaasAdmissionClient & Pick<
+  PrismaClient,
+  "institutionalCoordinationBinding" | "institutionalCoordinationMember" | "frenchWardLoeNomination"
+>;
+
+/** This server setting identifies the single independently qualified shared binding. */
+export async function loadKomaasLoeMattersWithClient(params: {
+  client: MattersClient;
+  userId: string;
+}): Promise<readonly KomaasLoeMatter[] | null> {
+  if (!isLoeRuntimeEnabled()) return null;
+
+  const reference = process.env.KOMAAS_SHARED_COORDINATION_BINDING_REFERENCE;
+  if (!reference || reference.trim() !== reference) return null;
+
+  const { client, userId } = params;
+  const session = await getSessionFromCookie();
+  const principal = await getPrincipal();
+  if (
+    !session?.persistedSessionId ||
+    !principal ||
+    session.userId !== userId ||
+    principal.userId !== userId ||
+    principal.sessionId !== session.persistedSessionId
+  ) return null;
+
+  const now = new Date();
+  const admission = await resolveKomaasChamberAdmissionWithClient({ client, userId, now });
+  if (!admission.allowed) return null;
+
+  const effective = { state: "ACTIVE" as const, effectiveAt: { lte: now }, revokedAt: null };
+  const binding = await client.institutionalCoordinationBinding.findUnique({
+    where: {
+      reference,
+      ...effective,
+      instrument: { is: {
+        reference: INDIVIDUAL_DELEGATION_ACCEPTANCE_V1.instrumentReference,
+        kind: "COOPERATION_FRAMEWORK",
+        status: { in: ["EXECUTED", "ACTIVE"] },
+      } },
+      authority: { is: {
+        authorityClass: { not: "PROHIBITED" },
+        effectiveAt: { lte: now },
+        revokedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      } },
+    },
+    select: { id: true, instrumentId: true },
+  });
+  if (!binding) return null;
+
+  const members: Array<{
+    id: string;
+    institutionParty: { displayName: string };
+  }> = await client.institutionalCoordinationMember.findMany({
+    where: {
+      ...effective,
+      bindingId: binding.id,
+      instrumentId: binding.instrumentId,
+      institutionParty: { is: { instrumentId: binding.instrumentId } },
+    },
+    orderBy: { id: "asc" },
+    select: { id: true, institutionParty: { select: { displayName: true } } },
+  });
+  const receipts = await loadKomaasLoeReceiptsForAuthorizedMembers(client, members.map(member => member.id));
+
+  return members.map(member => ({
+    memberId: member.id,
+    displayEntryId: member.id,
+    displayName: member.institutionParty.displayName,
+    status: "ACTIVE",
+    canNominate: false,
+    receipts: receipts.get(member.id) ?? [],
+  }));
+}
+
+/** Internal reader. Member IDs must come from the qualified Chamber binding. */
+export async function loadKomaasLoeReceiptsForAuthorizedMembers(
+  client: Pick<PrismaClient, "frenchWardLoeNomination">,
+  authorizedMemberIds: readonly string[],
+): Promise<Map<string, KomaasLoeReceipt[]>> {
+  const memberIds = new Set(authorizedMemberIds);
+  const receipts = new Map<string, KomaasLoeReceipt[]>();
+  if (!memberIds.size) return receipts;
+
+  const nominations = await client.frenchWardLoeNomination.findMany({
+    where: { memberId: { in: Array.from(memberIds) } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      memberId: true,
+      reference: true,
+      createdAt: true,
+      frenchWardLoeInvitationNominationIdBack: {
+        where: { issuedAt: { not: null } },
+        orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: { reference: true, issuedAt: true },
+      },
+      acceptedSubmission: {
+        select: {
+          nominationId: true,
+          reference: true,
+          submittedAt: true,
+          invitation: {
+            select: { nominationId: true, reference: true, issuedAt: true },
+          },
+        },
+      },
+    },
+  });
+
+  for (const row of nominations) {
+    if (!memberIds.has(row.memberId)) continue;
+
+    const submission = row.acceptedSubmission;
+    if (
+      submission &&
+      (submission.nominationId !== row.id ||
+        submission.invitation.nominationId !== row.id ||
+        !submission.invitation.issuedAt)
+    ) {
+      throw new Error("LOE_RECEIPT_LINEAGE_INVALID");
+    }
+
+    const invitation = submission?.invitation ?? row.frenchWardLoeInvitationNominationIdBack[0];
+    const receipt = projectKomaasLoeReceipt({
+      nomination: { reference: row.reference, occurredAt: row.createdAt },
+      invitation: invitation?.issuedAt
+        ? { reference: invitation.reference, occurredAt: invitation.issuedAt }
+        : null,
+      submission: submission
+        ? { reference: submission.reference, occurredAt: submission.submittedAt }
+        : null,
+    });
+
+    const memberReceipts = receipts.get(row.memberId);
+    if (memberReceipts) memberReceipts.push(receipt);
+    else receipts.set(row.memberId, [receipt]);
+  }
+
+  return receipts;
+}

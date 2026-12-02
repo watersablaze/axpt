@@ -1,3 +1,4 @@
+import { assertLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 
 export type InstitutionalAccessScope =
@@ -135,4 +136,22 @@ export async function resolveInstitutionalAccessWithClient(params: {
     action: params.action,
     grant,
   } as const;
+}
+
+/** No expansion of generic scope/action eligibility. */
+export async function resolveLoeInstitutionalAccessWithClient(_params: unknown): Promise<never> {
+  return assertLoeRuntimeEnabled();
+}
+
+/** Offline query mapping only. Never a substitute for persisted identity verification. */
+export function mapLoeExactGrantWhere(input: Readonly<{
+  grantId:string; requestId:string; recipientUserId:string; email:string; now:Date;
+}>) {
+  if ([input.grantId,input.requestId,input.recipientUserId,input.email].some(v=>typeof v!=="string"||!v||v.trim()!==v) || input.email!==input.email.toLowerCase() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || !(input.now instanceof Date) || !Number.isFinite(input.now.getTime())) throw new Error("LOE_ACCESS_DENIED");
+  const resource = {scope:"LOE_INTAKE_ACCESS",resourceReference:"french-ward:loe-intake:v1",resourceVersion:1} as const;
+  return {id:input.grantId,requestId:input.requestId,recipientUserId:input.recipientUserId,recipientEmail:input.email,
+    ...resource,issuedAt:{lte:input.now},expiresAt:{gt:input.now},revokedAt:null,
+    recipient:{id:input.recipientUserId,email:input.email},
+    request:{id:input.requestId,requesterEmail:input.email,status:"APPROVED",decidedAt:{lte:input.now},decidedByUserId:{not:null},...resource}
+  } satisfies import("@axpt/source-authority-join").Prisma.InstitutionalAccessGrantWhereInput;
 }

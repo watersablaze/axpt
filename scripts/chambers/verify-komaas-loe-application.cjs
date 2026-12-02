@@ -1,0 +1,32 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {parseNomination,prepareNomination,approvalRow,parseReviewIntent}=require(require('node:path').resolve(process.env.LOE_COMPILED_DIR || 'compiled','loeApplicationContract.js'));
+const raw={memberId:'member-1',recipientName:' Example Person ',recipientEmail:'Example@Example.org',recipientPosition:'Director'};
+const member={id:'member-1',bindingId:'b',instrumentId:'i',state:'ACTIVE',effectiveAt:10,revokedAt:null};const ctx={actorUserId:'king',bindingId:'b',instrumentId:'i',purpose:'server-defined purpose',now:20};
+test('normalize particulars',()=>a.deepEqual(parseNomination(raw),{...raw,recipientName:'Example Person',recipientEmail:'example@example.org'}));
+for(const [label,patch] of Object.entries({actor:{actorUserId:'other'},purpose:{purpose:'other'},state:{state:'AUTHORIZED'},binding:{bindingId:'other'},display:{memberId:'asset-01'},royal:{memberId:'royal-01'},email:{recipientEmail:'bad'},empty:{recipientName:' '},control:{recipientPosition:'a\nb'},long:{recipientName:'x'.repeat(121)},missing:{recipientPosition:undefined}}))test('reject '+label,()=>a.throws(()=>parseNomination({...raw,...patch})));
+test('server attribution',()=>a.deepEqual(prepareNomination(raw,member,ctx),{...parseNomination(raw),nominatorUserId:'king',purpose:ctx.purpose,state:'NOMINATED'}));
+for(const [label,patch] of Object.entries({wrongMember:{id:'other'},wrongBinding:{bindingId:'other'},wrongInstrument:{instrumentId:'other'},pending:{state:'PENDING'},suspended:{state:'SUSPENDED'},revoked:{revokedAt:15},future:{effectiveAt:21},missing:{effectiveAt:null},invalid:{effectiveAt:NaN}}))test('reject '+label,()=>a.throws(()=>prepareNomination(raw,{...member,...patch},ctx)));
+const row={...parseNomination(raw),id:'n',reference:'ref',state:'NOMINATED',credentialHash:'secret',submission:{secret:true}};
+test('review projection allowlist',()=>{const r=approvalRow(row);a.equal(r.reviewPending,true);a.equal('credentialHash'in r,false);a.equal('submission'in r,false)});
+for(const state of ['AUTHORIZED','DECLINED','WITHDRAWN'])test('not pending '+state,()=>a.equal(approvalRow({...row,state}).reviewPending,false));
+test('under review pending',()=>a.equal(approvalRow({...row,state:'UNDER_REVIEW'}).reviewPending,true));
+test('unknown state denied',()=>a.throws(()=>approvalRow({...row,state:'UNKNOWN'})));
+test('approval intent',()=>a.deepEqual(parseReviewIntent({nominationId:'n',decision:'APPROVE_AND_ISSUE'}),{nominationId:'n',decision:'APPROVE_AND_ISSUE'}));
+test('decline intent',()=>a.equal(parseReviewIntent({nominationId:'n',decision:'DECLINE'}).decision,'DECLINE'));
+test('cannot submit issuer',()=>a.throws(()=>parseReviewIntent({nominationId:'n',decision:'APPROVE_AND_ISSUE',issuedByUserId:'king'})));
+test('unknown decision',()=>a.throws(()=>parseReviewIntent({nominationId:'n',decision:'SEND'})));
+
+const {matterForDisplayEntry}=require(require('node:path').resolve(process.env.LOE_COMPILED_DIR || 'compiled','loeApplicationContract.js'));
+const mapped={memberId:'canonical-1',displayEntryId:'asset-01',displayName:'Example',status:'AVAILABLE',canNominate:false};
+test('explicit display mapping',()=>a.equal(matterForDisplayEntry([mapped],'asset-01'),mapped));
+test('missing mapping denies',()=>a.equal(matterForDisplayEntry([mapped],'asset-02'),null));
+test('ambiguous mapping denies',()=>a.equal(matterForDisplayEntry([mapped,{...mapped,memberId:'canonical-2'}],'asset-01'),null));
+test('synthetic member identity denied',()=>a.equal(matterForDisplayEntry([{...mapped,memberId:'asset-01'}],'asset-01'),null));
+test('viewing does not imply nomination capability',()=>a.equal(matterForDisplayEntry([mapped],'asset-01').canNominate,false));
+
+const {nominationMemberQuery,nominationCreateData,nominateLoeRecipientWithClient}=require(require('node:path').resolve(process.env.LOE_COMPILED_DIR || 'compiled','nominateLoeRecipientWithClient.js'));
+test('physical query binds member and representative',()=>{const q=nominationMemberQuery(raw,ctx);a.equal(q.id,member.id);a.equal(q.binding.is.representativeUserId,ctx.actorUserId);a.equal(q.binding.is.instrumentId,ctx.instrumentId);a.equal(q.binding.is.revokedAt,null);a.equal(q.effectiveAt.lte.getTime(),ctx.now)});
+test('physical create data preserves server attribution',()=>{const d=nominationCreateData(raw,member,ctx,'FW-LOE-TEST-1');a.equal(d.reference,'FW-LOE-TEST-1');a.equal(d.nominatorUserId,'king');a.equal(d.state,'NOMINATED');a.equal(d.createdAt.getTime(),ctx.now);a.equal(d.recipientEmail,'example@example.org');a.equal('reviewedByUserId' in d,false)});
+test('physical mapping rejects foreign member',()=>a.throws(()=>nominationCreateData(raw,{...member,bindingId:'foreign'},ctx,'ref')));
+test('physical mapping rejects blank reference',()=>a.throws(()=>nominationCreateData(raw,member,ctx,' ')));
+test('physical mapping rejects out of range clock',()=>a.throws(()=>nominationMemberQuery(raw,{...ctx,now:1e20})));
+test('nomination entry still hard denied',async()=>{await a.rejects(nominateLoeRecipientWithClient(new Proxy({}, {get(){throw new Error('unexpected read')}})),/LOE_RUNTIME_NOT_AUTHORIZED/)});

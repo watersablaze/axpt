@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { isProtectedIndividualDelegationAuthority } from "../access/individualDelegationAcceptanceContract";
 
 import { INSTRUMENT_EVENT_TYPE } from "../eventTypes";
 import { INSTITUTIONAL_INSTRUMENT_STREAM_TYPE } from "../stream";
@@ -23,6 +24,7 @@ export async function revokeInstrumentAuthorityWithClient(params: {
         id: true,
         instrumentId: true,
         authorityKey: true,
+        action: true,
         holderPartyId: true,
         authorityClass: true,
         revokedAt: true,
@@ -33,6 +35,10 @@ export async function revokeInstrumentAuthorityWithClient(params: {
     throw new Error(
       `[INSTRUMENT_AUTHORITY_NOT_FOUND] ${params.authorityId}`,
     );
+  }
+
+  if (isProtectedIndividualDelegationAuthority(authority.authorityKey, authority.action)) {
+    throw new Error("[PROTECTED_INSTRUMENT_AUTHORITY_REVOCATION_UNQUALIFIED]");
   }
 
   if (authority.revokedAt) {

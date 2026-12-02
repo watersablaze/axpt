@@ -1,0 +1,275 @@
+
+.page {
+  min-height:100vh;
+  background:#f8faf9;
+  color:#263e3b;
+  font-family:Arial,Helvetica,sans-serif;
+}
+.masthead {
+  background:#142d35;
+  color:#eff5ef;
+  padding:18px max(24px,calc((100vw - 1100px)/2));
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.issuer { display:flex; align-items:center; gap:14px; }
+.issuer div { display:grid; gap:5px; }
+.issuer small,.masthead > span { font-size:11px; }
+.content {
+  max-width:1000px;
+  margin:0 auto;
+  padding:28px 24px;
+}
+.hero { padding:12px 0 22px; }
+.hero p {
+  font-size:11px;
+  letter-spacing:.16em;
+  color:#43857a;
+  font-weight:700;
+}
+.hero h1 {
+  font:500 clamp(32px,5vw,48px) Georgia,serif;
+  margin:10px 0;
+}
+.hero h2 {
+  font-size:16px;
+  font-weight:400;
+  color:#526e65;
+}
+.preview {
+  padding:14px;
+  border:1px solid #c7d8d0;
+  margin-bottom:20px;
+  display:grid;
+  gap:8px;
+  font-size:12px;
+}
+.preview nav { display:flex; flex-wrap:wrap; gap:7px; }
+.preview a {
+  border:1px solid #c7d8d0;
+  border-radius:4px;
+  padding:7px 10px;
+  text-decoration:none;
+  color:inherit;
+}
+.preview a[aria-current="page"] {
+  background:#dcece6;
+  border-color:#43857a;
+}
+.footer {
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  border-top:1px solid #c7d8d0;
+  margin-top:24px;
+  padding-top:18px;
+  font-size:12px;
+}
+@media(max-width:720px) {
+  .masthead { align-items:flex-start; flex-direction:column; }
+  .content { padding:18px 14px; }
+}
+
+/* FW-LOE-1A.2 — Disciplined page frame */
+
+.content {
+  max-width:1440px;
+  padding:20px 32px;
+}
+
+.masthead {
+  padding:12px 32px;
+}
+
+.hero {
+  padding:10px 0 18px;
+  border-bottom:1px solid #c4d5cd;
+  margin-bottom:14px;
+}
+
+.hero h1 {
+  font-size:clamp(29px,4vw,40px);
+  margin:6px 0;
+}
+
+.hero h2 {
+  font-size:13px;
+  margin:4px 0;
+}
+
+.preview {
+  display:block;
+  padding:7px 10px;
+  margin-bottom:14px;
+  font-size:11px;
+  background:#edf3ef;
+}
+
+.preview summary {
+  cursor:pointer;
+  font-weight:600;
+}
+
+.preview[open] > span {
+  display:block;
+  margin:10px 0;
+}
+
+.preview nav {
+  gap:5px;
+}
+
+.preview a {
+  padding:5px 8px;
+  font-size:11px;
+}
+
+.footer {
+  margin-top:14px;
+  padding-top:12px;
+  font-size:11px;
+}
+
+@media(max-width:720px) {
+  .content {
+    padding:14px 16px;
+  }
+
+  .masthead {
+    padding:12px 16px;
+  }
+}
+
+/* FW-LOE-1A.3 — Restrained mineral atmosphere */
+
+.page {
+  background:
+    radial-gradient(
+      ellipse at 92% 20%,
+      rgba(112,151,135,.16),
+      transparent 42%
+    ),
+    linear-gradient(
+      120deg,
+      #edf2ed,
+      #e6ede7 55%,
+      #f1f4ef
+    );
+}
+
+.masthead {
+  background:#142b33;
+  border-bottom:1px solid #b49b61;
+}
+
+.masthead > span {
+  color:#d6c18c;
+  letter-spacing:.06em;
+}
+
+.hero h1 {
+  color:#203b35;
+}
+
+.hero {
+  border-color:#acbeb2;
+}
+
+.preview {
+  background:rgba(249,252,248,.45);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+
+/* FW-LOE-1A.5 — Compact mobile frame */
+
+@media(max-width:720px) {
+
+  .page {
+    background:
+      radial-gradient(
+        ellipse at 100% 15%,
+        rgba(113,151,134,.14),
+        transparent 52%
+      ),
+      #edf2ec;
+  }
+
+  .masthead {
+    flex-direction:row;
+    align-items:center;
+    gap:10px;
+    padding:11px 14px;
+  }
+
+  .issuer {
+    gap:9px;
+    min-width:0;
+  }
+
+  .issuer img {
+    width:30px;
+    height:30px;
+  }
+
+  .issuer strong {
+    font-size:13px;
+  }
+
+  .issuer small {
+    display:none;
+  }
+
+  .masthead > span {
+    max-width:110px;
+    font-size:8px;
+    text-align:right;
+    line-height:1.5;
+  }
+
+  .content {
+    padding:14px 14px 18px;
+  }
+
+  .hero {
+    border:0;
+    padding:3px 0 7px;
+    margin-bottom:6px;
+  }
+
+  .hero > p {
+    display:none;
+  }
+
+  .hero h1 {
+    font-size:30px;
+    line-height:1.15;
+    margin:4px 0 6px;
+  }
+
+  .hero h2 {
+    font-size:12px;
+    margin:0;
+  }
+
+  .preview {
+    border:0;
+    background:transparent;
+    margin:0 0 10px;
+    padding:4px 0;
+    font-size:10px;
+    box-shadow:none;
+  }
+
+  .preview nav {
+    padding:8px 0;
+  }
+
+  .footer {
+    gap:7px;
+    font-size:10px;
+  }
+}

@@ -1,4 +1,6 @@
 export type PersistedSessionRecord = {
+  // Optional for existing lookup consumers; canonical cookie reader requires it.
+  id?: string
   userId: string
   status: string
   expiresAt: Date | null

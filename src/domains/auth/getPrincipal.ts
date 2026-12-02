@@ -140,6 +140,6 @@ export const getPrincipal = cache(async function getPrincipal(): Promise<Princip
     displayName: user.displayName ?? user.name ?? null,
     roles,
     permissions,
-    sessionId: null,
+    sessionId: session.persistedSessionId,
   }
 })

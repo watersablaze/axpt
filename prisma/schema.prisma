@@ -128,6 +128,19 @@ model User {
   gmChamberAdmissionRevocations GlobalMotherChamberAdmission[] @relation("GMChamberAdmissionRevoker")
   gmChamberRoomBindings       GlobalMotherChamberRoomBinding[] @relation("GMChamberRoomBinder")
   gmChamberRoomRevocations    GlobalMotherChamberRoomBinding[] @relation("GMChamberRoomRevoker")
+  delegationAcceptances_recipient InstrumentDelegationAcceptance[] @relation("IDA_recipient")
+  delegationAcceptances_issuer InstrumentDelegationAcceptance[] @relation("IDA_issuer")
+  delegationAcceptances_acceptor InstrumentDelegationAcceptance[] @relation("IDA_acceptor")
+  delegationAcceptances_withdrawalActor InstrumentDelegationAcceptance[] @relation("IDA_withdrawalActor")
+
+  institutionalCoordinationBindingRepresentativeUserIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_representativeUserId")
+  institutionalCoordinationMemberAdmittedByUserIdBack InstitutionalCoordinationMember[] @relation("InstitutionalCoordinationMember_admittedByUserId")
+  frenchWardLoeNominationNominatorUserIdBack FrenchWardLoeNomination[] @relation("FrenchWardLoeNomination_nominatorUserId")
+  frenchWardLoeNominationReviewedByUserIdBack FrenchWardLoeNomination[] @relation("FrenchWardLoeNomination_reviewedByUserId")
+  frenchWardLoeInvitationRecipientUserIdBack FrenchWardLoeInvitation[] @relation("FrenchWardLoeInvitation_recipientUserId")
+  frenchWardLoeInvitationIssuedByUserIdBack FrenchWardLoeInvitation[] @relation("FrenchWardLoeInvitation_issuedByUserId")
+  frenchWardLoeSubmissionRecipientUserIdBack FrenchWardLoeSubmission[] @relation("FrenchWardLoeSubmission_recipientUserId")
+  frenchWardLoeEventActorUserIdBack FrenchWardLoeEvent[] @relation("FrenchWardLoeEvent_actorUserId")
 }
 
 // ============================================================================
@@ -170,6 +183,9 @@ model InstitutionalInstrument {
   @@index([status])
   @@index([createdByUserId])
   @@index([updatedAt])
+  delegationAcceptances_instrument InstrumentDelegationAcceptance[] @relation("IDA_instrument")
+
+  institutionalCoordinationBindingInstrumentIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_instrumentId")
 }
 
 model DigitalSettlementInstruction {
@@ -250,6 +266,9 @@ model InstrumentVersion {
   @@index([instrumentId, status])
   @@index([createdByUserId])
   @@index([issuedAt])
+
+  institutionalCoordinationBindingInstrumentVersionIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_instrumentVersionId")
+  @@unique([id, instrumentId], map: "loe_instrumentversion_0")
 }
 
 model InstrumentProposition {
@@ -358,6 +377,17 @@ model InstrumentParty {
 
   @@index([instrumentId, role])
   @@index([userId])
+  @@unique([instrumentId, id], map: "ida_party_lineage_uq")
+  delegationAcceptances_holder InstrumentDelegationAcceptance[] @relation("IDA_holder")
+  delegationAcceptances_issuerParty InstrumentDelegationAcceptance[] @relation("IDA_issuerParty")
+  delegationAcceptances_acceptorParty InstrumentDelegationAcceptance[] @relation("IDA_acceptorParty")
+  delegationAcceptances_withdrawalParty InstrumentDelegationAcceptance[] @relation("IDA_withdrawalParty")
+
+  institutionalCoordinationBindingInstitutionPartyIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_institutionPartyId")
+  institutionalCoordinationBindingRepresentativePartyIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_representativePartyId")
+  institutionalCoordinationMemberInstitutionPartyIdBack InstitutionalCoordinationMember[] @relation("InstitutionalCoordinationMember_institutionPartyId")
+  @@unique([id, instrumentId], map: "loe_instrumentparty_0")
+  @@unique([id, instrumentId, userId], map: "loe_instrumentparty_1")
 }
 
 model InstrumentAccessGrant {
@@ -421,6 +451,14 @@ model InstrumentAuthority {
   @@index([instrumentId, authorityClass])
   @@index([holderPartyId])
   @@index([revokedAt])
+  @@unique([instrumentId, id], map: "ida_auth_lineage_uq")
+  delegationAcceptances_delegatedAuthority InstrumentDelegationAcceptance[] @relation("IDA_delegatedAuthority")
+  delegationAcceptances_issuerAuthority InstrumentDelegationAcceptance[] @relation("IDA_issuerAuthority")
+  delegationAcceptances_acceptorAuthority InstrumentDelegationAcceptance[] @relation("IDA_acceptorAuthority")
+  delegationAcceptances_withdrawalAuthority InstrumentDelegationAcceptance[] @relation("IDA_withdrawalAuthority")
+
+  institutionalCoordinationBindingAuthorityIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_authorityId")
+  @@unique([id, instrumentId, holderPartyId], map: "loe_instrumentauthority_0")
 }
 
 model InstrumentStateTransition {
@@ -472,6 +510,13 @@ model InstrumentEvidence {
   @@index([instrumentId, subjectType, subjectId])
   @@index([contentHash])
   @@index([recordedAt])
+  @@unique([instrumentId, id], map: "ida_evidence_lineage_uq")
+  delegationAcceptances_evidence InstrumentDelegationAcceptance[] @relation("IDA_evidence")
+  delegationAcceptances_withdrawalEvidence InstrumentDelegationAcceptance[] @relation("IDA_withdrawalEvidence")
+
+  institutionalCoordinationBindingEvidenceIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_evidenceId")
+  institutionalCoordinationMemberEvidenceIdBack InstitutionalCoordinationMember[] @relation("InstitutionalCoordinationMember_evidenceId")
+  @@unique([id, instrumentId], map: "loe_instrumentevidence_0")
 }
 
 model InstrumentRelation {
@@ -1809,6 +1854,7 @@ model Session {
 
   @@index([userId, startedAt])
   @@index([status, expiresAt])
+
 }
 
 model SessionActionLog {
@@ -3595,6 +3641,8 @@ model CommunicationOperationalRoom {
   @@unique([createdByUserId, clientRoomId])
   @@index([roomClass, updatedAt])
   @@index([createdByUserId, createdAt])
+
+  institutionalCoordinationBindingRoomIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_roomId")
 }
 
 model CommunicationOperationalLink {
@@ -3805,6 +3853,7 @@ enum InstitutionalAccessScope {
   SUPPORTING_DOCUMENT_VIEW
   PROFILE_VIEW
   LOI_INTAKE_ACCESS
+  LOE_INTAKE_ACCESS
 }
 
 enum InstitutionalAccessRequestStatus {
@@ -3849,6 +3898,8 @@ model InstitutionalAccessRequest {
 
   @@index([status, createdAt])
   @@index([requesterEmail, scope])
+
+  frenchWardLoeInvitationRequestIdBack FrenchWardLoeInvitation? @relation("FrenchWardLoeInvitation_requestId")
 }
 
 model InstitutionalAccessGrant {
@@ -3878,6 +3929,10 @@ model InstitutionalAccessGrant {
 
   @@index([recipientUserId, scope, expiresAt])
   @@index([resourceReference, resourceVersion])
+
+  frenchWardLoeInvitationGrantIdBack FrenchWardLoeInvitation? @relation("FrenchWardLoeInvitation_grantId")
+  frenchWardLoeSubmissionGrantIdBack FrenchWardLoeSubmission? @relation("FrenchWardLoeSubmission_grantId")
+  @@unique([id, requestId, recipientUserId], map: "loe_institutionalaccessgrant_0")
 }
 
 model InstitutionalAccessEvent {
@@ -3896,6 +3951,9 @@ model InstitutionalAccessEvent {
 
   @@index([requestId, occurredAt])
   @@index([grantId, occurredAt])
+
+  frenchWardLoeSubmissionAccessEventIdBack FrenchWardLoeSubmission? @relation("FrenchWardLoeSubmission_accessEventId")
+  @@unique([id, requestId, grantId, actorUserId], map: "loe_access_event_tuple")
 }
 
 enum RepresentativeProfileDeliveryStatus {
@@ -4355,6 +4413,8 @@ model FrenchWardGoverningOfficer {
   @@index([status])
   @@index([displayName])
   @@index([provenanceReference])
+
+  frenchWardLoeInvitationGoverningOfficerIdBack FrenchWardLoeInvitation[] @relation("FrenchWardLoeInvitation_governingOfficerId")
 }
 
 // FW Phase A · Institutional Matter Foundation
@@ -4541,4 +4601,252 @@ model FrenchWardBulletinPost {
   updatedAt    DateTime  @updatedAt
 
   @@index([publishedAt, id])
+}
+
+model InstrumentDelegationAcceptance {
+  id String @id @default(cuid())
+  instrumentId String
+  delegatedAuthorityId String @unique
+  holderPartyId String
+  recipientUserId String
+  issuerAuthorityId String
+  issuerPartyId String
+  issuerUserId String
+  evidenceId String
+  evidenceContentHash String
+  acceptorAuthorityId String
+  acceptorPartyId String
+  acceptedByUserId String
+  contractVersion Int @default(1)
+  action String
+  resourceReference String
+  capability String
+  issuedAt DateTime
+  acceptedAt DateTime
+  effectiveAt DateTime
+  expiresAt DateTime?
+  withdrawnAt DateTime?
+  withdrawnByUserId String?
+  withdrawalAuthorityId String?
+  withdrawalPartyId String?
+  withdrawalEvidenceId String?
+  withdrawalEvidenceHash String?
+  withdrawalMode String?
+  withdrawalReason String?
+  createdAt DateTime @default(now())
+  instrument InstitutionalInstrument @relation("IDA_instrument", fields: [instrumentId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ida_instrument_fk")
+  delegatedAuthority InstrumentAuthority @relation("IDA_delegatedAuthority", fields: [instrumentId, delegatedAuthorityId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_delegatedAuthority_fk")
+  holder InstrumentParty @relation("IDA_holder", fields: [instrumentId, holderPartyId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_holder_fk")
+  recipient User @relation("IDA_recipient", fields: [recipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ida_recipient_fk")
+  issuerAuthority InstrumentAuthority @relation("IDA_issuerAuthority", fields: [instrumentId, issuerAuthorityId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_issuerAuthority_fk")
+  issuerParty InstrumentParty @relation("IDA_issuerParty", fields: [instrumentId, issuerPartyId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_issuerParty_fk")
+  issuer User @relation("IDA_issuer", fields: [issuerUserId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ida_issuer_fk")
+  evidence InstrumentEvidence @relation("IDA_evidence", fields: [instrumentId, evidenceId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_evidence_fk")
+  acceptorAuthority InstrumentAuthority @relation("IDA_acceptorAuthority", fields: [instrumentId, acceptorAuthorityId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_acceptorAuthority_fk")
+  acceptorParty InstrumentParty @relation("IDA_acceptorParty", fields: [instrumentId, acceptorPartyId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_acceptorParty_fk")
+  acceptor User @relation("IDA_acceptor", fields: [acceptedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ida_acceptor_fk")
+  withdrawalAuthority InstrumentAuthority? @relation("IDA_withdrawalAuthority", fields: [instrumentId, withdrawalAuthorityId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_withdrawalAuthority_fk")
+  withdrawalParty InstrumentParty? @relation("IDA_withdrawalParty", fields: [instrumentId, withdrawalPartyId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_withdrawalParty_fk")
+  withdrawalActor User? @relation("IDA_withdrawalActor", fields: [withdrawnByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ida_withdrawalActor_fk")
+  withdrawalEvidence InstrumentEvidence? @relation("IDA_withdrawalEvidence", fields: [instrumentId, withdrawalEvidenceId], references: [instrumentId, id], onDelete: Restrict, onUpdate: Restrict, map: "ida_withdrawalEvidence_fk")
+  @@index([instrumentId, recipientUserId], map: "ida_lookup_1_idx")
+  @@index([instrumentId, holderPartyId], map: "ida_lookup_2_idx")
+  @@index([issuerAuthorityId], map: "ida_lookup_3_idx")
+  @@index([acceptorAuthorityId], map: "ida_lookup_4_idx")
+  @@index([evidenceId], map: "ida_lookup_5_idx")
+  @@index([withdrawalAuthorityId], map: "ida_lookup_6_idx")
+  @@index([withdrawalEvidenceId], map: "ida_lookup_7_idx")
+}
+
+enum LoeCoordinationState {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum LoeNominationState {
+  NOMINATED
+  UNDER_REVIEW
+  AUTHORIZED
+  DECLINED
+  WITHDRAWN
+}
+
+model InstitutionalCoordinationBinding {
+  id String @id @default(cuid())
+  reference String @unique
+  instrumentId String
+  instrument InstitutionalInstrument @relation("InstitutionalCoordinationBinding_instrumentId", fields: [instrumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  instrumentVersionId String
+  instrumentVersion InstrumentVersion @relation("InstitutionalCoordinationBinding_instrumentVersionId", fields: [instrumentVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  institutionPartyId String
+  institutionParty InstrumentParty @relation("InstitutionalCoordinationBinding_institutionPartyId", fields: [institutionPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  representativePartyId String
+  representativeParty InstrumentParty @relation("InstitutionalCoordinationBinding_representativePartyId", fields: [representativePartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  representativeUserId String
+  representativeUser User @relation("InstitutionalCoordinationBinding_representativeUserId", fields: [representativeUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  authorityId String
+  authority InstrumentAuthority @relation("InstitutionalCoordinationBinding_authorityId", fields: [authorityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidenceId String
+  evidence InstrumentEvidence @relation("InstitutionalCoordinationBinding_evidenceId", fields: [evidenceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roomId String
+  room CommunicationOperationalRoom @relation("InstitutionalCoordinationBinding_roomId", fields: [roomId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state LoeCoordinationState @default(PENDING)
+  effectiveAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([instrumentId, institutionPartyId, roomId, authorityId])
+  @@index([instrumentId])
+  @@index([instrumentVersionId])
+  @@index([institutionPartyId])
+  @@index([representativePartyId])
+  @@index([representativeUserId])
+  @@index([authorityId])
+  @@index([evidenceId])
+  @@index([roomId])
+
+  institutionalCoordinationMemberBindingIdBack InstitutionalCoordinationMember[] @relation("InstitutionalCoordinationMember_bindingId")
+  @@unique([id, instrumentId], map: "loe_institutionalcoordinationbinding_0")
+}
+
+model InstitutionalCoordinationMember {
+  id String @id @default(cuid())
+  instrumentId String
+  bindingId String
+  binding InstitutionalCoordinationBinding @relation("InstitutionalCoordinationMember_bindingId", fields: [bindingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  institutionPartyId String
+  institutionParty InstrumentParty @relation("InstitutionalCoordinationMember_institutionPartyId", fields: [institutionPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidenceId String
+  evidence InstrumentEvidence @relation("InstitutionalCoordinationMember_evidenceId", fields: [evidenceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  admittedByUserId String
+  admittedByUser User @relation("InstitutionalCoordinationMember_admittedByUserId", fields: [admittedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state LoeCoordinationState @default(PENDING)
+  effectiveAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([bindingId, institutionPartyId])
+  @@index([bindingId])
+  @@index([institutionPartyId])
+  @@index([evidenceId])
+  @@index([admittedByUserId])
+
+  frenchWardLoeNominationMemberIdBack FrenchWardLoeNomination[] @relation("FrenchWardLoeNomination_memberId")
+}
+
+model FrenchWardLoeNomination {
+  id String @id @default(cuid())
+  reference String @unique
+  memberId String
+  member InstitutionalCoordinationMember @relation("FrenchWardLoeNomination_memberId", fields: [memberId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  nominatorUserId String
+  nominatorUser User @relation("FrenchWardLoeNomination_nominatorUserId", fields: [nominatorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipientName String
+  recipientEmail String
+  recipientPosition String
+  purpose String
+  state LoeNominationState @default(NOMINATED)
+  reviewedByUserId String?
+  reviewedByUser User? @relation("FrenchWardLoeNomination_reviewedByUserId", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([memberId])
+  @@index([nominatorUserId])
+  @@index([reviewedByUserId])
+
+  frenchWardLoeInvitationNominationIdBack FrenchWardLoeInvitation[] @relation("FrenchWardLoeInvitation_nominationId")
+  frenchWardLoeEventNominationIdBack FrenchWardLoeEvent[] @relation("FrenchWardLoeEvent_nominationId")
+  acceptedSubmission FrenchWardLoeSubmission? @relation("LoeAcceptedNomination")
+}
+
+model FrenchWardLoeInvitation {
+  id String @id @default(cuid())
+  reference String @unique
+  nominationId String
+  nomination FrenchWardLoeNomination @relation("FrenchWardLoeInvitation_nominationId", fields: [nominationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requestId String @unique
+  request InstitutionalAccessRequest @relation("FrenchWardLoeInvitation_requestId", fields: [requestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grantId String @unique
+  grant InstitutionalAccessGrant @relation("FrenchWardLoeInvitation_grantId", fields: [grantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipientUserId String
+  recipientUser User @relation("FrenchWardLoeInvitation_recipientUserId", fields: [recipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipientEmail String
+  issuedByUserId String
+  issuedByUser User @relation("FrenchWardLoeInvitation_issuedByUserId", fields: [issuedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  governingOfficerId String
+  governingOfficer FrenchWardGoverningOfficer @relation("FrenchWardLoeInvitation_governingOfficerId", fields: [governingOfficerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status LoeInvitationState @default(PREPARED)
+  credentialHash String @unique
+  declarationVersion String
+  declarationSnapshot Json
+  declarationDigest String
+  expiresAt DateTime
+  revokedAt DateTime?
+  consumedAt DateTime?
+  issuedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([nominationId])
+  @@index([recipientUserId])
+  @@index([issuedByUserId])
+  @@index([governingOfficerId])
+
+  frenchWardLoeSubmissionInvitationIdBack FrenchWardLoeSubmission? @relation("FrenchWardLoeSubmission_invitationId")
+  frenchWardLoeEventInvitationIdBack FrenchWardLoeEvent[] @relation("FrenchWardLoeEvent_invitationId")
+  @@unique([id, grantId, recipientUserId, nominationId], map: "loe_frenchwardloeinvitation_0")
+  @@unique([id, requestId], map: "loe_inv_request_tuple")
+}
+
+model FrenchWardLoeSubmission {
+  id String @id @default(cuid())
+  reference String @unique
+  invitationId String @unique
+  invitation FrenchWardLoeInvitation @relation("FrenchWardLoeSubmission_invitationId", fields: [invitationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grantId String @unique
+  grant InstitutionalAccessGrant @relation("FrenchWardLoeSubmission_grantId", fields: [grantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipientUserId String
+  recipientUser User @relation("FrenchWardLoeSubmission_recipientUserId", fields: [recipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  nominationId String @unique
+  nomination FrenchWardLoeNomination @relation("LoeAcceptedNomination", fields: [nominationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  authenticationEvidenceReference String @unique
+  authenticatedEmail String
+  authenticationMethod String
+  authenticationVerifiedAt DateTime
+  authenticationPolicyVersion String
+  authenticationEvidence Json
+  authenticationEvidenceDigest String
+  requestId String
+  accessEventId String @unique
+  accessEvent InstitutionalAccessEvent @relation("FrenchWardLoeSubmission_accessEventId", fields: [accessEventId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  particulars Json
+  declarationVersion String
+  declarationSnapshot Json
+  declarationDigest String
+  submissionDigest String
+  submittedAt DateTime @default(now())
+  @@index([recipientUserId])
+}
+
+model FrenchWardLoeEvent {
+  id String @id @default(cuid())
+  invitationId String?
+  invitation FrenchWardLoeInvitation? @relation("FrenchWardLoeEvent_invitationId", fields: [invitationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  nominationId String
+  nomination FrenchWardLoeNomination @relation("FrenchWardLoeEvent_nominationId", fields: [nominationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actorUserId String?
+  actorUser User? @relation("FrenchWardLoeEvent_actorUserId", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind String
+  eventKey String @unique
+  metadata Json
+  occurredAt DateTime @default(now())
+  @@index([invitationId])
+  @@index([nominationId])
+  @@index([actorUserId])
+}
+
+enum LoeInvitationState {
+  PREPARED
+  ISSUED
+  EXPIRED
+  REVOKED
+  CONSUMED
 }
