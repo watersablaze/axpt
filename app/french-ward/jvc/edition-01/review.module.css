@@ -1,0 +1,38 @@
+.review {
+  max-width: 64rem;
+  margin: 1rem auto;
+  background: #f7f3ea;
+  border: 1px solid #ded5c6;
+  border-radius: 0.8rem;
+  color: #251f19;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.review h1 {
+  font: 500 clamp(1.6rem, 3.5vw, 2.7rem)/1.12 Georgia, serif;
+  max-width: 24ch;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.review p { max-width: 60ch; line-height: 1.55; }
+.edition { color: #665235; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.8rem;
+  padding: 0.35rem 0.95rem;
+  background: #3c3122;
+  color: #fff8e9;
+  border-radius: 0.4rem;
+  font-weight: 650;
+}
+.open:hover { background: #584631; }
+.open:focus-visible { outline: 2px solid #594b38; outline-offset: 3px; }
+.placeholder { margin-top: 0.8rem; color: #665235; }
+.document { display: block; width: 100%; height: 70vh; margin-top: 1rem; border: 1px solid #afa594; border-radius: 0.45rem; }
+
+@media (max-width: 40rem) {
+  .review { margin: 0.75rem; }
+  .document { display: none; }
+}
