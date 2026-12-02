@@ -4,7 +4,7 @@ import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { JVC_EDITION_01, JVC_LOGIN_PATH, JVC_REVIEW_PATH } from "@/domains/institutional-access/jvcEdition01";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 import { prisma } from "@/infrastructure/db/prisma";
-import styles from "./review.module.css";
+import JvcReview from "./JvcReview";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -22,16 +22,5 @@ export default async function JvcReviewPage() {
   });
   if (!access.allowed) notFound();
 
-  const pdf = JVC_REVIEW_PATH + "/pdf";
-  return (
-    <main className={styles.review}>
-      <header>
-        <p className={styles.edition}>Restricted partner review · Edition 01</p>
-        <h1>Joint Venture &amp; Business Cooperation Agreement</h1>
-        <p>Access is for commercial deliberation only and does not constitute contractual acceptance, ownership participation, or transaction authorization.</p>
-        <a className={styles.open} href={pdf}>Open Edition 01 PDF</a>
-      </header>
-      <iframe className={styles.document} src={pdf} title="JVC agreement, Edition 01 PDF" />
-    </main>
-  );
+  return <JvcReview pdfPath={JVC_REVIEW_PATH + "/pdf"} />;
 }
