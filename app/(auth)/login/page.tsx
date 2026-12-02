@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { useRouter } from 'next/navigation'
+import { JVC_REVIEW_PATH } from '@/domains/institutional-access/jvcEdition01'
 
 type Phase = 'email' | 'pin'
 
@@ -36,6 +37,7 @@ function getSafeDestination() {
         '/french-ward/orientation',
         '/french-ward/transaction-intake',
         '/french-ward/instruments/gsam-sco',
+        JVC_REVIEW_PATH,
         '/transaction-intake',
       ].includes(requested.split(/[?#]/)[0])
     )
@@ -201,7 +203,7 @@ export default function LoginPage() {
       const destination =
         /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requestedPath)
           ? requestedDestination
-          : requestedPath === '/french-ward/instruments/gsam-sco'
+          : (requestedPath === '/french-ward/instruments/gsam-sco' || requestedPath === JVC_REVIEW_PATH)
           ? requestedDestination
           :
         requestedPath === '/french-ward/profile'

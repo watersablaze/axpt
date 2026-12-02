@@ -1,0 +1,27 @@
+.review {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: #211d17;
+}
+
+.review header {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #f6f1e8;
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.review h1 {
+  font: 500 clamp(1.8rem, 4vw, 3rem)/1.12 Georgia, serif;
+  margin: 0.5rem 0 0.8rem;
+}
+
+.review p { max-width: 65ch; }
+.edition { color: #62523a; }
+.open { display: inline-block; padding: 0.6rem 0; color: #5c4219; text-decoration: underline; }
+.document { display: block; width: 100%; height: 75vh; border: 1px solid #afa594; border-radius: 0.5rem; }
+
+@media (max-width: 40rem) {
+  .document { display: none; }
+}
