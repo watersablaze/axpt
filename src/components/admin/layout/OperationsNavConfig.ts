@@ -1,3 +1,5 @@
+import { PERMISSIONS } from "@/domains/auth/permissions";
+
 type AdminNavItem = {
   label: string
   href: string
@@ -19,6 +21,12 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     href: '/admin',
     entity: { assets: [] as string[] },
     requiredAnyPermissions: ['admin.access'],
+  },
+  {
+    label: 'Chambers',
+    href: '/admin/chambers',
+    entity: { assets: [] },
+    requiredAnyPermissions: [PERMISSIONS.SYSTEM_MANAGE_AUTH],
   },
   {
     label: 'Control Center',
@@ -73,6 +81,10 @@ export function getAdminPageMeta(pathname: string) {
       title: 'Treasury Control Center',
       subtitle: 'Situation, decision, control, diagnostics, and system history.',
     }
+  }
+
+  if (pathname.startsWith('/admin/chambers')) {
+    return { title: 'Chambers', subtitle: 'Institutional participation and presentation review.' }
   }
 
   if (pathname.startsWith('/admin/control-center')) {

@@ -1,3 +1,4 @@
+import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { randomUUID } from "node:crypto";
 import { recoverLoeInvitationDeliveryWithClient } from "@/domains/institutions/french-ward/commercial/loe/recoverLoeInvitationDeliveryWithClient";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -12,6 +13,9 @@ const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request): Promise<Response> {
   if (!isLoeRuntimeEnabled()) {
     return Response.json({ error: "LOE_RUNTIME_NOT_AUTHORIZED" }, { status: 503, headers });
+  }
+  if (!isSameOriginMutation(request)) {
+    return Response.json({ error: "LOE_INVALID_ORIGIN" }, { status: 403, headers });
   }
   const session = await getSessionFromCookie();
   const principal = await getPrincipal();

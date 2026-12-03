@@ -6,7 +6,7 @@ import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({loeMatters=null}: {loeMatters?:readonly KomaasLoeMatter[] | null}) {
+export default function KomaasChamberClient({loeMatters=null, nominationPreview=false}: {loeMatters?:readonly KomaasLoeMatter[] | null; nominationPreview?:boolean}) {
   const [preparations, setPreparations] = useState<Record<string,KomaasPreparation>>({});
   async function nominate(input:NominationInput) {
     const response = await fetch("/api/chambers/komaas/loe/nominate", {
@@ -36,7 +36,7 @@ export default function KomaasChamberClient({loeMatters=null}: {loeMatters?:read
   return <div className={styles.rehearsalRoot}><SharedChamberShell
     identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:"Institutional viewing only",postureLabel:"READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
-    stageByPlace={{home:<KomaasHomeStage onSelect={onSelect}/>,network:<KomaasNetworkStage selectedId={selectedId} onSelect={onSelect}/>,matters:<><KomaasMattersStage selectedId={selectedId} onSelect={onSelect} loeMatters={loeMatters} preparations={preparations} onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))} onNominate={loeMatters===null ? undefined : nominate}/>
+    stageByPlace={{home:<KomaasHomeStage onSelect={onSelect}/>,network:<KomaasNetworkStage selectedId={selectedId} onSelect={onSelect}/>,matters:<><KomaasMattersStage selectedId={selectedId} onSelect={onSelect} loeMatters={loeMatters} preparations={preparations} onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))} presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}/>
       {selectableMatters.length > 0 && (
         <label>
           Institution for LOE receipts{" "}

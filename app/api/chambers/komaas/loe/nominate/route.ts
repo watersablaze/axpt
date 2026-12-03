@@ -1,3 +1,4 @@
+import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { prisma } from "@/infrastructure/db/prisma";
 import { getSessionFromCookie } from "@/lib/auth/session";
@@ -12,6 +13,9 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "LOE_RUNTIME_NOT_AUTHORIZED" }, { status: 503, headers });
   }
 
+  if (!isSameOriginMutation(request)) {
+    return Response.json({ error: "LOE_INVALID_ORIGIN" }, { status: 403, headers });
+  }
   const session = await getSessionFromCookie();
   const principal = await getPrincipal();
   if (
