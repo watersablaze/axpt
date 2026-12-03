@@ -26,6 +26,7 @@ type TransactionClient = Pick<
   | 'institutionalAccessGrant'
   | 'instrumentAuthority'
   | 'instrumentDelegationAcceptance'
+  | 'domainEvent'
   | 'frenchWardLoeInvitation'
   | 'frenchWardGoverningOfficer'
   | 'frenchWardInstitutionalParticipant'
