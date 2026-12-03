@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { PrismaClient } from '@prisma/client';
 import type { Prisma } from '@axpt/source-authority-join';
 import { getPrincipal } from '@/domains/auth/getPrincipal';
@@ -220,7 +221,7 @@ export async function establishKomaasFoundation(input: EstablishmentInput, clien
             oldAuthority.revokedAt!==null || oldAuthority.authorityClass!=='DELEGATED' ||
             oldAuthority.effectiveAt.getTime()!==date(g.effectiveAt).getTime() ||
             (oldAuthority.expiresAt?.toISOString()??null)!==g.expiresAt ||
-            JSON.stringify(oldAuthority.conditions)!==JSON.stringify(conditions)) fail('DELEGATION_RETRY_CONFLICT');
+            !isDeepStrictEqual(oldAuthority.conditions,conditions)) fail('DELEGATION_RETRY_CONFLICT');
       } else {
         await tx.instrumentAuthority.create({data:{id:g.delegatedAuthorityId,instrumentId:p.instrumentId,authorityKey:g.authorityKey,title:g.authorityKey==='KOMAAS_CHAMBER_ENTRY_V1'?'Komaas Chamber entry':'Komaas LOE nomination',authorityClass:'DELEGATED',holderPartyId:g.holderPartyId,action:contract.action,conditions,createdByUserId:g.issuerUserId,effectiveAt:date(g.effectiveAt),expiresAt:g.expiresAt?date(g.expiresAt):null}});
         await emit(EVT.INSTRUMENT_AUTHORITY_RECORDED,{authorityId:g.delegatedAuthorityId,authorityKey:g.authorityKey,action:contract.action,holderUserId:g.recipientUserId,issuerUserId:g.issuerUserId,acceptorUserId:g.acceptorUserId});

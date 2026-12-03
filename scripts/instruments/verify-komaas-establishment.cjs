@@ -116,6 +116,31 @@ async function main(){
  assert.equal(second.created,false);assert.deepEqual(second.delegationIds,first.delegationIds);
  assert.equal(db.authorities.size,6);assert.equal(db.evidence.size,5);assert.equal(db.events.length,eventCount);
  console.log('PASS_IDEMPOTENT_REPLAY_NO_DUPLICATES');
+ // PostgreSQL JSONB does not preserve object key order. Reordered but
+ // structurally identical conditions must remain a valid retry.
+ const stored=db.authorities.get('grant-komana-entry');
+ const reorderedConditions=Object.fromEntries(Object.entries(stored.conditions).reverse());
+ db.authorities.set('grant-komana-entry',{...stored,conditions:reorderedConditions});
+ const reordered=await establishKomaasFoundation(input,client(db));
+ assert.equal(reordered.created,false);
+ assert.deepEqual(reordered.delegationIds,first.delegationIds);
+ assert.equal(db.authorities.size,6);
+ assert.equal(db.evidence.size,5);
+ assert.equal(db.events.length,eventCount);
+ console.log('PASS_JSONB_REORDERED_CONDITIONS_REPLAY');
+ // A real authorization change must still fail the same retry gate.
+ db.authorities.set('grant-komana-entry',{
+   ...stored,conditions:{...reorderedConditions,capability:'ADMINISTER'}
+ });
+ await assert.rejects(
+   establishKomaasFoundation(input,client(db)),
+   /KOMAAS_ESTABLISHMENT_DELEGATION_RETRY_CONFLICT/
+ );
+ assert.equal(db.authorities.size,6);
+ assert.equal(db.evidence.size,5);
+ assert.equal(db.events.length,eventCount);
+ db.authorities.set('grant-komana-entry',{...stored,conditions:reorderedConditions});
+ console.log('PASS_JSONB_MATERIAL_CONDITIONS_REJECTED');
  const invalid={...input,agreementSha256:sha('not-approved')};
  await assert.rejects(establishKomaasFoundation(invalid,client(db)),/CUSTODY_NOT_APPROVED/);
  assert.equal(db.events.length,eventCount);
