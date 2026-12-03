@@ -17,6 +17,7 @@ function load(file) {
   const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
   const req=(name)=>{
     if(name==='node:crypto') return require('node:crypto');
+    if(name==='node:util') return require('node:util');
     if(name==='@/domains/auth/getPrincipal')return {getPrincipal:async()=>principal};
     if(name==='@/domains/auth/permissions')return {PERMISSIONS:{SYSTEM_MANAGE_AUTH:'SYSTEM_MANAGE_AUTH'}};
     if(name==='@/lib/auth/session')return {getSessionFromCookie:async()=>session};
