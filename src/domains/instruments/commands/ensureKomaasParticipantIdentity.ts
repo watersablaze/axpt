@@ -31,7 +31,12 @@ export async function ensureKomaasParticipantIdentity(client: Pick<PrismaClient,
         invalidatedAt:null,expiresAt:{gt:now}},select:{id:true}
     });
     if (!active) throw new Error('KOMAAS_IDENTITY_UNAUTHORIZED');
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${EMAIL}, 0))`;
+    await tx.$queryRaw<{ acquired: number }[]>`
+      SELECT 1::integer AS acquired
+      FROM pg_advisory_xact_lock(
+        hashtextextended(${EMAIL}, 0)
+      )
+    `;
     const matches = await tx.user.findMany({
       where:{email:{equals:EMAIL,mode:'insensitive'}},
       take:2,
