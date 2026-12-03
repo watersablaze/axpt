@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { resolveIndividualDelegationAcceptanceWithClient } from "../instruments/access/resolveIndividualDelegationAcceptanceWithClient";
+import { resolveKomaasFoundationalParticipation } from "../instruments/access/komaasFoundationalParticipation";
 import { INDIVIDUAL_DELEGATION_ACCEPTANCE_V1 as CHAMBER_ENTRY } from "../instruments/access/individualDelegationAcceptanceContract";
 import { resolveInstitutionalSignInEligibility } from "../auth/resolveInstitutionalSignInEligibility";
 import { resolveInstitutionalAccessWithClient } from "./resolveInstitutionalAccessWithClient";
@@ -21,7 +22,7 @@ async function hasExactLoeVisitorCandidate(client:LoeVisitorClient,userId:string
 }
 
 export async function resolveInstitutionalVisitorSignInWithClient(params: {
-  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<LoeVisitorClient> & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentDelegationAcceptance">>;
+  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<LoeVisitorClient> & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentDelegationAcceptance" | "domainEvent">>;
   userId: string;
   email: string;
   roles?: string[];
@@ -111,6 +112,18 @@ export async function resolveInstitutionalVisitorSignInWithClient(params: {
         now,
       });
       if (standing.allowed) return {eligible:true,audience:"INSTITUTIONAL_VISITOR"} as const;
+    }
+  }
+
+  // Foundational workspace eligibility is invitation-scoped, not operative
+  // institutional delegation. Its revocation and exact documentary pin are
+  // rechecked in both PIN request and PIN verification and for live sessions.
+  if (params.client.domainEvent) {
+    const participation = await resolveKomaasFoundationalParticipation({
+      client: {domainEvent: params.client.domainEvent}, userId: params.userId, email, now,
+    });
+    if (participation.stage === "INVITED" || participation.stage === "ACKNOWLEDGED") {
+      return { eligible: true, audience: "INSTITUTIONAL_VISITOR" } as const;
     }
   }
 

@@ -18,6 +18,7 @@ const eligibility = load('src/domains/institutional-access/resolveInstitutionalV
  '../institutions/french-ward/commercial/loe/loeRuntimeBoundary':{isLoeRuntimeEnabled:()=>false},
  '../institutions/french-ward/commercial/loe/resolveLoeRecipientEntranceWithClient':{mapLoeVisitorEligibilityQuery:()=>({})},
  '../instruments/access/resolveIndividualDelegationAcceptanceWithClient':{resolveIndividualDelegationAcceptanceWithClient:async p=>({allowed:p.delegatedAuthorityId==='delegation-1' && p.recipientUserId==='komana',reason:'TEST'})},
+ '../instruments/access/komaasFoundationalParticipation':{resolveKomaasFoundationalParticipation:async()=>({stage:'DENIED'})},
  '../instruments/access/individualDelegationAcceptanceContract':{INDIVIDUAL_DELEGATION_ACCEPTANCE_V1:{authorityKey:'KOMAAS_CHAMBER_ENTRY_V1'}}
 }).resolveInstitutionalVisitorSignInWithClient;
 const absent={institutionalAccessGrant:{findMany:async()=>[]}};
