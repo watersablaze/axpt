@@ -9,7 +9,8 @@ import { resolveKomaasChamberAdmissionWithClient } from "@/domains/instruments/a
 import { loadKomaasLoeMattersWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadKomaasLoeMattersWithClient";
 import KomaasChamberClient from "./KomaasChamberClient";
 export const dynamic = "force-dynamic";
-export default async function KomaasChamberPage() {
+export default async function KomaasChamberPage({searchParams}:{searchParams:Promise<{orientation?:string}>}) {
+  const orientationQuery=await searchParams;
   const session = await getSessionFromCookie();
   if (!session?.userId) redirect("/login?next=%2Fchambers%2Fkomaas");
   const principal = await getPrincipal();
@@ -26,14 +27,23 @@ export default async function KomaasChamberPage() {
   const foundation = await resolveKomaasFoundationalChamberAdmissionWithClient({
     client:prisma,userId:principal.userId,email:principal.email,
   });
-  if (foundation.orientationRequired) {
+  if (foundation.orientationRequired && foundation.invitationId && foundation.agreementSha256) {
+    const displayedInvitationId=foundation.invitationId;
+    const displayedAgreementSha256=foundation.agreementSha256;
     async function acknowledgeFoundation() {
       "use server";
-      await acknowledgeKomaasFoundationalParticipation();
+      try {
+        await acknowledgeKomaasFoundationalParticipation(displayedInvitationId,displayedAgreementSha256);
+      } catch(error) {
+        if (error instanceof Error && error.message==='FOUNDATIONAL_ORIENTATION_STALE')
+          redirect('/chambers/komaas?orientation=refresh-required');
+        throw error;
+      }
       redirect("/chambers/komaas");
     }
     return <main style={{maxWidth:740,margin:"3rem auto",padding:"1.5rem"}}>
       <h1>Foundational Participation &amp; Institutional Orientation</h1>
+      {orientationQuery.orientation==='refresh-required' && <p role="alert">The participation invitation or agreement has changed. Review the current decision below before acknowledging.</p>}
       <p>Komaas Group of Companies and French-Ward, Inc. · Partnership Agreement, November 2026.</p>
       <p>This orientation admits you to a shared institutional coordination workspace.
          It does not grant LOE nomination, Treasury, financial execution, investment commitment, or commercial signing authority.</p>
@@ -48,6 +58,7 @@ export default async function KomaasChamberPage() {
              Project commitments require approved Project Agreements and applicable mandates.
              Financial and Treasury operations remain separately controlled.</p>
           <p>Executed agreement SHA-256: <code>{foundation.agreementSha256}</code></p>
+          <p>Invitation reference: <code>{foundation.invitationId}</code></p>
           <p>By acknowledging, you consent only to personal foundational workspace participation
              and the conditions presented above. No delegated operational authority is conferred.</p>
         </section>

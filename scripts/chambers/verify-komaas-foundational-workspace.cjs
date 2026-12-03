@@ -44,4 +44,68 @@ const invite={id:'invitation-1',eventType:K.invited,streamId:id,occurredAt:new D
  console.log('PASS_REVOCATION_DENIES_EXISTING_ACKNOWLEDGEMENT');
  assert.equal((await resolve({client:db,userId:'outsider',email,now:t})).stage,'DENIED');
  console.log('PASS_UNRELATED_IDENTITY_DENIED');
+  // Exercise the real acknowledgment command with a serialized mock transaction.
+  // Stale submission must not create an acknowledgment event.
+  const loadCommand=(deps)=>{
+    const content=fs.readFileSync('src/domains/instruments/commands/acknowledgeKomaasFoundationalParticipation.ts','utf8');
+    const transpiled=ts.transpileModule(content,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+    const target={exports:{}};
+    new Function('exports','module','require',transpiled)(target.exports,target,name=>{
+      if(Object.prototype.hasOwnProperty.call(deps,name))return deps[name];
+      throw Error('UNEXPECTED_TEST_IMPORT '+name);
+    });
+    return target.exports.acknowledgeKomaasFoundationalParticipation;
+  };
+  const now=new Date();
+  const inviteAt=new Date(now.getTime()-1000);
+  const expiry=new Date(now.getTime()+600000);
+  const makeInvite=(inviteId,digest,at=inviteAt)=>({
+    id:inviteId,eventType:K.invited,streamId:id,occurredAt:at,
+    payload:{invitationId:inviteId,userId:id,email,scope:K.scope,reference:K.reference,
+      agreementSha256:digest,issuedAt:at.toISOString(),expiresAt:expiry.toISOString()},metadata:{}
+  });
+  timeline.length=0;
+  const firstInvite=makeInvite('current-invitation-1',pin);
+  timeline.push(firstInvite);
+  let writes=0;
+  const tx={
+    session:{findFirst:async()=>({id:'persisted-session'})},
+    $queryRaw:async()=>[{id}],
+    domainEvent:{
+      findFirst:db.domainEvent.findFirst,
+      create:async({data})=>{
+        writes++;
+        const event={id:'new-ack-'+writes,...data};
+        timeline.push(event);
+        return {id:event.id};
+      }
+    }
+  };
+  const acknowledge=loadCommand({
+    '@/infrastructure/db/prisma':{prisma:{$transaction:async fn=>fn(tx)}},
+    '@/domains/auth/getPrincipal':{getPrincipal:async()=>({userId:id,email,sessionId:'persisted-session'})},
+    '@/lib/auth/session':{getSessionFromCookie:async()=>({userId:id,persistedSessionId:'persisted-session'})},
+    '../access/komaasFoundationalParticipation':mod.exports,
+  });
+  const replacement=makeInvite('replacement-invitation-2',pin,new Date(now.getTime()-500));
+  timeline.push(replacement);
+  await assert.rejects(acknowledge(firstInvite.id,pin),/FOUNDATIONAL_ORIENTATION_STALE/);
+  assert.equal(writes,0);
+  console.log('PASS_STALE_INVITATION_SUBMISSION_REJECTED_NO_ACK');
+  const changedDigest='b'.repeat(64);
+  process.env.KOMAAS_FOUNDATIONAL_AGREEMENT_SHA256=changedDigest;
+  const changed=makeInvite('replacement-agreement-3',changedDigest,new Date(now.getTime()-250));
+  timeline.push(changed);
+  await assert.rejects(acknowledge(replacement.id,pin),/FOUNDATIONAL_ORIENTATION_STALE/);
+  assert.equal(writes,0);
+  console.log('PASS_STALE_AGREEMENT_SUBMISSION_REJECTED_NO_ACK');
+  const accepted=await acknowledge(changed.id,changedDigest);
+  assert.equal(accepted.created,true);
+  assert.equal(writes,1);
+  assert.equal((await acknowledge(changed.id,changedDigest)).created,false);
+  assert.equal(writes,1);
+  await assert.rejects(acknowledge(firstInvite.id,pin),/FOUNDATIONAL_ORIENTATION_STALE/);
+  assert.equal(writes,1);
+  console.log('PASS_CURRENT_DOCUMENT_ACKNOWLEDGEMENT_IDEMPOTENT');
+
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -4,7 +4,10 @@ import { getSessionFromCookie } from '@/lib/auth/session';
 import { KOMAAS_FOUNDATIONAL, resolveKomaasFoundationalParticipation } from '../access/komaasFoundationalParticipation';
 import type { Prisma } from '@axpt/source-authority-join';
 /** Existing DomainEvent ledger and persisted AXPT session; no new acceptance table. */
-export async function acknowledgeKomaasFoundationalParticipation() {
+export async function acknowledgeKomaasFoundationalParticipation(displayedInvitationId:string,displayedAgreementSha256:string) {
+  if (!displayedInvitationId || displayedInvitationId.trim()!==displayedInvitationId ||
+      !/^[0-9a-f]{64}$/.test(displayedAgreementSha256))
+    throw Error('FOUNDATIONAL_ORIENTATION_STALE');
   const session=await getSessionFromCookie(); const principal=await getPrincipal();
   if (!session?.persistedSessionId || !principal || principal.userId!==session.userId || principal.sessionId!==session.persistedSessionId)
     throw Error('FOUNDATIONAL_SESSION_REQUIRED');
@@ -17,8 +20,13 @@ export async function acknowledgeKomaasFoundationalParticipation() {
     const locked=await tx.$queryRaw<Array<{id:string}>>`SELECT "id" FROM "User" WHERE "id"=${userId} FOR UPDATE`;
     if (locked.length!==1) throw Error('FOUNDATIONAL_IDENTITY_INVALID');
     const standing=await resolveKomaasFoundationalParticipation({client:tx,userId,email:principal.email,now});
+    // The User lock serializes this check with administrator invite/revoke.
+    // Never consent to a replacement version not shown on the submitted form.
+    if (standing.invitationId!==displayedInvitationId ||
+        standing.agreementSha256!==displayedAgreementSha256 ||
+        (standing.stage!=='INVITED' && standing.stage!=='ACKNOWLEDGED'))
+      throw Error('FOUNDATIONAL_ORIENTATION_STALE');
     if (standing.stage==='ACKNOWLEDGED') return {created:false,invitationId:standing.invitationId};
-    if (standing.stage!=='INVITED' || !standing.invitationId || !standing.agreementSha256) throw Error('FOUNDATIONAL_INVITATION_INVALID');
     const event=await tx.domainEvent.create({data:{
       streamType:KOMAAS_FOUNDATIONAL.streamType,streamId:standing.invitationId,
       eventType:KOMAAS_FOUNDATIONAL.acknowledged,eventVersion:1,

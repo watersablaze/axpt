@@ -6,5 +6,5 @@ export async function resolveKomaasFoundationalChamberAdmissionWithClient(params
 }) {
   const state=await resolveKomaasFoundationalParticipation(params);
   return {allowed:state.stage==='ACKNOWLEDGED',reason:state.reason,
-    orientationRequired:state.stage==='INVITED',agreementSha256:state.agreementSha256};
+    orientationRequired:state.stage==='INVITED',invitationId:state.invitationId,agreementSha256:state.agreementSha256};
 }
