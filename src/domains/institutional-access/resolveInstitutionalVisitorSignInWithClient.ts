@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
+import { resolveIndividualDelegationAcceptanceWithClient } from "../instruments/access/resolveIndividualDelegationAcceptanceWithClient";
+import { INDIVIDUAL_DELEGATION_ACCEPTANCE_V1 as CHAMBER_ENTRY } from "../instruments/access/individualDelegationAcceptanceContract";
 import { resolveInstitutionalSignInEligibility } from "../auth/resolveInstitutionalSignInEligibility";
 import { resolveInstitutionalAccessWithClient } from "./resolveInstitutionalAccessWithClient";
 
@@ -19,7 +21,7 @@ async function hasExactLoeVisitorCandidate(client:LoeVisitorClient,userId:string
 }
 
 export async function resolveInstitutionalVisitorSignInWithClient(params: {
-  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<LoeVisitorClient>;
+  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<LoeVisitorClient> & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentDelegationAcceptance">>;
   userId: string;
   email: string;
   roles?: string[];
@@ -81,6 +83,34 @@ export async function resolveInstitutionalVisitorSignInWithClient(params: {
         eligible: true,
         audience: "INSTITUTIONAL_VISITOR",
       } as const;
+    }
+  }
+
+  // Registered, independently approved Chamber delegation permits email-PIN
+  // sign-in, but does not replace personal acknowledgment or Chamber admission.
+  // Both PIN request and PIN verification invoke this same resolver.
+  if (params.client.instrumentAuthority && params.client.instrumentDelegationAcceptance) {
+    const rows = await params.client.instrumentAuthority.findMany({
+      where: {
+        authorityKey: CHAMBER_ENTRY.authorityKey,
+        holderParty: {is: {userId: params.userId}},
+        instrument: {is: {
+          reference: CHAMBER_ENTRY.instrumentReference,
+          kind: "COOPERATION_FRAMEWORK",
+          status: {in: ["EXECUTED", "ACTIVE"]},
+        }},
+      },
+      select: {id:true}, take:2,
+    });
+    if (rows.length === 1) {
+      const standing = await resolveIndividualDelegationAcceptanceWithClient({
+        client: {instrumentDelegationAcceptance:params.client.instrumentDelegationAcceptance},
+        delegatedAuthorityId:rows[0].id,
+        recipientUserId:params.userId,
+        authorityKey:CHAMBER_ENTRY.authorityKey,
+        now,
+      });
+      if (standing.allowed) return {eligible:true,audience:"INSTITUTIONAL_VISITOR"} as const;
     }
   }
 

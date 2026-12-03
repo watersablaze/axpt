@@ -24,6 +24,8 @@ type TransactionClient = Pick<
   | 'pinLoginRequest'
   | 'session'
   | 'institutionalAccessGrant'
+  | 'instrumentAuthority'
+  | 'instrumentDelegationAcceptance'
   | 'frenchWardLoeInvitation'
   | 'frenchWardGoverningOfficer'
   | 'frenchWardInstitutionalParticipant'
