@@ -1,5 +1,5 @@
 import { inspectDocumentBinding } from "@/domains/instruments/atelier/document";
-import { invitationSender } from "@/domains/instruments/atelier/access";
+import { invitationReadiness } from "@/domains/instruments/atelier/access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
@@ -23,20 +23,24 @@ async function create(form: FormData) {
 
 export default async function Register({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAtelierOperator();
-  const [{ status }, instruments, storageAvailable] = await Promise.all([
+  const [{ status }, instruments, storageAvailable, readiness] = await Promise.all([
     searchParams,
     prisma.institutionalInstrument.findMany({
       where: atelierWhere, orderBy: { updatedAt: "desc" },
       select: { id: true, title: true, reference: true, status: true },
     }),
     inspectDocumentBinding(),
+    invitationReadiness(),
   ]);
 
   return (
     <main className={styles.workspace}>
       <h1>Instrument Register</h1>
       <p>Document storage · {storageAvailable ? "Connected" : "Connection could not be verified"}<br />
-        Invitation email · {invitationSender() ? "Sender configured" : "Sender unavailable"}</p>
+        Invitation dispatch prerequisites · {readiness.transport && readiness.encryption && readiness.ledger
+          ? "Configured"
+          : [!readiness.transport && "sender or transport unavailable", !readiness.encryption && "encryption unavailable",
+             !readiness.ledger && "delivery ledger unavailable"].filter(Boolean).join(", ")}</p>
       <section>
         <h2>New documentary instrument</h2>
         {status === "create" && <p role="status">Creation failed. Check the particulars and use an unused reference.</p>}

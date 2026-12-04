@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { issueEdition, admitEdition } from "@/domains/instruments/atelier/commands";
-import { grantReviewer, renewReviewer, revokeReviewer, sendInvitation } from "@/domains/instruments/atelier/access";
+import { grantReviewer, renewReviewer, revokeReviewer, sendInvitation, type DispatchStage } from "@/domains/instruments/atelier/access";
 import { atelierRegister } from "@/domains/instruments/atelier/paths";
 import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
 import { field, requireAtelierOperator } from "../operator";
@@ -68,14 +68,16 @@ export async function renew(id: string, grantId: string, form: FormData) {
 export async function send(id: string, grantId: string, deliveryKey: string, form: FormData) {
   const actor = await requireAtelierOperator();
   let status: string;
+  let stage: DispatchStage = "confirmation";
   try {
     if (field(form, "confirmed") !== "yes") throw new Error("Dispatch confirmation required");
     status = (await sendInvitation(id, grantId, actor, deliveryKey, {
       subject: field(form, "subject"), salutation: field(form, "salutation"), message: field(form, "message"),
       closing: field(form, "closing"), signature: field(form, "signature"),
-    })).status;
+    }, value => { stage = value; })).status;
   } catch {
-    status = "send";
+    process.stderr.write("[atelier-dispatch] failed stage=" + stage + "\n");
+    status = "send-" + stage;
   }
   redirect(workspace(id) + "?status=" + encodeURIComponent(status));
 }
