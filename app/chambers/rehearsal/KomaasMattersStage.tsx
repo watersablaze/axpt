@@ -1,6 +1,9 @@
 "use client";
 
-import { matterForDisplayEntry, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
+import { RoyalIntroductionEditor } from "../komaas/RoyalIntroductionEditor";
+import { isRoyalIntroductionSlot, type RoyalIntroductionRecord, type RoyalIntroductionSave } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
+
+import { matterForDisplayEntry, parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { useState } from "react";
 import { LoePresentationPreview } from "../../french-ward/loe-intake/LoePresentationPreview";
 import {
@@ -30,6 +33,8 @@ const empty: KomaasPreparation = {
 type Props = Readonly<{
   loeMatters?: readonly KomaasLoeMatter[] | null;
   presentationPreview?: boolean;
+  royalIntroduction?: RoyalIntroductionRecord;
+  saveRoyalIntroduction?: RoyalIntroductionSave;
   onNominate?: (input: NominationInput) => Promise<void>;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -39,6 +44,7 @@ type Props = Readonly<{
 
 export function KomaasMattersStage({
   selectedId, onSelect, preparations, onUpdate, onNominate, loeMatters = null, presentationPreview = false,
+  royalIntroduction, saveRoyalIntroduction,
 }: Props) {
   const entry = KOMAAS_NETWORK_ENTRIES.find(
     item => item.id === selectedId
@@ -55,19 +61,31 @@ export function KomaasMattersStage({
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
   async function requestInvitation() {
+    if (presentationPreview) {
+      try {
+        parseNomination({
+          memberId: "preview-only", recipientName: value.recipient,
+          recipientEmail: value.recipientEmail ?? "", recipientPosition: value.recipientPosition ?? "",
+        });
+        setMessage("Draft ready for review in this session. No nomination was sent.");
+      } catch {
+        setMessage("Enter a representative name, valid email and position before checking the draft.");
+      }
+      return;
+    }
     if (!canNominate || !matter || !onNominate || sending) return;
     setSending(true); setMessage("");
     try {
       await onNominate({memberId:matter.memberId, recipientName:value.recipient,
         recipientEmail:value.recipientEmail ?? "", recipientPosition:value.recipientPosition ?? ""});
-      // No client-generated receipt or optimistic institutional state.
-      setMessage("Refresh the canonical matter status to confirm progression.");
+      setMessage("Nomination recorded for French-Ward review.");
     } catch { setMessage("Invitation was not confirmed. No receipt is available."); }
     finally { setSending(false); }
   }
   function update(key: keyof KomaasPreparation, text: string) {
     if (!canEdit || !["recipient","recipientEmail","recipientPosition"].includes(key)) return;
     onUpdate(entry.id, {...value,[key]:text});
+    setMessage("");
   }
 
   function select(id: string) {
@@ -145,51 +163,38 @@ export function KomaasMattersStage({
         </div>
 
         {section === "preparation" || !diamond ? <>
-          <div className={styles.fields}>
-            <label>{diamond ? "Authorized recipient" : "Individual name and title"}
-              <input disabled={!canEdit || sending} value={value.recipient}
-                onChange={e => update("recipient", e.target.value)} />
-            </label>
-            {diamond ? <>
+          {diamond ? <form key={entry.id} onSubmit={event => {
+            event.preventDefault();
+            void requestInvitation();
+          }}>
+            <div className={styles.fields}>
+              <label>Authorized recipient
+                <input required maxLength={120} disabled={!canEdit || sending} value={value.recipient}
+                  onChange={event => update("recipient", event.target.value)} />
+              </label>
               <label>Recipient email
-                <input disabled={!canEdit || sending} type="email"
-                  value={value.recipientEmail ?? ""}
-                  onChange={e => update("recipientEmail", e.target.value)} />
+                <input required maxLength={254} disabled={!canEdit || sending} type="email"
+                  value={value.recipientEmail ?? ""} onChange={event => update("recipientEmail", event.target.value)} />
               </label>
               <label>Recipient position / title
-                <input disabled={!canEdit || sending}
-                  value={value.recipientPosition ?? ""}
-                  onChange={e => update("recipientPosition", e.target.value)} />
+                <input required maxLength={180} disabled={!canEdit || sending} value={value.recipientPosition ?? ""}
+                  onChange={event => update("recipientPosition", event.target.value)} />
               </label>
-            </> : null}
-            <label>{diamond ? "Commercial capacity" : "Represented institution and capacity"}
-              <input disabled value={value.capacity}
-                onChange={e => update("capacity", e.target.value)} />
-            </label>
-            <label>Jurisdiction
-              <input disabled value={value.jurisdiction}
-                onChange={e => update("jurisdiction", e.target.value)} />
-            </label>
-            <label>{diamond ? "Diamond particulars" : "Introduction particulars"}
-              <textarea disabled value={value.particulars}
-                onChange={e => update("particulars", e.target.value)} />
-            </label>
-            <label>Internal preparation notes
-              <textarea disabled value={value.notes}
-                onChange={e => update("notes", e.target.value)} />
-            </label>
-          </div>
-          {diamond ? <div className={styles.invitationStatus}>
-            <div>
-              <strong>LOE invitation</strong>
-              <small>{presentationPreview ? "Presentation preview · Draft fields only" : matter?.status ?? "Issuance status unavailable · Read-only"}</small>
             </div>
-            <button type="button" disabled={!canNominate || sending} onClick={requestInvitation}>
-              Request invitation
-            </button>
-          </div> : null}
-          {diamond && matter ? <section aria-label="Qualified matter status"><p>{matter.displayName} · {matter.status}</p></section> : null}
-          {message ? <p role="status">{message}</p> : null}
+            <div className={styles.invitationStatus}>
+              <div>
+                <strong>LOE nomination</strong>
+                <small>{presentationPreview ? "Administrator draft preview" : matter?.status ?? "Canonical coordination member unavailable"}</small>
+              </div>
+              <button type="submit" disabled={!canEdit || sending}>
+                {presentationPreview ? "Check draft" : sending ? "Recording…" : "Record nomination"}
+              </button>
+            </div>
+            {matter && <p>Canonical institution · {matter.displayName}</p>}
+            {message && <p role="status">{message}</p>}
+          </form> : isRoyalIntroductionSlot(entry.id) && <RoyalIntroductionEditor
+            key={entry.id} slot={entry.id} record={royalIntroduction} save={saveRoyalIntroduction} preview={presentationPreview}
+          />}
           <h4>Evidence required</h4>
           <ul className={styles.evidence}>
             {evidence.map(item => <li key={item}>{item}</li>)}

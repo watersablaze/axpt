@@ -19,7 +19,7 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
     return <LoeIntakeForm
       context={{
         id: invitation.reference, organization: invitation.organization,
-        commodity: "Natural resources", coordinationSource: "Komaas Chamber",
+        commodity: "Natural resources", coordinationSource: "Komaas Network",
         partnership: "the Komaas–French-Ward partnership",
       }}
       values={values}

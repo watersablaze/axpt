@@ -1,14 +1,19 @@
 "use client";
-import { parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
+import { matterForDisplayEntry, parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CanonicalLoeNomination } from "./CanonicalLoeNomination";
+import type { RoyalIntroductionSave, RoyalIntroductionRecord } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
 import { SharedChamberShell } from "../../../src/components/chambers/SharedChamberShell";
 import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({loeMatters=null, nominationPreview=false}: {loeMatters?:readonly KomaasLoeMatter[] | null; nominationPreview?:boolean}) {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction }: {
+  loeMatters?: readonly KomaasLoeMatter[] | null;
+  nominationPreview?: boolean;
+  royalIntroductions?: Record<string, RoyalIntroductionRecord>;
+  saveRoyalIntroduction?: RoyalIntroductionSave;
+}) {
   const router = useRouter();
   const [preparations, setPreparations] = useState<Record<string,KomaasPreparation>>({});
   async function nominate(input:NominationInput) {
@@ -21,45 +26,19 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
   }
   const [selectedId, onSelect] = useState(KOMAAS_NETWORK_ENTRIES[0].id);
   const entry = KOMAAS_NETWORK_ENTRIES.find(e => e.id === selectedId) ?? KOMAAS_NETWORK_ENTRIES[0];
-  const [selectedMemberId, setSelectedMemberId] = useState("");
-  const canonicalMatters = (loeMatters ?? []).filter(
-    matter => matter.memberId && matter.displayEntryId === matter.memberId,
-  );
-  const memberCounts = new Map<string, number>();
-  for (const matter of canonicalMatters) {
-    memberCounts.set(matter.memberId, (memberCounts.get(matter.memberId) ?? 0) + 1);
-  }
-  const selectableMatters = canonicalMatters.filter(
-    matter => memberCounts.get(matter.memberId) === 1,
-  );
-  const selectedMatter = selectableMatters.find(
-    matter => matter.memberId === selectedMemberId,
-  );
+  const [introductions, setIntroductions] = useState(royalIntroductions);
+  const selectedMatter = matterForDisplayEntry(loeMatters ?? [], entry.id);
   const receipts = selectedMatter?.receipts;
 
   return <div className={styles.rehearsalRoot}><SharedChamberShell
-    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:"Institutional viewing only",postureLabel:"READ ONLY"}}
+    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
-    stageByPlace={{home:<KomaasHomeStage onSelect={onSelect}/>,network:<KomaasNetworkStage selectedId={selectedId} onSelect={onSelect}/>,matters:<><KomaasMattersStage selectedId={selectedId} onSelect={onSelect} loeMatters={loeMatters} preparations={preparations} onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))} presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}/>
-      {selectableMatters.length > 0 && (
-        <label>
-          Institution for LOE coordination{" "}
-          <select
-            value={selectedMatter?.memberId ?? ""}
-            onChange={event => setSelectedMemberId(event.target.value)}
-          >
-            <option value="">Select an institution</option>
-            {selectableMatters.map(matter => (
-              <option key={matter.memberId} value={matter.memberId}>
-                {matter.displayName}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {selectedMatter?.canNominate && !nominationPreview && <CanonicalLoeNomination
-        key={selectedMatter.memberId} memberId={selectedMatter.memberId} nominate={nominate}
-      />}
+    stageByPlace={{home:<KomaasHomeStage onSelect={onSelect}/>,network:<KomaasNetworkStage selectedId={selectedId} onSelect={onSelect}/>,matters:<><KomaasMattersStage key={entry.id} selectedId={selectedId} onSelect={onSelect} loeMatters={loeMatters} preparations={preparations} onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))} presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}
+      royalIntroduction={introductions[entry.id]} saveRoyalIntroduction={saveRoyalIntroduction ? async input => {
+        const saved = await saveRoyalIntroduction(input);
+        setIntroductions(records => ({ ...records, [input.slot]: saved }));
+        return saved;
+      } : undefined}/>
       {selectedMatter && receipts?.length === 0 && (
         <p>No LOE receipts recorded for this institution.</p>
       )}

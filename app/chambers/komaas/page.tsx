@@ -1,3 +1,5 @@
+import { canCoordinateRoyalIntroductions, persistRoyalIntroduction, readRoyalIntroductions } from "@/domains/instruments/access/komaasRoyalIntroductions";
+import type { RoyalIntroductionSave } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
 import { FoundationalOrientation } from "./FoundationalOrientation";
 import { notFound, redirect } from "next/navigation";
 import { acknowledgeKomaasDelegation } from "@/domains/instruments/commands/acknowledgeKomaasDelegation";
@@ -50,9 +52,25 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       acknowledge={acknowledgeFoundation}
     />;
   }
-  if (foundation.allowed) return <KomaasChamberClient
-    loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
-  />;
+  if (foundation.allowed) {
+    const canCoordinate = await canCoordinateRoyalIntroductions(prisma, principal.userId, principal.email);
+    async function saveIntroduction(input: Parameters<RoyalIntroductionSave>[0]) {
+      "use server";
+      const currentSession = await getSessionFromCookie();
+      const currentPrincipal = await getPrincipal();
+      if (!currentSession?.persistedSessionId || !currentPrincipal ||
+          currentSession.persistedSessionId !== currentPrincipal.sessionId ||
+          currentSession.userId !== currentPrincipal.userId) notFound();
+      return persistRoyalIntroduction(prisma, {
+        userId: currentPrincipal.userId, email: currentPrincipal.email, sessionId: currentSession.persistedSessionId,
+      }, input);
+    }
+    return <KomaasChamberClient
+      loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
+      royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
+      saveRoyalIntroduction={canCoordinate ? saveIntroduction : undefined}
+    />;
+  }
   const admission = await resolveKomaasChamberAdmissionWithClient({client:prisma,userId:principal.userId});
   if (admission.reason === "CHAMBER_ACKNOWLEDGEMENT_REQUIRED" && admission.acknowledgementDelegationId) {
     const userId = principal.userId;
