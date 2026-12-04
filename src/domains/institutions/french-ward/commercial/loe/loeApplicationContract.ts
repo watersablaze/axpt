@@ -48,6 +48,7 @@ export type KomaasLoeReceipt = Readonly<{
   nomination: LoeMilestone;
   invitation: LoeMilestone | null;
   submission: LoeMilestone | null;
+  invitationStatus?: "REVOKED" | "EXPIRED";
 }>;
 
 /** Project only milestones already matched to the same nomination on the server. */

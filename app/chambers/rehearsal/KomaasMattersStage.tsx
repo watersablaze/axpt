@@ -28,6 +28,7 @@ const empty: KomaasPreparation = {
 
 type Props = Readonly<{
   loeMatters?: readonly KomaasLoeMatter[] | null;
+  presentationPreview?: boolean;
   onNominate?: (input: NominationInput) => Promise<void>;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -36,7 +37,7 @@ type Props = Readonly<{
 }>;
 
 export function KomaasMattersStage({
-  selectedId, onSelect, preparations, onUpdate, onNominate, loeMatters = null,
+  selectedId, onSelect, preparations, onUpdate, onNominate, loeMatters = null, presentationPreview = false,
 }: Props) {
   const entry = KOMAAS_NETWORK_ENTRIES.find(
     item => item.id === selectedId
@@ -49,6 +50,7 @@ export function KomaasMattersStage({
 
   const matter = loeMatters ? matterForDisplayEntry(loeMatters, entry.id) : null;
   const canNominate = diamond && matter?.canNominate === true && !!onNominate;
+  const canEdit = canNominate || (presentationPreview && diamond);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
   async function requestInvitation() {
@@ -63,7 +65,7 @@ export function KomaasMattersStage({
     finally { setSending(false); }
   }
   function update(key: keyof KomaasPreparation, text: string) {
-    if (!canNominate || !["recipient","recipientEmail","recipientPosition"].includes(key)) return;
+    if (!canEdit || !["recipient","recipientEmail","recipientPosition"].includes(key)) return;
     onUpdate(entry.id, {...value,[key]:text});
   }
 
@@ -144,17 +146,17 @@ export function KomaasMattersStage({
         {section === "preparation" || !diamond ? <>
           <div className={styles.fields}>
             <label>{diamond ? "Authorized recipient" : "Individual name and title"}
-              <input disabled={!canNominate || sending} value={value.recipient}
+              <input disabled={!canEdit || sending} value={value.recipient}
                 onChange={e => update("recipient", e.target.value)} />
             </label>
             {diamond ? <>
               <label>Recipient email
-                <input disabled={!canNominate || sending} type="email"
+                <input disabled={!canEdit || sending} type="email"
                   value={value.recipientEmail ?? ""}
                   onChange={e => update("recipientEmail", e.target.value)} />
               </label>
               <label>Recipient position / title
-                <input disabled={!canNominate || sending}
+                <input disabled={!canEdit || sending}
                   value={value.recipientPosition ?? ""}
                   onChange={e => update("recipientPosition", e.target.value)} />
               </label>
@@ -179,7 +181,7 @@ export function KomaasMattersStage({
           {diamond ? <div className={styles.invitationStatus}>
             <div>
               <strong>LOE invitation</strong>
-              <small>{matter?.status ?? "Issuance status unavailable · Read-only"}</small>
+              <small>{presentationPreview ? "Presentation preview · Draft fields only" : matter?.status ?? "Issuance status unavailable · Read-only"}</small>
             </div>
             <button type="button" disabled={!canNominate || sending} onClick={requestInvitation}>
               Request invitation

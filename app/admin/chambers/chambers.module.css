@@ -1,0 +1,32 @@
+.workspace {
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  line-height: 1.55;
+}
+.workspace a { text-decoration: underline; text-underline-offset: .2em; }
+.workspace nav ul, .participants {
+  display: grid;
+  gap: .7rem;
+  padding: 0;
+  list-style: none;
+}
+.participants { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.participants li {
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.controls { display: flex; flex-wrap: wrap; gap: .65rem; }
+.controls button {
+  border: 1px solid currentColor;
+  border-radius: .25rem;
+  padding: .5rem .75rem;
+}
+.controls button:disabled { opacity: .55; }
+.previewBar {
+  padding: .65rem clamp(1rem, 4vw, 2rem);
+  background: #dce8df;
+  color: #15291e;
+}
+.previewBar a { text-decoration: underline; }

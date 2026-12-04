@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import styles from "./loe-invitations.module.css";
 
-export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }) {
+export function LoeInvitationsModule({ rows, presentationPreview = false }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean }) {
   const inFlight = useRef(new Set<string>());
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [recoveryPending, setRecoveryPending] = useState(false);
@@ -12,7 +12,7 @@ export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
   async function issue(nominationId: string) {
-    if (inFlight.current.has(nominationId) || outcomes[nominationId]) return;
+    if (presentationPreview || inFlight.current.has(nominationId) || outcomes[nominationId]) return;
     inFlight.current.add(nominationId);
     setPending(old => ({ ...old, [nominationId]: true }));
     let message = "Issuance was not confirmed. Refresh the queue before retrying.";
@@ -37,8 +37,9 @@ export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }
     }
   }
 
-  async function retryDelivery(reference: string) {
-    if (inFlight.current.has("delivery-recovery")) return;
+  async function manageInvitation(reference: string, decision: "RETRY_DELIVERY" | "REVOKE_INVITATION") {
+    if (presentationPreview || inFlight.current.has("delivery-recovery")) return;
+    if (decision === "REVOKE_INVITATION" && !window.confirm("Revoke this LOE invitation?")) return;
     inFlight.current.add("delivery-recovery");
     setRecoveryPending(true);
     setRecoveryMessage("");
@@ -46,15 +47,19 @@ export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }
       const response = await fetch("/api/french-ward/home/actions/review-loe", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, decision: "RETRY_DELIVERY" }),
+        body: JSON.stringify({ reference, decision }),
       });
       if (!response.ok) throw new Error("LOE_RECOVERY_NOT_CONFIRMED");
+      if (decision === "REVOKE_INVITATION") {
+        setRecoveryMessage("Invitation revoked.");
+        return;
+      }
       const receipt: { delivery: string } = await response.json();
       setRecoveryMessage(receipt.delivery === "ACCEPTED"
         ? "The email provider accepted the invitation."
         : "Email delivery remains unconfirmed.");
     } catch {
-      setRecoveryMessage("Recovery could not be confirmed.");
+      setRecoveryMessage("The change could not be confirmed.");
     } finally {
       inFlight.current.delete("delivery-recovery");
       setRecoveryPending(false);
@@ -66,11 +71,17 @@ export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }
     <form onSubmit={event => {
       event.preventDefault();
       const reference = new FormData(event.currentTarget).get("reference");
-      if (typeof reference === "string") void retryDelivery(reference.trim());
+      const submitter = (event.nativeEvent as SubmitEvent).submitter;
+      const decision = submitter instanceof HTMLButtonElement && submitter.value === "REVOKE_INVITATION"
+        ? "REVOKE_INVITATION" : "RETRY_DELIVERY";
+      if (typeof reference === "string") void manageInvitation(reference.trim(), decision);
     }}>
       <label htmlFor="loe-recovery-reference">Issued invitation reference</label>
-      <input id="loe-recovery-reference" name="reference" required />
-      <button type="submit" disabled={recoveryPending}>Retry delivery</button>
+      <input disabled={presentationPreview} id="loe-recovery-reference" name="reference" required />
+      <button type="submit" disabled={presentationPreview || recoveryPending}>Retry delivery</button>
+      {!presentationPreview && <button type="submit" value="REVOKE_INVITATION" disabled={recoveryPending}>
+        Revoke invitation
+      </button>}
       {recoveryMessage && <p role="status">{recoveryMessage}</p>}
     </form>
     {rows.length === 0 ? <p>No nominations awaiting review.</p> : rows.map(row => (
@@ -80,7 +91,7 @@ export function LoeInvitationsModule({ rows }: { rows: readonly LoeReviewRow[] }
         <p>{row.recipientEmail}</p>
         <p>{row.state}</p>
         {row.reviewPending && <button type="button"
-          disabled={pending[row.id] || Boolean(outcomes[row.id])}
+          disabled={presentationPreview || pending[row.id] || Boolean(outcomes[row.id])}
           onClick={() => void issue(row.id)}>
           {pending[row.id] ? "Issuing…" : "Approve & Issue LOE"}
         </button>}

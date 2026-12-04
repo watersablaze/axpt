@@ -229,7 +229,8 @@ export async function revokeInstitutionalAccessWithClient(params: {
 
 /** Dedicated disabled entry point; never change generic LOI callback/event ordering. */
 export async function consumeLoeInstitutionalAccessWithClient(_params: unknown): Promise<never> {
-  return assertLoeRuntimeEnabled();
+  assertLoeRuntimeEnabled();
+  throw new Error("LOE_PURPOSE_SPECIFIC_ENTRY_UNAVAILABLE");
 }
 
 /** Offline canonical access-event and usage mapping; no delegate calls. */

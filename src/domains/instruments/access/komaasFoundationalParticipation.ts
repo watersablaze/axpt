@@ -38,7 +38,9 @@ export async function resolveKomaasFoundationalParticipation({client,userId,emai
     orderBy:[{occurredAt:'desc'},{id:'desc'}],
     select:{id:true,eventType:true,streamId:true,payload:true,metadata:true,occurredAt:true},
   });
-  if (!latest || latest.eventType!==KOMAAS_FOUNDATIONAL.invited || !rec(latest.payload)) return deny('NO_ACTIVE_INVITATION');
+  if (!latest) return deny('NO_ACTIVE_INVITATION');
+  if (latest.eventType === KOMAAS_FOUNDATIONAL.revoked) return deny('INVITATION_REVOKED');
+  if (latest.eventType !== KOMAAS_FOUNDATIONAL.invited || !rec(latest.payload)) return deny('INVITATION_INVALID');
   const p=latest.payload;
   if (p.userId!==userId || p.email!==email || p.scope!==KOMAAS_FOUNDATIONAL.scope ||
       p.agreementSha256!==pin || p.reference!==KOMAAS_FOUNDATIONAL.reference ||

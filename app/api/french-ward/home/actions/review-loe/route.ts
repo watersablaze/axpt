@@ -1,3 +1,4 @@
+import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { randomUUID } from "node:crypto";
 import { recoverLoeInvitationDeliveryWithClient } from "@/domains/institutions/french-ward/commercial/loe/recoverLoeInvitationDeliveryWithClient";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -5,13 +6,16 @@ import { prisma } from "@/infrastructure/db/prisma";
 import { getSessionFromCookie } from "@/lib/auth/session";
 import { parseReviewIntent } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
-import { reviewAndIssueLoeInvitationWithClient } from "@/domains/institutions/french-ward/commercial/loe/reviewAndIssueLoeInvitationWithClient";
+import { reviewAndIssueLoeInvitationWithClient, revokeLoeInvitationWithClient } from "@/domains/institutions/french-ward/commercial/loe/reviewAndIssueLoeInvitationWithClient";
 
 const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request): Promise<Response> {
   if (!isLoeRuntimeEnabled()) {
     return Response.json({ error: "LOE_RUNTIME_NOT_AUTHORIZED" }, { status: 503, headers });
+  }
+  if (!isSameOriginMutation(request)) {
+    return Response.json({ error: "LOE_INVALID_ORIGIN" }, { status: 403, headers });
   }
   const session = await getSessionFromCookie();
   const principal = await getPrincipal();
@@ -28,6 +32,16 @@ export async function POST(request: Request): Promise<Response> {
     ? raw as Record<string, unknown> : {};
   const retry = envelope.decision === "RETRY_DELIVERY";
   const reference = typeof envelope.reference === "string" ? envelope.reference : "";
+  const actor = { client: prisma, userId: principal.userId, sessionId: session.persistedSessionId };
+  if (envelope.decision === "REVOKE_INVITATION") {
+    if (Object.keys(envelope).length !== 2 || !/^LOE-[a-f0-9-]{36}$/i.test(reference)) {
+      return Response.json({ error: "LOE_REVIEW_INVALID" }, { status: 400, headers });
+    }
+    const result = await revokeLoeInvitationWithClient({ ...actor, reference }).catch(() => null);
+    return result
+      ? Response.json(result, { headers })
+      : Response.json({ error: "LOE_REVOCATION_NOT_CONFIRMED" }, { status: 409, headers });
+  }
   let intent: ReturnType<typeof parseReviewIntent> | undefined;
   if (retry) {
     if (Object.keys(envelope).length !== 2 || !/^LOE-[a-f0-9-]{36}$/i.test(reference)) {
@@ -47,7 +61,6 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "LOE_DELIVERY_UNAVAILABLE" }, { status: 503, headers });
   }
 
-  const actor = { client: prisma, userId: principal.userId, sessionId: session.persistedSessionId };
   const receipt = await (retry
     ? recoverLoeInvitationDeliveryWithClient({ ...actor, reference })
     : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent })

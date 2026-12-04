@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { resolveKomaasChamberAdmissionWithClient } from "../../../../instruments/access/resolveKomaasChamberAdmissionWithClient";
+import { resolveKomaasLoeNominationScope } from "./resolveKomaasLoeNominationScope";
 import { assertLoeRuntimeEnabled, acquireLoeRowLocksInTransaction, runLoeOwnedTransaction, planLoeRowLocks, type LoeLockTarget } from "./loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@axpt/source-authority-join";
@@ -28,7 +28,7 @@ export function nominationCreateData(raw: unknown, member: QualifiedMember, ctx:
   return { ...prepareNomination(raw, member, ctx), reference, createdAt: new Date(ctx.now) };
 }
 
-import { resolveLoeActorAuthorityWithClient, exactNominationLineageQueries, KOMAAS_LOE_NOMINATION_V1, nominationInstrumentAuthorityQuery } from "./resolveLoeActorAuthorityWithClient";
+import { exactNominationLineageQueries, nominationAuthorityCandidateQuery } from "./resolveLoeActorAuthorityWithClient";
 
 type NominationLineage = Parameters<typeof exactNominationLineageQueries>[0];
 
@@ -45,84 +45,127 @@ export async function nominateLoeRecipientWithClient(params: {
   assertLoeRuntimeEnabled();
   const { client, raw, userId, sessionId } = params;
   const input = parseNomination(raw);
-  const reference = process.env.KOMAAS_SHARED_COORDINATION_BINDING_REFERENCE ?? "";
-  if (!reference || reference.trim() !== reference || !userId || !sessionId) {
-    throw new Error("LOE_NOMINATION_CONTEXT_UNQUALIFIED");
-  }
+  return runLoeOwnedTransaction(client, async tx => {
+    // Use the canonical generated transaction client, not the narrower
+    // external PrismaClient type. Resolve within the serializable boundary.
+    const scope = await resolveKomaasLoeNominationScope(tx, userId, new Date());
+    if (!scope) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+    await acquireLoeRowLocksInTransaction(tx, [
+      { table: "User", id: userId },
+      { table: "Session", id: sessionId },
+      { table: "InstitutionalInstrument", id: scope.instrumentId },
+      { table: "InstrumentAuthority", id: scope.bindingAuthorityId },
+      { table: "InstrumentAuthority", id: scope.nominationAuthorityId },
+      { table: "InstitutionalCoordinationBinding", id: scope.id },
+      { table: "InstitutionalCoordinationMember", id: input.memberId },
+    ]);
+    const now = new Date();
+    const session = await tx.session.findFirst({
+      where: { id: sessionId, userId, status: "active", startedAt: { lte: now },
+        endedAt: null, invalidatedAt: null, expiresAt: { gt: now } },
+      select: { id: true },
+    });
+    if (!session) throw new Error("LOE_NOMINATION_SESSION_UNQUALIFIED");
+    const current = await resolveKomaasLoeNominationScope(tx, userId, now);
+    if (!current || current.id !== scope.id || current.instrumentId !== scope.instrumentId ||
+        current.bindingAuthorityId !== scope.bindingAuthorityId ||
+        current.nominationAuthorityId !== scope.nominationAuthorityId) {
+      throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+    }
+    const member = await tx.institutionalCoordinationMember.findFirst({
+      where: { ...nominationAuthorityCandidateQuery({
+        userId, memberId: input.memberId, bindingId: scope.id, instrumentId: scope.instrumentId, now,
+      }), evidence: { is: { instrumentId: scope.instrumentId } } },
+    });
+    if (!member) throw new Error("LOE_NOMINATION_MEMBER_UNQUALIFIED");
 
-  const now = new Date();
-  const active = { state: "ACTIVE" as const, effectiveAt: { lte: now }, revokedAt: null };
-  const policy = KOMAAS_LOE_NOMINATION_V1;
-  const member = await client.institutionalCoordinationMember.findFirst({
-    where: {
-      id: input.memberId,
-      ...active,
-      binding: { is: {
-        ...active,
-        reference,
-        representativeUserId: userId,
-        instrument: { is: {
-          reference: policy.instrumentReference,
-          kind: "COOPERATION_FRAMEWORK",
-          status: { in: ["EXECUTED", "ACTIVE"] },
+    // The member row is locked above; all nominations for this member serialize
+    // through that lock. An AUTHORIZED nomination is not indefinitely operative
+    // merely because its historical state is retained.
+    const prior = await tx.frenchWardLoeNomination.findMany({
+      where: { memberId: member.id, recipientEmail: input.recipientEmail },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        reference: true, state: true, recipientName: true, recipientPosition: true,
+        acceptedSubmission: { select: { id: true } },
+        frenchWardLoeInvitationNominationIdBack: { select: {
+          status: true, expiresAt: true, revokedAt: true, consumedAt: true,
+          frenchWardLoeSubmissionInvitationIdBack: { select: { id: true } },
         } },
-      } },
-    },
-    select: {
-      id: true, instrumentId: true, bindingId: true, institutionPartyId: true, evidenceId: true,
-      binding: { select: {
-        institutionPartyId: true, representativePartyId: true, instrumentVersionId: true,
-        roomId: true, authorityId: true, evidenceId: true,
-      } },
-    },
+      },
+    });
+    const disposition = resolveLoePriorNominationDisposition(prior, input, now);
+    if (disposition.kind === "BLOCK") throw new Error(disposition.reason);
+    if (disposition.kind === "REUSE") return { reference: disposition.reference };
+    const data = nominationCreateData(input, {
+      id: member.id, bindingId: member.bindingId, instrumentId: member.instrumentId,
+      state: member.state, effectiveAt: member.effectiveAt?.getTime() ?? null,
+      revokedAt: member.revokedAt?.getTime() ?? null,
+    }, { actorUserId: userId, bindingId: scope.id, instrumentId: scope.instrumentId,
+      purpose: NOMINATION_PURPOSE, now: now.getTime() }, "LOE-NOM-" + randomUUID());
+    const nomination = await tx.frenchWardLoeNomination.create({ data, select: { id: true, reference: true } });
+    await tx.frenchWardLoeEvent.create({ data: {
+      nominationId: nomination.id, actorUserId: userId, kind: "NOMINATED",
+      eventKey: "LOE_NOMINATED:" + nomination.id, metadata: { memberId: member.id, authorityId: scope.nominationAuthorityId },
+      occurredAt: now,
+    } });
+    return { reference: nomination.reference };
   });
-  if (!member) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+}
 
-  const nominations = await client.instrumentDelegationAcceptance.findMany({
-    where: {
-      instrumentId: member.instrumentId,
-      holderPartyId: member.binding.representativePartyId,
-      recipientUserId: userId,
-      contractVersion: policy.contractVersion,
-      action: policy.action,
-      resourceReference: policy.resourceReference,
-      capability: policy.capability,
-      issuedAt: { lte: now },
-      acceptedAt: { lte: now },
-      effectiveAt: { lte: now },
-      withdrawnAt: null,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      delegatedAuthority: { is: {
-        ...nominationInstrumentAuthorityQuery({ userId, instrumentId: member.instrumentId, now }),
-        authorityKey: policy.authorityKey,
-        authorityClass: policy.authorityClass,
-      } },
-    },
-    take: 2,
-    select: {
-      id: true, delegatedAuthorityId: true, issuerAuthorityId: true, issuerPartyId: true,
-      issuerUserId: true, acceptorAuthorityId: true, acceptorPartyId: true, acceptedByUserId: true,
-      evidenceId: true, evidenceContentHash: true,
-    },
-  });
-  if (nominations.length !== 1) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
-
-  const acceptance = nominations[0];
-  const binding = member.binding;
-  const lineage: NominationLineage = {
-    userId, now, memberId: member.id, bindingId: member.bindingId, instrumentId: member.instrumentId,
-    memberPartyId: member.institutionPartyId, memberEvidenceId: member.evidenceId,
-    institutionPartyId: binding.institutionPartyId, representativePartyId: binding.representativePartyId,
-    instrumentVersionId: binding.instrumentVersionId, roomId: binding.roomId,
-    bindingAuthorityId: binding.authorityId, bindingEvidenceId: binding.evidenceId,
-    nominationAuthorityId: acceptance.delegatedAuthorityId, acceptanceId: acceptance.id,
-    issuerAuthorityId: acceptance.issuerAuthorityId, issuerPartyId: acceptance.issuerPartyId,
-    issuerUserId: acceptance.issuerUserId, acceptorAuthorityId: acceptance.acceptorAuthorityId,
-    acceptorPartyId: acceptance.acceptorPartyId, acceptedByUserId: acceptance.acceptedByUserId,
-    evidenceId: acceptance.evidenceId, evidenceContentHash: acceptance.evidenceContentHash,
-    authorityKey: policy.authorityKey, resourceReference: policy.resourceReference, capability: policy.capability,
-  };
-  return ownLoeNomination(client, input, lineage, sessionId, reference);
+/** Invitation lifecycle is assessed from authoritative rows, not nomination
+ * state alone. Historical invitations remain immutable; a terminal invitation
+ * permits a new nomination, never another invitation against the old nomination.
+ * The owning transaction must first lock the coordination member row.
+ */
+export function resolveLoePriorNominationDisposition(
+  rows: readonly {
+    reference: string; state: string; recipientName: string; recipientPosition: string;
+    acceptedSubmission: { id: string } | null;
+    frenchWardLoeInvitationNominationIdBack: readonly {
+      status: string; expiresAt: Date; revokedAt: Date | null; consumedAt: Date | null;
+      frenchWardLoeSubmissionInvitationIdBack: { id: string } | null;
+    }[];
+  }[],
+  input: { recipientName: string; recipientPosition: string },
+  now: Date,
+): { kind: "NEW" } | { kind: "REUSE"; reference: string } | { kind: "BLOCK"; reason: string } {
+  if (!Number.isFinite(now.getTime())) return { kind: "BLOCK", reason: "LOE_NOMINATION_TIME_INVALID" };
+  for (const row of rows) {
+    // A completed or consumed invitation cannot be restarted by re-nominating.
+    if (row.acceptedSubmission ||
+        row.frenchWardLoeInvitationNominationIdBack.some(i =>
+          i.consumedAt !== null || i.status === "CONSUMED" ||
+          i.frenchWardLoeSubmissionInvitationIdBack !== null)) {
+      return { kind: "BLOCK", reason: "LOE_NOMINATION_ALREADY_COMPLETED" };
+    }
+  }
+  for (const row of rows) {
+    const invitations = row.frenchWardLoeInvitationNominationIdBack;
+    const pending = row.state === "NOMINATED" || row.state === "UNDER_REVIEW";
+    // Status and timestamps are both considered: expiration is conclusive only
+    // once the applicable deadline has passed, or revocation is recorded.
+    const operative = invitations.some(i =>
+      i.status === "PREPARED" ||
+      (i.status === "ISSUED" && i.revokedAt === null &&
+       i.expiresAt instanceof Date && i.expiresAt.getTime() > now.getTime()));
+    const unresolved = row.state === "AUTHORIZED" && invitations.length === 0;
+    if (pending || operative || unresolved) {
+      if (row.recipientName !== input.recipientName ||
+          row.recipientPosition !== input.recipientPosition)
+        return { kind: "BLOCK", reason: "LOE_NOMINATION_ALREADY_PENDING" };
+      return { kind: "REUSE", reference: row.reference };
+    }
+    // Fail closed on any invitation not demonstrably terminal. A revoked
+    // invitation or an issued-and-expired invitation is terminal only if
+    // no acceptance/submission is present (checked above).
+    if (row.state === "AUTHORIZED" && invitations.some(i =>
+      !(i.status === "REVOKED" || (i.status === "EXPIRED" && i.expiresAt instanceof Date && i.expiresAt.getTime() <= now.getTime()) || i.revokedAt !== null ||
+        (i.status === "ISSUED" && i.expiresAt instanceof Date &&
+          i.expiresAt.getTime() <= now.getTime()))))
+      return { kind: "BLOCK", reason: "LOE_INVITATION_NOT_TERMINAL" };
+  }
+  return { kind: "NEW" };
 }
 
 /** Candidate rows only. This is not a complete lock or competence proof. */
@@ -137,33 +180,4 @@ export function planNominationOwnerLocks(p: NominationLineage, sessionId: string
     ...[p.memberEvidenceId,p.bindingEvidenceId,p.evidenceId].map(id=>({table:"InstrumentEvidence" as const,id})),
     {table:"InstrumentDelegationAcceptance",id:p.acceptanceId},{table:"InstitutionalCoordinationBinding",id:p.bindingId},{table:"InstitutionalCoordinationMember",id:p.memberId},
   ]);
-}
-/** Private candidate binding. No caller is authorized. Positive protected admission
- * and purpose-specific authority remain unavailable; never substitute a candidate match. */
-async function ownLoeNomination(client:PrismaClient, raw:unknown, lineage:NominationLineage, sessionId:string, bindingReference:string) {
-  assertLoeRuntimeEnabled();
-  return await runLoeOwnedTransaction(client, async tx=>{
-    await acquireLoeRowLocksInTransaction(tx,planNominationOwnerLocks(lineage,sessionId));
-    const now=new Date();
-    const queries=exactNominationLineageQueries({...lineage,now});
-    const members=await tx.institutionalCoordinationMember.findMany({where:{AND:[queries.member,{binding:{is:{reference:bindingReference}}}]},take:2});
-    const authorities=await tx.instrumentAuthority.findMany({where:queries.authority,take:2});
-    if(members.length!==1||authorities.length!==1) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
-    const session = await tx.session.findFirst({
-      where: {
-        id: sessionId, userId: lineage.userId, status: "active",
-        startedAt: { lte: now }, endedAt: null, invalidatedAt: null, expiresAt: { gt: now },
-      },
-      select: { id: true },
-    });
-    if (!session) throw new Error("LOE_NOMINATION_SESSION_UNQUALIFIED");
-    const admission = await resolveKomaasChamberAdmissionWithClient({ client: tx, userId: lineage.userId, now });
-    if (!admission.allowed) throw new Error("LOE_NOMINATION_ADMISSION_UNQUALIFIED");
-    await resolveLoeActorAuthorityWithClient({client:tx,action:"NOMINATE_LOE_RECIPIENT",lineage,sessionId,now});
-    const m=members[0];
-    const data=nominationCreateData(raw,{id:m.id,bindingId:m.bindingId,instrumentId:m.instrumentId,state:m.state,effectiveAt:m.effectiveAt?.getTime()??null,revokedAt:m.revokedAt?.getTime()??null},{actorUserId:lineage.userId,bindingId:lineage.bindingId,instrumentId:lineage.instrumentId,purpose:NOMINATION_PURPOSE,now:now.getTime()},`LOE-NOM-${randomUUID()}`);
-    const nomination=await tx.frenchWardLoeNomination.create({data,select:{id:true,reference:true}});
-    await tx.frenchWardLoeEvent.create({data:{nominationId:nomination.id,actorUserId:lineage.userId,kind:"NOMINATED",eventKey:"LOE_NOMINATED:"+nomination.id,metadata:{memberId:m.id},occurredAt:now}});
-    return {reference:nomination.reference};
-  });
 }

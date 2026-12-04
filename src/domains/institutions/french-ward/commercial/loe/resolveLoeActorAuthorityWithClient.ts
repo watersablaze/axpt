@@ -27,7 +27,8 @@ type ActorAuthorityInput =
 export async function resolveLoeActorAuthorityWithClient(input: ActorAuthorityInput): Promise<void> {
   assertLoeRuntimeEnabled();
   if (input.action !== "NOMINATE_LOE_RECIPIENT") {
-    if (input.action !== "REVIEW_LOE_NOMINATION" && input.action !== "ISSUE_LOE_INVITATION") {
+    if (input.action !== "REVIEW_LOE_NOMINATION" && input.action !== "ISSUE_LOE_INVITATION" &&
+        input.action !== "REVOKE_LOE_INVITATION") {
       return Promise.reject(new Error("LOE_ACTION_ENTITLEMENT_UNQUALIFIED"));
     }
     const review = input as Extract<ActorAuthorityInput, { userId: string }>;

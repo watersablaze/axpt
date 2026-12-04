@@ -1,11 +1,10 @@
-/** Hard-disabled until a separately authorized source revision. */
+/** The production release decision is explicit and fails closed on every other value. */
 export function isLoeRuntimeEnabled(): boolean {
-  return false;
+  return process.env.NODE_ENV === "production" && process.env.FW_LOE_OPERATIONAL_CONVERGENCE_ENABLED === "true";
 }
 
-/** Must be called before any operational LOE read, write or delivery. */
-export function assertLoeRuntimeEnabled(): never {
-  throw new Error("LOE_RUNTIME_NOT_AUTHORIZED");
+export function assertLoeRuntimeEnabled(): void {
+  if (!isLoeRuntimeEnabled()) throw new Error("LOE_RUNTIME_NOT_AUTHORIZED");
 }
 
 function assertLoeTransactionPreparationAllowed(): void {

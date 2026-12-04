@@ -1,3 +1,4 @@
+import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { createHash } from "node:crypto";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { prisma } from "@/infrastructure/db/prisma";
@@ -10,6 +11,9 @@ const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request, context: { params: Promise<{ reference: string }> }): Promise<Response> {
   if (!isLoeRuntimeEnabled()) {
     return Response.json({ error: "LOE_RUNTIME_NOT_AUTHORIZED" }, { status: 503, headers });
+  }
+  if (!isSameOriginMutation(request)) {
+    return Response.json({ error: "LOE_INVALID_ORIGIN" }, { status: 403, headers });
   }
   const session = await getSessionFromCookie();
   const principal = await getPrincipal();

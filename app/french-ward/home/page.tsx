@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import Link from "next/link";
+import { requireChambersAdministrator } from "../../admin/chambers/requireChambersAdministrator";
+import previewStyles from "../../admin/chambers/chambers.module.css";
 import HomeWorkspaceShell from "./HomeWorkspaceShell";
 import { loadFrenchWardLoeWorkspaceWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadFrenchWardLoeWorkspaceWithClient";
 import { createPassageRehearsalMatters } from "./passageRehearsal";
@@ -37,12 +40,14 @@ export default async function FrenchWardHomePage({
     module?: string;
     post?: string;
     passageRehearsal?: string;
+    chambersReview?: string;
   }>;
 }) {
-  const principal = await getPrincipal();
-
-  const resolvedSearchParams =
-    await searchParams;
+  const resolvedSearchParams = await searchParams;
+  const presentationPreview = resolvedSearchParams?.chambersReview === "1";
+  const principal = presentationPreview
+    ? await requireChambersAdministrator()
+    : await getPrincipal();
 
   if (!principal) {
     const requestedPost =
@@ -80,6 +85,7 @@ export default async function FrenchWardHomePage({
     principal.permissions.includes(PERMISSIONS.FRENCH_WARD_BULLETIN_PUBLISH);
 
   if (
+    !presentationPreview &&
     !adminReview &&
     !governingStanding?.active &&
     !institutionalParticipant?.active
@@ -98,7 +104,7 @@ export default async function FrenchWardHomePage({
       select: { id: true },
     });
 
-  if (!completed) {
+  if (!completed && !presentationPreview) {
     redirect("/french-ward/orientation");
   }
 
@@ -239,8 +245,23 @@ export default async function FrenchWardHomePage({
     });
 
   return (
+    <>
+    {presentationPreview && <aside className={previewStyles.previewBar}>
+      <Link href="/admin/chambers/komaas">Komaas administration</Link>
+      {" · Administrator review · LOE queue example"}
+    </aside>}
     <HomeWorkspaceShell
-      loeRows={await loadFrenchWardLoeWorkspaceWithClient({client: prisma, userId: principal.userId})}
+      loePresentationPreview={presentationPreview}
+      loeRows={presentationPreview ? [{
+        id: "preview-nomination",
+        reference: "LOE-NOM-PREVIEW",
+        memberId: "preview-institution",
+        recipientName: "Example authorized representative",
+        recipientEmail: "representative@example.invalid",
+        recipientPosition: "Institutional representative",
+        state: "NOMINATED",
+        reviewPending: true,
+      }] : await loadFrenchWardLoeWorkspaceWithClient({client: prisma, userId: principal.userId})}
       home={home}
       passageRehearsal={
         process.env.NODE_ENV === "development" &&
@@ -248,8 +269,10 @@ export default async function FrenchWardHomePage({
           ? createPassageRehearsalMatters(now)
           : undefined
       }
-      actions={actions}
-      initialModule={initialModule}
+      actions={presentationPreview ? {
+        governing: false, sendLoi: false, registerBuyerTransaction: false, promoteIntakeToOpportunity: false,
+      } : actions}
+      initialModule={presentationPreview ? "loe" : initialModule}
       initialBulletinPostId={
         initialModule === "bulletin" &&
         typeof resolvedSearchParams?.post === "string" &&
@@ -262,12 +285,13 @@ export default async function FrenchWardHomePage({
         effectiveAt: appointment.effectiveAt?.toISOString() ?? null,
         expiresAt: appointment.expiresAt?.toISOString() ?? null,
       })) ?? null}
-      canPublishBulletin={principal.permissions.includes(PERMISSIONS.FRENCH_WARD_BULLETIN_PUBLISH)}
+      canPublishBulletin={!presentationPreview && principal.permissions.includes(PERMISSIONS.FRENCH_WARD_BULLETIN_PUBLISH)}
       bulletinPosts={bulletinPosts?.flatMap((post) =>
         post.publishedAt
           ? [{ ...post, publishedAt: post.publishedAt.toISOString() }]
           : [],
       ) ?? null}
     />
+    </>
   );
 }

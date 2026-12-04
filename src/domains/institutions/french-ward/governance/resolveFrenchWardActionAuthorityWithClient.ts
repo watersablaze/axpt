@@ -113,8 +113,7 @@ export async function resolveFrenchWardActionAuthorityWithClient(
     } as FrenchWardActionAuthorityDecision;
   }
 
-  if (action === FRENCH_WARD_ACTION.REVIEW_LOE_SUBMISSION ||
-      action === FRENCH_WARD_ACTION.REVOKE_LOE_INVITATION) {
+  if (action === FRENCH_WARD_ACTION.REVIEW_LOE_SUBMISSION) {
     return { allowed: false, action,
       reason: FRENCH_WARD_ACTION_AUTHORITY_REASON.ACTION_RESTRICTED, standing: null };
   }
@@ -176,7 +175,8 @@ export async function resolveFrenchWardActionAuthorityWithClient(
 
   if (action === FRENCH_WARD_ACTION.SEND_LOE ||
       action === FRENCH_WARD_ACTION.REVIEW_LOE_NOMINATION ||
-      action === FRENCH_WARD_ACTION.ISSUE_LOE_INVITATION) {
+      action === FRENCH_WARD_ACTION.ISSUE_LOE_INVITATION ||
+      action === FRENCH_WARD_ACTION.REVOKE_LOE_INVITATION) {
     if (standing.reference !== "FW-GOV-002" || !await hasSendLoeAuthority(params.client, userId)) {
       return { allowed: false, action,
         reason: FRENCH_WARD_ACTION_AUTHORITY_REASON.ACTION_RESTRICTED, standing };

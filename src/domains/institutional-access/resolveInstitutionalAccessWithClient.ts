@@ -140,7 +140,8 @@ export async function resolveInstitutionalAccessWithClient(params: {
 
 /** No expansion of generic scope/action eligibility. */
 export async function resolveLoeInstitutionalAccessWithClient(_params: unknown): Promise<never> {
-  return assertLoeRuntimeEnabled();
+  assertLoeRuntimeEnabled();
+  throw new Error("LOE_PURPOSE_SPECIFIC_ENTRY_UNAVAILABLE");
 }
 
 /** Offline query mapping only. Never a substitute for persisted identity verification. */
