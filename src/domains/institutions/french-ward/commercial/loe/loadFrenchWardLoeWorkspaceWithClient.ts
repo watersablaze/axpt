@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@axpt/source-authority-join";
 import {
   FRENCH_WARD_ACTION,
   resolveFrenchWardActionAuthorityWithClient,
@@ -57,7 +58,7 @@ export async function loadFrenchWardLoeWorkspaceWithClient(params: {
     },
   });
 
-  return nominations.map(nomination => {
+  return nominations.map((nomination: Prisma.FrenchWardLoeNominationGetPayload<{ include: { member: { include: { institutionParty: true } }; frenchWardLoeInvitationNominationIdBack: true; acceptedSubmission: true } }>) => {
     const invitation = nomination.frenchWardLoeInvitationNominationIdBack[0];
     return {
       ...approvalRow(nomination),
