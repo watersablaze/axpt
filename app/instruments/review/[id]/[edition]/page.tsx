@@ -3,7 +3,7 @@ import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 import { getEdition, isIssued, editionResource } from "@/domains/instruments/atelier/commands";
 import { atelierLogin, atelierRecipient, atelierRecipientPattern } from "@/domains/instruments/atelier/paths";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import styles from "./review.module.css";
 
 export const dynamic = "force-dynamic";

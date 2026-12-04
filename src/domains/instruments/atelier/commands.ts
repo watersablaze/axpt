@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@axpt/source-authority-join";
 import { recordInstrumentEvidenceWithClient } from "../commands/recordInstrumentEvidenceWithClient";
 import { recordInstrumentAuthorityWithClient } from "../commands/recordInstrumentAuthorityWithClient";
 import { transitionInstrumentStateWithClient } from "../commands/transitionInstrumentStateWithClient";
@@ -20,7 +20,7 @@ export const documentEvidence = {
   title: "Admitted edition PDF",
 } as const;
 
-export const serializable = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+export const serializable = { isolationLevel: "Serializable" as const };
 
 export async function createDocumentaryInstrument(client: PrismaClient, actor: string, reference: string, title: string, origin: string) {
   if (!/^[A-Z0-9][A-Z0-9-]{2,79}$/.test(reference) || !title || title.length > 191 || !origin || origin.length > 191) {

@@ -3,7 +3,7 @@ import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-ac
 import { getEdition, isIssued, editionResource } from "@/domains/instruments/atelier/commands";
 import { readDocument, documentHeaders } from "@/domains/instruments/atelier/document";
 import { atelierRecipient, atelierRecipientPattern } from "@/domains/instruments/atelier/paths";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
