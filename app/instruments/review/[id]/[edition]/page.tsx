@@ -23,7 +23,6 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
   if (!access.allowed) notFound();
   const record = await getEdition(prisma, id, number);
   if (!record || !isIssued(record)) notFound();
-
   if (record.instrument.reference === "FWI-26-RP-PO" && record.version.number === 1) {
     return <ArpOrientation publicationHref={path + "/pdf"} />;
   }

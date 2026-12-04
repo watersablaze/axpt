@@ -1,3 +1,4 @@
+import OrientationContents from "./OrientationContents";
 import styles from "./orientation.module.css";
 
 const sections = [
@@ -55,6 +56,8 @@ const standings = [
   ["Revoked", "French-Ward ended the appointment or participation"],
 ];
 
+const pathway = ["Orientation", "Review", "Acceptance", "Appointment", "ARP Workspace"];
+
 export default function ArpOrientation({ publicationHref }: { publicationHref?: string }) {
   return (
     <main className={styles.desk}>
@@ -62,19 +65,31 @@ export default function ArpOrientation({ publicationHref }: { publicationHref?: 
         <header className={styles.masthead}>
           <span>French-Ward, Inc.</span><span>AXPT · Document Desk</span>
         </header>
-        <div className={styles.cover}>
-          <p className={styles.kicker}>Authorized Representation Program</p>
-          <h1>Commercial Appointment Orientation</h1>
-          <p>FWI-26-RP-PO · Edition 01 · Pre-Appointment / Informational</p>
-          <p className={styles.boundary}>This orientation is non-binding. Receipt, review, and navigation confer no candidate intake, appointment, Program Standing, delegated authority, or economic entitlement.</p>
-          {publicationHref && <a className={styles.publication} href={publicationHref}>Open supporting publication (PDF)</a>}
-        </div>
         <div className={styles.reader}>
-          <nav className={styles.contents} aria-label="Orientation sections">
-            <h2>Contents</h2>
-            <ol>{sections.map(section => <li key={section.id}><a href={"#" + section.id}>{section.title}</a></li>)}</ol>
-          </nav>
-          <div className={styles.sections}>
+          <aside className={styles.sidebar} aria-label="Orientation navigation">
+            <section className={styles.pathway} aria-labelledby="program-pathway-heading">
+              <h2 id="program-pathway-heading">Program Pathway</h2>
+              <ol>
+                {pathway.map((stage, index) => (
+                  <li key={stage} aria-current={index === 0 ? "step" : undefined}>
+                    <span className={styles.stageNumber} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{stage}</span>
+                  </li>
+                ))}
+              </ol>
+              <p>Informational guide only. The pathway records no individual progress.</p>
+            </section>
+            <OrientationContents sections={sections.map(({ id, title }) => ({ id, title }))} />
+          </aside>
+          <div className={styles.readingPane} id="arp-reading-pane" tabIndex={0} aria-label="Orientation reading surface" role="region">
+            <div className={styles.cover}>
+              <p className={styles.kicker}>Authorized Representation Program</p>
+              <h1>Commercial Appointment Orientation</h1>
+              <p>FWI-26-RP-PO · Edition 01 · Pre-Appointment / Informational</p>
+              <p className={styles.boundary}>This orientation is non-binding. Receipt, review, and navigation confer no candidate intake, appointment, Program Standing, delegated authority, or economic entitlement.</p>
+              {publicationHref && <a className={styles.publication} href={publicationHref}>Open supporting publication (PDF)</a>}
+            </div>
+            <div className={styles.sections}>
             {sections.map(section => (
               <section id={section.id} key={section.id} aria-labelledby={section.id + "-title"}>
                 <h2 id={section.id + "-title"}>{section.title}</h2>
@@ -84,6 +99,7 @@ export default function ArpOrientation({ publicationHref }: { publicationHref?: 
                   <div key={name}><dt>{name}</dt><dd>{meaning}</dd></div>)}</dl>}
               </section>
             ))}
+            </div>
           </div>
         </div>
       </div>
