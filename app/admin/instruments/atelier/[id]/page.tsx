@@ -17,7 +17,15 @@ const messages: Record<string, string> = {
   BLOCKED: "The invitation was not sent because the grant changed.",
   DELIVERY_UNKNOWN: "The invitation outcome is unknown. Check the provider before retrying.",
   SENDING: "A dispatch attempt is still recorded as in progress.",
-  send: "Dispatch could not be confirmed. Check mail configuration and the recorded delivery status before retrying.",
+  "send-confirmation": "Dispatch requires explicit confirmation. Review the invitation again.",
+  "send-draft": "Dispatch stopped before sending. Review the correspondence fields.",
+  "send-authorization": "Dispatch stopped before sending. Verify the issued edition and active reviewer grant.",
+  "send-transport-config": "Dispatch stopped before sending. The institutional sender or transport is unavailable.",
+  "send-encryption": "Dispatch stopped before sending. Correspondence encryption is unavailable.",
+  "send-claim": "Dispatch stopped before sending. The delivery claim could not be established. Check the recorded attempts before retrying.",
+  "send-grant-recheck": "Dispatch stopped before sending. A delivery claim may be open. Reconcile it before retrying.",
+  "send-provider": "The provider outcome could not be confirmed. Reconcile the recorded attempt before retrying.",
+  "send-outcome": "The final delivery record could not be completed. Reconcile the provider and recorded attempt before retrying.",
 };
 
 export default async function InstrumentWorkspace({ params, searchParams }: {

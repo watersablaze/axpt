@@ -94,8 +94,21 @@ export async function renewReviewer(id: string, grantId: string, actor: Principa
 }
 
 export function invitationSender() {
-  if (!process.env.RESEND_API_KEY) return undefined;
-  return process.env.FRENCH_WARD_EMAIL_FROM || process.env.DSI_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
+  if (!process.env.RESEND_API_KEY?.trim()) return undefined;
+  return [process.env.FRENCH_WARD_EMAIL_FROM, process.env.DSI_FROM_EMAIL, process.env.RESEND_FROM_EMAIL]
+    .find(value => value?.trim())?.trim();
+}
+
+export async function invitationReadiness() {
+  const transport = Boolean(invitationSender());
+  const encryption = Boolean(process.env.LOG_SECRET?.trim());
+  const ledger = await prisma.$transaction(async tx => {
+    await tx.profileAccessNoticeDelivery.findFirst({ select: { id: true } });
+    await tx.domainEvent.findFirst({ select: { id: true } });
+    await tx.emailLog.findFirst({ select: { id: true } });
+    return true;
+  }).catch(() => false);
+  return { transport, encryption, ledger };
 }
 
 export async function prepareInvitation(id: string, grantId: string) {
@@ -129,27 +142,37 @@ export async function prepareInvitation(id: string, grantId: string) {
 }
 
 function sealCorrespondence(mail: { subject: string; text: string; html: string; from: string; to: string; replyTo: string }, deliveryKey: string) {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("Correspondence record encryption is unavailable");
-  const key = Buffer.from(hkdfSync("sha256", secret, "", "axpt-atelier-correspondence-v1", 32));
+  const secret = process.env.LOG_SECRET;
+  if (!secret?.trim()) throw new Error("Correspondence record encryption is unavailable");
+  const key = Buffer.from(hkdfSync("sha256", secret, "", "axpt-atelier-correspondence-v2", 32));
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   cipher.setAAD(Buffer.from(deliveryKey));
   const ciphertext = Buffer.concat([cipher.update(JSON.stringify(mail), "utf8"), cipher.final()]);
-  return { version: 1, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
+  return { version: 2, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
 }
 
-export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string, draft: InvitationDraft) {
+export type DispatchStage = "confirmation" | "draft" | "authorization" | "transport-config" | "encryption" | "claim" | "grant-recheck" | "provider" | "outcome";
+
+export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string, draft: InvitationDraft, stage: (value: DispatchStage) => void) {
+  stage("draft");
   validateInvitation(draft);
+  stage("transport-config");
+  if (!invitationSender()) throw new Error("Institutional email is not configured");
+  stage("authorization");
   const { grant, from, edition } = await prepareInvitation(id, grantId);
   const resource = editionResource(id, edition.number);
   const mail = renderInvitation(draft, edition);
+  stage("encryption");
+  const sealed = sealCorrespondence({ ...mail, from, to: grant.recipientEmail, replyTo: "french-ward@axpt.io" }, deliveryKey);
+  stage("authorization");
   return sendInstitutionalAccessNoticeWithClient({
     client: accessClient, actorUserId: actor.userId, requestId: grant.requestId, deliveryKey, from,
     send: ({ idempotencyKey, ...message }) => resend.emails.send(message, { idempotencyKey }),
   }, {
     scope: resource.scope, reference: resource.resourceReference, version: edition.number,
     render: () => mail,
-    sealedCorrespondence: sealCorrespondence({ ...mail, from, to: grant.recipientEmail, replyTo: "french-ward@axpt.io" }, deliveryKey),
+    sealedCorrespondence: sealed,
+    onStage: stage,
   });
 }
