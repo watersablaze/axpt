@@ -1,3 +1,4 @@
+import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -252,6 +253,7 @@ export default async function FrenchWardHomePage({
     </aside>}
     <HomeWorkspaceShell
       loePresentationPreview={presentationPreview}
+      loeExecutionEnabled={!presentationPreview && isLoeRuntimeEnabled()}
       loeRows={presentationPreview ? [{
         id: "preview-nomination",
         reference: "LOE-NOM-PREVIEW",

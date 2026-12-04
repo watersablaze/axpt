@@ -79,7 +79,7 @@ export function RoyalIntroductionEditor({ slot, record, save, preview }: {
         </select>
       </label>
     </fieldset>
-    <button type="submit" disabled={pending}>{preview ? "Check draft" : pending ? "Saving…" : "Save introduction"}</button>
+    <button type="submit" disabled={pending}>{preview ? "Check draft" : pending ? "Saving…" : "Save preparation"}</button>
     {updatedAt && <p>Saved revision · <time dateTime={updatedAt}>{updatedAt.slice(0, 10)}</time></p>}
     {message && <p role="status">{message}</p>}
   </form>;

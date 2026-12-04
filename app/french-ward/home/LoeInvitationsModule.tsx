@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import styles from "./loe-invitations.module.css";
 
-export function LoeInvitationsModule({ rows, presentationPreview = false }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean }) {
+export function LoeInvitationsModule({ rows, presentationPreview = false, executionEnabled = false }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean; executionEnabled?: boolean }) {
+  const canExecute = executionEnabled && !presentationPreview;
   const router = useRouter();
   const [selectedId, setSelectedId] = useState(rows[0]?.id ?? "");
   const selected = rows.find(row => row.id === selectedId) ?? rows[0];
@@ -16,7 +17,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false }: { ro
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
   async function issue(nominationId: string) {
-    if (presentationPreview || inFlight.current.has(nominationId) || outcomes[nominationId]) return;
+    if (!canExecute || inFlight.current.has(nominationId) || outcomes[nominationId]) return;
     inFlight.current.add(nominationId);
     setPending(old => ({ ...old, [nominationId]: true }));
     let message = "Issuance was not confirmed. Refresh the queue before retrying.";
@@ -43,7 +44,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false }: { ro
   }
 
   async function manageInvitation(reference: string, decision: "RETRY_DELIVERY" | "REVOKE_INVITATION") {
-    if (presentationPreview || inFlight.current.has("delivery-recovery")) return;
+    if (!canExecute || inFlight.current.has("delivery-recovery")) return;
     if (decision === "REVOKE_INVITATION" && !window.confirm("Revoke this LOE invitation?")) return;
     inFlight.current.add("delivery-recovery");
     setRecoveryPending(true);
@@ -74,6 +75,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false }: { ro
 
   return <section className={styles.root} aria-label="LOE invitations">
     {presentationPreview && <p className={styles.preview}>Administrator preview · Example nomination</p>}
+    {!presentationPreview && <p className={styles.preview}>{canExecute ? "Execution ready" : "Read-only · Native LOE execution disabled"}</p>}
     <div className={styles.workspace}>
       <section className={styles.queue} aria-label="Nomination queue">
         <h2>Nomination queue</h2>
@@ -97,7 +99,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false }: { ro
             : "Awaiting issuance"}</dd></div>
           <div><dt>Submission</dt><dd>{selected.submissionReference ? "Received · " + selected.submissionReference : "Awaiting receipt"}</dd></div>
         </dl>
-        {selected.reviewPending && !presentationPreview && <button className={styles.primary} type="button"
+        {selected.reviewPending && canExecute && <button className={styles.primary} type="button"
           disabled={pending[selected.id] || Boolean(outcomes[selected.id])}
           onClick={() => void issue(selected.id)}>
           {pending[selected.id] ? "Issuing…" : "Approve & issue LOE"}
@@ -106,7 +108,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false }: { ro
       </article>}
     </div>
     {selected && outcomes[selected.id] && <p className={styles.notice} role="status">{outcomes[selected.id]}</p>}
-    {!presentationPreview && <section className={styles.management}>
+    {canExecute && <section className={styles.management}>
       <h2>Delivery recovery and revocation</h2>
       <form onSubmit={event => {
         event.preventDefault();
