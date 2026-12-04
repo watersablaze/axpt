@@ -46,16 +46,13 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
                 <div><dt>Edition</dt><dd>{String(number).padStart(2, "0")}</dd></div>
               </dl>
             </div>
+          </div>
+          <footer className={styles.actions}>
             <a className={styles.open} href={pdf} target="_blank" rel="noopener noreferrer">
               Open full PDF <span aria-hidden="true">↗</span>
               <span className={styles.screenReader}> (opens in a new tab)</span>
             </a>
-          </div>
-
-          <div className={styles.reader}>
-            <iframe className={styles.frame} src={pdf} title={record.instrument.title + " — issued PDF"} />
-            <p className={styles.mobileNote}>Open the full PDF to read it in your device’s document viewer.</p>
-          </div>
+          </footer>
         </section>
       </div>
     </main>
