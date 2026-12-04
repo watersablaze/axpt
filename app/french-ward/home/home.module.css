@@ -19129,3 +19129,16 @@ strong {
 .workspace:has(.centerInner[data-fw-module="loe"]) .awarenessContent[aria-hidden="true"] {
   display: none;
 }
+
+.workspace .center:has(.centerInner[data-fw-module="loe"]),
+.workspace .center .centerInner[data-fw-module="loe"] {
+  width:100%;
+  max-width:none;
+  margin-inline:0;
+  padding-inline:0;
+  min-width:0;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  margin-inline:0;
+  padding-inline:clamp(.9rem,2.5vw,1.6rem);
+}

@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   const lastEvent = await prisma.domainEvent.findFirst({
     where: {
       streamId: caseId,
+      streamType: "CASE",
     },
     orderBy: {
       occurredAt: "desc",

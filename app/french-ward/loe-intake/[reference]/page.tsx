@@ -1,3 +1,4 @@
+import { LoeInstrument } from "../LoeInstrument";
 import { createHash } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -37,5 +38,5 @@ export default async function LoeRecipientPage({ params }: { params: Promise<{ r
     }
   }
 
-  return <LoeRecipientClient openInvitation={openInvitation} />;
+  return <main><LoeInstrument><LoeRecipientClient openInvitation={openInvitation} /></LoeInstrument></main>;
 }

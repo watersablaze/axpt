@@ -1,3 +1,4 @@
+import { mapKomaasDirectoryMembers } from "./mapKomaasDirectoryMembers";
 import type { PrismaClient } from "@prisma/client";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { getSessionFromCookie } from "@/lib/auth/session";
@@ -76,11 +77,12 @@ export async function loadKomaasLoeMattersWithClient(params: {
     orderBy: { id: "asc" },
     select: { id: true, institutionParty: { select: { displayName: true } } },
   });
-  const receipts = await loadKomaasLoeReceiptsForAuthorizedMembers(client, members.map(member => member.id), now);
+  const mapped = mapKomaasDirectoryMembers(process.env.KOMAAS_LOE_DIRECTORY_MEMBER_IDS, members);
+  const receipts = await loadKomaasLoeReceiptsForAuthorizedMembers(client, mapped.map(({ member }) => member.id), now);
 
-  return members.map(member => ({
+  return mapped.map(({ displayEntryId, member }) => ({
     memberId: member.id,
-    displayEntryId: member.id,
+    displayEntryId,
     displayName: member.institutionParty.displayName,
     status: "ACTIVE",
     canNominate: nominationScope?.id === binding.id,

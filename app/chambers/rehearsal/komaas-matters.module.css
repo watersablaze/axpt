@@ -190,3 +190,11 @@
 @media(max-width:600px) {
   .fields { grid-template-columns:1fr; }
 }
+
+.introductionForm { display:grid; gap:.9rem; }
+.introductionForm fieldset { margin:0; border:0; padding:0; min-width:0; }
+.introductionForm > button { justify-self:start; }
+.introductionForm :is(input,textarea,select) {
+  color:var(--ch-ink); background:var(--ch-panel); border:1px solid var(--ch-line);
+  width:100%; min-width:0; padding:.55rem; font:inherit;
+}

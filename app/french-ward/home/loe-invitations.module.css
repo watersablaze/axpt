@@ -21,3 +21,16 @@
 .root button:disabled { opacity:.62; cursor:default; }
 .root :is(input,button):focus-visible { outline:2px solid #286485; outline-offset:3px; }
 @media(max-width:720px) { .workspace { grid-template-columns:1fr; } .queue { border-right:0; border-bottom:1px solid #beced9; } }
+
+.root { min-height:0; font: .9rem/1.5 system-ui,sans-serif; }
+.queue,.detail,.management { padding:clamp(.85rem,2vw,1.4rem); }
+.root h2 { font:650 clamp(1.05rem,2vw,1.35rem)/1.2 system-ui,sans-serif; color:#142f43; }
+.queue ul { gap:0; border-top:1px solid #beced9; }
+.queue button {
+  border:0; border-bottom:1px solid #beced9; border-radius:0; padding:.55rem .65rem;
+  background:transparent;
+}
+.queue button[aria-pressed="true"] { box-shadow:inset 2px 0 #42728c; }
+.detail dl { gap:.7rem; margin:.9rem 0; }
+.detail dl > div { padding-top:.35rem; }
+.detail .state { color:#284f65; font-weight:650; }
