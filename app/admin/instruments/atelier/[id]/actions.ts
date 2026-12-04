@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { issueEdition, admitEdition } from "@/domains/instruments/atelier/commands";
 import { grantReviewer, renewReviewer, revokeReviewer, sendInvitation } from "@/domains/instruments/atelier/access";
 import { atelierRegister } from "@/domains/instruments/atelier/paths";

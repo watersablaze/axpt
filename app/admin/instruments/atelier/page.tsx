@@ -2,7 +2,7 @@ import { inspectDocumentBinding } from "@/domains/instruments/atelier/document";
 import { invitationSender } from "@/domains/instruments/atelier/access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { atelierWhere, createDocumentaryInstrument } from "@/domains/instruments/atelier/commands";
 import { atelierRegister } from "@/domains/instruments/atelier/paths";
 import { field, requireAtelierOperator } from "./operator";

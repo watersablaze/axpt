@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { editionResource, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
 import { atelierRegister } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../operator";

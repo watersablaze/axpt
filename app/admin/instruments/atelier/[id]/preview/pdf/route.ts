@@ -1,4 +1,4 @@
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition } from "@/domains/instruments/atelier/commands";
 import { documentHeaders, readDocument } from "@/domains/instruments/atelier/document";
 import { requireAtelierOperator } from "../../../operator";

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
-import { prisma } from "@/infrastructure/db/prisma";
+import { prisma as accessClient } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "./db";
 import { decideInstitutionalAccessWithClient } from "@/domains/institutional-access/manageInstitutionalAccessWithClient";
 import { revokeInstitutionalAccessWithClient } from "@/domains/institutional-access/consumeInstitutionalAccessWithClient";
 import { sendInstitutionalAccessNoticeWithClient } from "@/domains/institutional-access/sendProfileAccessNoticeWithClient";
@@ -33,7 +34,7 @@ export async function grantReviewer(id: string, actor: Principal, input: { name:
     throw new Error("Resume pending grant using the original reviewer particulars");
   }
   await decideInstitutionalAccessWithClient({
-    client: prisma, actor, requestId, decision: "APPROVED",
+    client: accessClient, actor, requestId, decision: "APPROVED",
     reason: latest ? "Reissue documentary review access" : "Issue documentary review access",
     expiresAt: expiry(days), provisionRecipient: true, expectedResource: resource,
   });
@@ -59,7 +60,7 @@ export async function revokeReviewer(id: string, grantId: string, actor: Princip
   if (!reason || reason.length > 500) throw new Error("Revocation reason required");
   await exactGrant(id, grantId);
   await revokeInstitutionalAccessWithClient({
-    client: prisma, actor, grantId, reason, expectedScope: "SUPPORTING_DOCUMENT_VIEW",
+    client: accessClient, actor, grantId, reason, expectedScope: "SUPPORTING_DOCUMENT_VIEW",
   });
 }
 
@@ -104,7 +105,7 @@ export async function sendInvitation(id: string, grantId: string, actor: Princip
   const url = "https://www.axpt.io" + atelierLogin(id, 1);
   const resource = editionResource(id, 1);
   return sendInstitutionalAccessNoticeWithClient({
-    client: prisma, actorUserId: actor.userId, requestId: grant.requestId, deliveryKey, from,
+    client: accessClient, actorUserId: actor.userId, requestId: grant.requestId, deliveryKey, from,
     send: ({ idempotencyKey, ...mail }) => resend.emails.send(mail, { idempotencyKey }),
   }, {
     scope: resource.scope, reference: resource.resourceReference, version: 1,
