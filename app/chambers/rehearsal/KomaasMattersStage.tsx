@@ -5,9 +5,9 @@ import { isRoyalIntroductionSlot, type RoyalIntroductionRecord, type RoyalIntrod
 
 import { matterForDisplayEntry, parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { useState } from "react";
-import { LoePresentationPreview } from "../../french-ward/loe-intake/LoePresentationPreview";
+import { KomaasLoeDialog } from "./KomaasLoeDialog";
 import {
-  KOMAAS_NETWORK_ENTRIES,
+  KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry,
 } from "./KomaasNetworkStage";
 import styles from "./komaas-matters.module.css";
 
@@ -31,6 +31,7 @@ const empty: KomaasPreparation = {
 };
 
 type Props = Readonly<{
+  entries?: readonly KomaasNetworkEntry[];
   loeMatters?: readonly KomaasLoeMatter[] | null;
   presentationPreview?: boolean;
   royalIntroduction?: RoyalIntroductionRecord;
@@ -43,17 +44,15 @@ type Props = Readonly<{
 }>;
 
 export function KomaasMattersStage({
-  selectedId, onSelect, preparations, onUpdate, onNominate, loeMatters = null, presentationPreview = false,
+  entries = KOMAAS_NETWORK_ENTRIES, selectedId, onSelect, preparations, onUpdate, onNominate, loeMatters = null, presentationPreview = false,
   royalIntroduction, saveRoyalIntroduction,
 }: Props) {
-  const entry = KOMAAS_NETWORK_ENTRIES.find(
+  const entry = entries.find(
     item => item.id === selectedId
-  ) ?? KOMAAS_NETWORK_ENTRIES[0];
+  ) ?? entries[0];
 
   const diamond = entry.kind === "ASSET_GROUP";
   const value = preparations[entry.id] ?? empty;
-  const [section, setSection] =
-    useState<"preparation" | "expression">("preparation");
 
   const matter = loeMatters ? matterForDisplayEntry(loeMatters, entry.id) : null;
   const canNominate = diamond && matter?.canNominate === true && !!onNominate;
@@ -90,7 +89,6 @@ export function KomaasMattersStage({
 
   function select(id: string) {
     onSelect(id);
-    setSection("preparation");
     setMessage("");
   }
 
@@ -118,11 +116,11 @@ export function KomaasMattersStage({
       <div className={styles.switcher}>
         <button type="button" aria-pressed={diamond}
           onClick={() => select("asset-01")}>
-          Diamond coordination · 05
+          Diamond coordination
         </button>
         <button type="button" aria-pressed={!diamond}
           onClick={() => select("royal-01")}>
-          Royal introductions · 05
+          Royal introductions
         </button>
       </div>
     </section>
@@ -130,7 +128,7 @@ export function KomaasMattersStage({
     <div className={styles.layout}>
       <section className={styles.directory} aria-label="Matter subjects">
         <p className={styles.eyebrow}>RELATIONSHIPS</p>
-        {KOMAAS_NETWORK_ENTRIES.filter(
+        {entries.filter(
           item => item.kind === entry.kind
         ).map(item => <button type="button"
           key={item.id}
@@ -149,20 +147,7 @@ export function KomaasMattersStage({
         <p>{entry.qualification}</p>
         <p className={styles.boundary}>{entry.coordinationAction}</p>
 
-        <div className={styles.switcher}>
-          <button type="button"
-            aria-pressed={section === "preparation"}
-            onClick={() => setSection("preparation")}>
-            {diamond ? "Invitation preparation" : "Preparation"}
-          </button>
-          {diamond ? <button type="button"
-            aria-pressed={section === "expression"}
-            onClick={() => setSection("expression")}>
-            LOE preview
-          </button> : null}
-        </div>
-
-        {section === "preparation" || !diamond ? <>
+        {diamond && <div className={styles.switcher}><KomaasLoeDialog organization={entry.name} /></div>}
           {diamond ? <form key={entry.id} onSubmit={event => {
             event.preventDefault();
             void requestInvitation();
@@ -199,13 +184,6 @@ export function KomaasMattersStage({
           <ul className={styles.evidence}>
             {evidence.map(item => <li key={item}>{item}</li>)}
           </ul>
-          {diamond ? <button type="button"
-            onClick={() => setSection("expression")}>
-            Preview LOE instrument →
-          </button> : null}
-        </> : <section aria-label="Letter of Expression preview">
-          <LoePresentationPreview key={entry.id} organization={entry.name} />
-        </section>}
       </section>
     </div>
   </div>;

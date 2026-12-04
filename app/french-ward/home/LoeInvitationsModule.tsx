@@ -76,6 +76,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   return <section className={styles.root} aria-label="LOE invitations">
     {presentationPreview && <p className={styles.preview}>Administrator preview · Example nomination</p>}
     {!presentationPreview && <p className={styles.preview}>{canExecute ? "Execution ready" : "Read-only · Native LOE execution disabled"}</p>}
+    {!presentationPreview && <p className={styles.notice}><a href="/chambers/komaas/institutions">Review commercial institution introductions</a></p>}
     <div className={styles.workspace}>
       <section className={styles.queue} aria-label="Nomination queue">
         <h2>Nomination queue</h2>

@@ -13,22 +13,25 @@ const empty = {
 };
 
 export function RoyalIntroductionEditor({ slot, record, save, preview }: {
-  slot: RoyalIntroductionSlot;
+  slot: RoyalIntroductionSlot | null;
   record?: RoyalIntroductionRecord;
   save?: RoyalIntroductionSave;
   preview: boolean;
 }) {
   const [values, setValues] = useState(record?.details ?? empty);
+  const [recordSlot, setRecordSlot] = useState(slot);
   const [revision, setRevision] = useState(record?.revision ?? null);
   const [updatedAt, setUpdatedAt] = useState(record?.updatedAt);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const closed = record?.details.standing === "CLOSED";
+  const [savedClosed, setSavedClosed] = useState(closed);
   const canEdit = preview || Boolean(save);
 
   if (!canEdit) return <p>Introduction preparation is available to the recognized Komaas coordinator.</p>;
   return <form className={styles.introductionForm} onSubmit={async event => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || savedClosed) return;
     let details;
     try {
       details = parseRoyalIntroduction(values);
@@ -44,7 +47,9 @@ export function RoyalIntroductionEditor({ slot, record, save, preview }: {
     setPending(true);
     setMessage("");
     try {
-      const result = await save({ slot, revision, details });
+      const result = await save({ slot: recordSlot, revision, details });
+      setRecordSlot(result.slot);
+      setSavedClosed(result.details.standing === "CLOSED");
       setRevision(result.revision);
       setUpdatedAt(result.updatedAt);
       setValues(result.details);
@@ -56,7 +61,7 @@ export function RoyalIntroductionEditor({ slot, record, save, preview }: {
     }
   }}>
     <p>Record the relationship and its preparation status. Institutional admission and authority follow their own approvals.</p>
-    <fieldset className={styles.fields} disabled={pending}>
+    <fieldset className={styles.fields} disabled={pending || savedClosed}>
       {ROYAL_FIELDS.map(([key, label, maximum]) => <label key={key}>{label}
         {key === "particulars" || key === "notes"
           ? <textarea maxLength={maximum} value={values[key]} onChange={event => setValues({ ...values, [key]: event.target.value })} />
@@ -79,7 +84,8 @@ export function RoyalIntroductionEditor({ slot, record, save, preview }: {
         </select>
       </label>
     </fieldset>
-    <button type="submit" disabled={pending}>{preview ? "Check draft" : pending ? "Saving…" : "Save preparation"}</button>
+    <button type="submit" disabled={pending || savedClosed}>{preview ? "Check draft" : pending ? "Saving…" : "Save preparation"}</button>
+    {savedClosed && <p>This preparation is closed.</p>}
     {updatedAt && <p>Saved revision · <time dateTime={updatedAt}>{updatedAt.slice(0, 10)}</time></p>}
     {message && <p role="status">{message}</p>}
   </form>;
