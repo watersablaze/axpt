@@ -1,0 +1,24 @@
+.workspace {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  display: grid;
+  gap: 1rem;
+  color: #f4f4f5;
+  color-scheme: dark;
+}
+.workspace h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 650; }
+.workspace h2 { font-size: 1.15rem; font-weight: 650; }
+.workspace section, .workspace li, .fields, .workspace form { display: grid; gap: .75rem; min-width: 0; }
+.workspace section { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #44444c; border-radius: .75rem; background: #18181b; }
+.workspace li { padding-block: .75rem; overflow-wrap: anywhere; }
+.workspace a { color: #e6cb97; text-decoration: underline; }
+.workspace label { display: grid; gap: .3rem; }
+.workspace input, .workspace button { min-height: 44px; border: 1px solid #666671; border-radius: .4rem; padding: .5rem .7rem; }
+.workspace input { width: 100%; min-width: 0; background: #242429; }
+.workspace button { justify-self: start; color: #251c10; font-weight: 650; background: #e6cb97; }
+.workspace button:disabled { opacity: .5; }
+.workspace :is(a, button, input):focus-visible { outline: 2px solid #e6cb97; outline-offset: 3px; }
+.fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: end; }
+.workspace iframe { width: 100%; min-height: 70vh; border: 1px solid #666671; }
+.workspace input[type="checkbox"] { width: auto; min-height: auto; margin-inline-end: .4rem; }

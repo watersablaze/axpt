@@ -1,3 +1,4 @@
+import { atelierRegister } from "@/domains/instruments/atelier/paths";
 import { PERMISSIONS } from "@/domains/auth/permissions";
 
 type AdminNavItem = {
@@ -21,6 +22,12 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     href: '/admin',
     entity: { assets: [] as string[] },
     requiredAnyPermissions: ['admin.access'],
+  },
+  {
+    label: 'Instrument Register',
+    href: atelierRegister,
+    entity: { assets: [] },
+    requiredAnyPermissions: [PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE],
   },
   {
     label: 'Chambers',

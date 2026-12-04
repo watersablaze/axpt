@@ -1,0 +1,117 @@
+import { createHash } from "node:crypto";
+import type { Principal } from "@/domains/auth/types";
+import { prisma } from "@/infrastructure/db/prisma";
+import { decideInstitutionalAccessWithClient } from "@/domains/institutional-access/manageInstitutionalAccessWithClient";
+import { revokeInstitutionalAccessWithClient } from "@/domains/institutional-access/consumeInstitutionalAccessWithClient";
+import { sendInstitutionalAccessNoticeWithClient } from "@/domains/institutional-access/sendProfileAccessNoticeWithClient";
+import { resend } from "@/infrastructure/email/client";
+import { editionResource, getEdition, isIssued } from "./commands";
+import { atelierLogin } from "./paths";
+
+export async function grantReviewer(id: string, actor: Principal, input: { name: string; email: string; institution: string; days: number }) {
+  const { name, email, institution, days } = input;
+  if (!name || name.length > 191 || !institution || institution.length > 191 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !validDays(days)) throw new Error("Invalid reviewer");
+  const edition = await getEdition(prisma, id, 1);
+  if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
+  const resource = editionResource(id, 1);
+  const latest = await prisma.institutionalAccessGrant.findFirst({
+    where: { ...resource, recipientEmail: email },
+    orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+  });
+  if (latest && !latest.revokedAt && latest.expiresAt > new Date()) throw new Error("Reviewer already has active access");
+  const requestId = "atelier-" + createHash("sha256").update(JSON.stringify([id, email, latest?.id])).digest("hex");
+  const request = await prisma.institutionalAccessRequest.upsert({
+    where: { id: requestId }, update: {},
+    create: {
+      id: requestId, ...resource, requesterEmail: email, requesterName: name,
+      institutionalAffiliation: institution, requesterCapacity: "Designated reviewer",
+      purpose: "Institutional documentary review", events: { create: { type: "REQUESTED", actorUserId: actor.userId } },
+    },
+  });
+  if (request.requesterName !== name || request.institutionalAffiliation !== institution || request.requesterEmail !== email) {
+    throw new Error("Resume pending grant using the original reviewer particulars");
+  }
+  await decideInstitutionalAccessWithClient({
+    client: prisma, actor, requestId, decision: "APPROVED",
+    reason: latest ? "Reissue documentary review access" : "Issue documentary review access",
+    expiresAt: expiry(days), provisionRecipient: true, expectedResource: resource,
+  });
+}
+
+function validDays(days: number) {
+  return Number.isInteger(days) && days >= 1 && days <= 30;
+}
+
+function expiry(days: number) {
+  return new Date(Date.now() + days * 86_400_000);
+}
+
+async function exactGrant(id: string, grantId: string) {
+  const grant = await prisma.institutionalAccessGrant.findFirst({
+    where: { id: grantId, ...editionResource(id, 1) },
+  });
+  if (!grant) throw new Error("Reviewer grant not found");
+  return grant;
+}
+
+export async function revokeReviewer(id: string, grantId: string, actor: Principal, reason: string) {
+  if (!reason || reason.length > 500) throw new Error("Revocation reason required");
+  await exactGrant(id, grantId);
+  await revokeInstitutionalAccessWithClient({
+    client: prisma, actor, grantId, reason, expectedScope: "SUPPORTING_DOCUMENT_VIEW",
+  });
+}
+
+export async function renewReviewer(id: string, grantId: string, actor: Principal, days: number) {
+  if (!validDays(days)) throw new Error("Invalid access duration");
+  const edition = await getEdition(prisma, id, 1);
+  if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
+  await prisma.$transaction(async tx => {
+    const now = new Date();
+    const expiresAt = expiry(days);
+    const grant = await tx.institutionalAccessGrant.findFirst({
+      where: {
+        id: grantId, ...editionResource(id, 1), revokedAt: null, issuedAt: { lte: now },
+        expiresAt: { gt: now, lt: expiresAt }, request: { status: "APPROVED" },
+      },
+    });
+    if (!grant) throw new Error("Only an active grant can be extended");
+    const updated = await tx.institutionalAccessGrant.updateMany({
+      where: { id: grant.id, revokedAt: null, expiresAt: grant.expiresAt },
+      data: { expiresAt },
+    });
+    if (!updated.count) throw new Error("Grant changed; reload and retry");
+    await tx.institutionalAccessEvent.create({ data: {
+      requestId: grant.requestId, grantId, type: "GRANTED", actorUserId: actor.userId,
+      reason: "Documentary review access renewed",
+      metadata: { previousExpiry: grant.expiresAt.toISOString(), expiresAt: expiresAt.toISOString() },
+    } });
+  });
+}
+
+export function invitationSender() {
+  if (!process.env.RESEND_API_KEY) return undefined;
+  return process.env.FRENCH_WARD_EMAIL_FROM || process.env.DSI_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
+}
+
+export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string) {
+  const edition = await getEdition(prisma, id, 1);
+  if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
+  const grant = await exactGrant(id, grantId);
+  const from = invitationSender();
+  if (!from) throw new Error("Institutional email is not configured");
+  const url = "https://www.axpt.io" + atelierLogin(id, 1);
+  const resource = editionResource(id, 1);
+  return sendInstitutionalAccessNoticeWithClient({
+    client: prisma, actorUserId: actor.userId, requestId: grant.requestId, deliveryKey, from,
+    send: ({ idempotencyKey, ...mail }) => resend.emails.send(mail, { idempotencyKey }),
+  }, {
+    scope: resource.scope, reference: resource.resourceReference, version: 1,
+    render: () => ({
+      subject: "AXPT institutional document review",
+      text: `An institutional document is available for your review. Sign in with the email address receiving this invitation.\n\n${url}`,
+      html: `<p>An institutional document is available for your review. Sign in with the email address receiving this invitation.</p><p><a href="${url}">Open AXPT review</a></p>`,
+    }),
+  });
+}
