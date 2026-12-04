@@ -748,7 +748,7 @@ export function LoeIntakeForm({
           Submit Letter of Expression
         </button>
         <small>
-          {submissionFailed ? "Submission unavailable · Not confirmed" : "Submission awaits authorized server integration."}
+          {submissionFailed ? "Submission could not be confirmed." : protectedSubmit ? "A receipt appears after submission is confirmed." : "Submission is unavailable in this preview."}
         </small>
       </section>
     }
@@ -766,9 +766,8 @@ export function LoeIntakeForm({
     </div>
 
     <footer>
-      {LOE_DECLARATION_VERSION} · Development study only.
-      Do not enter confidential information.
-      No persistent submission or commercial authorization.
+      {LOE_DECLARATION_VERSION}
+      {!protectedSubmit && " · Presentation preview. Use sample information."}
     </footer>
   </div>;
 }

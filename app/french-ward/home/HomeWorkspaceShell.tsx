@@ -569,7 +569,7 @@ export default function HomeWorkspaceShell({
       </aside>
 
       <section className={styles.center} data-fw-workspace-center>
-        <div className={styles.centerInner}>
+        <div className={styles.centerInner} data-fw-module={activeModule}>
           <header
             className={styles.centerHead}
           >

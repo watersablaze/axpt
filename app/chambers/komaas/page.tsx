@@ -31,8 +31,9 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
   if (foundation.orientationRequired && foundation.invitationId && foundation.agreementSha256) {
     const displayedInvitationId=foundation.invitationId;
     const displayedAgreementSha256=foundation.agreementSha256;
-    async function acknowledgeFoundation() {
+    async function acknowledgeFoundation(formData: FormData) {
       "use server";
+      if (formData.get("acknowledged") !== "yes") notFound();
       try {
         await acknowledgeKomaasFoundationalParticipation(displayedInvitationId,displayedAgreementSha256);
       } catch(error) {

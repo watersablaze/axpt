@@ -28,17 +28,18 @@ export async function loadFrenchWardLoeWorkspaceWithClient(params: {
 
   const bindingReference = process.env.KOMAAS_SHARED_COORDINATION_BINDING_REFERENCE ?? "";
   if (!bindingReference || bindingReference.trim() !== bindingReference) return null;
-  const effective = { state: "ACTIVE" as const, effectiveAt: { lte: new Date() }, revokedAt: null };
+  const now = new Date();
+  const effective = { state: "ACTIVE" as const, effectiveAt: { lte: now }, revokedAt: null };
   const nominations = await client.frenchWardLoeNomination.findMany({
     where: {
-      state: { in: ["NOMINATED", "UNDER_REVIEW"] },
+      state: { in: ["NOMINATED", "UNDER_REVIEW", "AUTHORIZED", "DECLINED", "WITHDRAWN"] },
       member: { is: { ...effective, binding: { is: {
         ...effective, reference: bindingReference,
         instrument: { is: { reference: "KG-FWI-PA-2026-001", kind: "COOPERATION_FRAMEWORK",
           status: { in: ["EXECUTED", "ACTIVE"] } } },
       } } } },
     },
-    orderBy: { reference: "asc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       reference: true,
@@ -47,8 +48,25 @@ export async function loadFrenchWardLoeWorkspaceWithClient(params: {
       recipientEmail: true,
       recipientPosition: true,
       state: true,
+      member: { select: { institutionParty: { select: { displayName: true } } } },
+      frenchWardLoeInvitationNominationIdBack: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1,
+        select: { reference: true, status: true, expiresAt: true },
+      },
+      acceptedSubmission: { select: { reference: true } },
     },
   });
 
-  return nominations.map(approvalRow);
+  return nominations.map(nomination => {
+    const invitation = nomination.frenchWardLoeInvitationNominationIdBack[0];
+    return {
+      ...approvalRow(nomination),
+      institutionName: nomination.member.institutionParty.displayName,
+      invitation: invitation ? {
+        reference: invitation.reference,
+        status: invitation.status === "ISSUED" && invitation.expiresAt <= now ? "EXPIRED" : invitation.status,
+      } : undefined,
+      submissionReference: nomination.acceptedSubmission?.reference,
+    };
+  });
 }

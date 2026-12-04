@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LoeIntakeForm } from "../../../../french-ward/loe-intake/LoeIntakeForm";
+import { LoeIntakeForm } from "./LoeIntakeForm";
 
-export function RecipientPresentation() {
+export function LoePresentationPreview({ organization = "Example institution" }: { organization?: string }) {
   const [values, setValues] = useState<Record<string, string>>({});
   return <LoeIntakeForm
     context={{
       id: "LOE-PREVIEW",
-      organization: "Example institution",
+      organization,
       commodity: "Natural resources",
       coordinationSource: "Komaas Chamber",
       partnership: "the Komaas–French-Ward partnership",

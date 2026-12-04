@@ -43,7 +43,7 @@ export function ParticipationControls({ person, standing, canManage }: {
   }
 
   return <>
-    <p>{standing}</p>
+    <p className={styles.standing} data-standing={standing}>{standing}</p>
     {prepared && <p>Prepared for this session. Recording creates the participant’s access invitation.</p>}
     <div className={styles.controls}>
       {canPrepare && !prepared && <button type="button" onClick={() => setPrepared(true)}>
@@ -63,7 +63,7 @@ export function ParticipationControls({ person, standing, canManage }: {
           setMessage(new URL(entrance, window.location.origin).href);
         }
       }}>Copy entrance link</button>}
-      {active && canManage && <button type="button" disabled={busy} onClick={() => void record("REVOKE")}>Revoke access</button>}
+      {active && canManage && <button type="button" disabled={busy} onClick={() => void record("REVOKE")} className={styles.revoke}>Revoke access</button>}
     </div>
     {message && <p role="status">{message}</p>}
   </>;
