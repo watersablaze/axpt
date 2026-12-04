@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./SharedChamberShell.module.css";
 
@@ -68,15 +70,14 @@ export function SharedChamberShell({
   }
 
   return (
-    <div className={styles.page} data-environment={visualEnvironment}>
+    <div className={styles.page} data-chamber-shell data-environment={visualEnvironment}>
       <header className={styles.masthead}>
         <div className={styles.mastheadCrown}>
           <div className={styles.brandBlock}>
-            <span className={styles.brandEyebrow}>Institutional environments</span>
-            <div className={styles.brand}>AXPT<span aria-hidden="true"> / </span>CHAMBERS</div>
+            <Image className={styles.sigil} src="/sigil/v4/axpt_sigil_V4_globe.png" alt="" width={42} height={42} />
+            <span className={styles.brand}>AXPT <span>Chambers</span></span>
           </div>
           <div className={styles.identityAnchor} aria-label="Represented institutional context">
-            <div className={styles.identityEmblem} aria-hidden="true">I</div>
             <div className={styles.identityText}>
               <span className={styles.identityCaption}>Represented institution</span>
               <strong>{identity.representedInstitution}</strong>
@@ -97,15 +98,14 @@ export function SharedChamberShell({
         </div>
       </header>
 
-      <div className={`${styles.shell} ${!inspectorVisible ? styles.shellContextClosed : ""}`}>
-        <aside className={styles.directory} aria-label="Chamber directory">
+      <div data-chamber-grid className={`${styles.shell} ${!inspectorVisible ? styles.shellContextClosed : ""}`}>
+        <aside data-chamber-directory className={styles.directory} aria-label="Chamber directory">
           <div className={styles.directoryHeader}>
             <span className={styles.eyebrow}>{identity.chamberKind}</span>
             <h1>{identity.chamberName}</h1>
-            <p>{identity.postureLabel}</p>
           </div>
           <nav className={styles.directoryLinks} aria-label="Chamber sections">
-            {places.map((place, index) => (
+            {places.map((place) => (
               <button
                 key={place.key} type="button" onClick={() => selectPlace(place.key)}
                 aria-current={activeKey === place.key ? "page" : undefined}
@@ -114,7 +114,7 @@ export function SharedChamberShell({
                 title={place.description}
               >
                 <span>{place.label}</span>
-                <small>{place.marker ?? String(index + 1).padStart(2, "0")}</small>
+                {place.marker && <small>{place.marker}</small>}
               </button>
             ))}
           </nav>
@@ -124,11 +124,10 @@ export function SharedChamberShell({
           </div>
         </aside>
 
-        <div className={styles.stageColumn}>
+        <div data-chamber-stage-column className={styles.stageColumn}>
           <div className={styles.stageTopline}>
             <span className={styles.eyebrow}>{active?.label ?? "Chamber"}</span>
             <div className={styles.stageTools}>
-              <span className={styles.posture}>{identity.postureLabel}</span>
               {inspectorAvailable ? (
                 <button type="button" className={styles.inspectorButton}
                   aria-controls={`${stageId}-context`} aria-expanded={inspectorVisible}
@@ -139,15 +138,15 @@ export function SharedChamberShell({
               ) : null}
             </div>
           </div>
-          <main id={stageId} className={styles.stage} ref={stageRef} tabIndex={-1} aria-label={`${active?.label ?? "Chamber"} working stage`}>
+          <main data-chamber-stage id={stageId} className={styles.stage} ref={stageRef} tabIndex={-1} aria-label={`${active?.label ?? "Chamber"} working stage`}>
             <ChamberNavigationContext.Provider value={selectPlace}>
               {stageByPlace[activeKey] ?? <div className={styles.empty}>No content is configured for this section.</div>}
             </ChamberNavigationContext.Provider>
           </main>
         </div>
 
-        <aside id={`${stageId}-context`} className={styles.context} aria-label="Supporting details for the current place" hidden={!inspectorVisible}>
-          <span className={styles.eyebrow}>Context inspector · Rehearsal</span>
+        <aside data-chamber-inspector id={`${stageId}-context`} className={styles.context} aria-label="Supporting details for the current place" hidden={!inspectorVisible}>
+          <span className={styles.eyebrow}>Context inspector</span>
           <h2>{active?.label ?? "Chamber"}</h2>
           {contextByPlace[activeKey] ?? <p>No contextual record is configured.</p>}
           {rehearsalNotice ? <p className={styles.rehearsalNotice}>{rehearsalNotice}</p> : null}

@@ -19117,3 +19117,15 @@ strong {
   margin: .125rem 0 0;
   overflow-wrap: anywhere;
 }
+
+
+/* The LOE desk owns the full width of the existing central workspace. */
+.centerInner[data-fw-module="loe"] {
+  padding-inline: 0;
+}
+.workspace:has(.centerInner[data-fw-module="loe"]) {
+  overflow-x: clip;
+}
+.workspace:has(.centerInner[data-fw-module="loe"]) .awarenessContent[aria-hidden="true"] {
+  display: none;
+}

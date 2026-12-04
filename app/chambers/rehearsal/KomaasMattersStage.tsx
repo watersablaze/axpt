@@ -2,6 +2,7 @@
 
 import { matterForDisplayEntry, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { useState } from "react";
+import { LoePresentationPreview } from "../../french-ward/loe-intake/LoePresentationPreview";
 import {
   KOMAAS_NETWORK_ENTRIES,
 } from "./KomaasNetworkStage";
@@ -197,18 +198,9 @@ export function KomaasMattersStage({
             onClick={() => setSection("expression")}>
             Preview LOE instrument →
           </button> : null}
-        </> : <section className={styles.invitationStatus}>
-          <div>
-            <strong>French-Ward · Letter of Expression</strong>
-            <small>Ethical Commercialization · V1 / 2026</small>
-            <small>Live invitation and submission status unavailable</small>
-          </div>
-          <span>Digital LOE access not activated</span>
+        </> : <section aria-label="Letter of Expression preview">
+          <LoePresentationPreview key={entry.id} organization={entry.name} />
         </section>}
-        <p className={styles.notice}>
-          Read-only coordination context. No live nomination or invitation standing is loaded.
-          Invitation requests and submissions are not enabled.
-        </p>
       </section>
     </div>
   </div>;

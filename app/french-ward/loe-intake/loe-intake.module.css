@@ -1242,3 +1242,16 @@
     min-height:44px;
   }
 }
+
+/* The document also mounts inside the dark administrator and Chamber shells. */
+.root {
+  color-scheme: light;
+  color: #233b32;
+  background: #f0f4ed;
+  padding: clamp(.65rem, 2vw, 1.25rem);
+}
+.root :is(input:not([type="checkbox"]),textarea,select) {
+  color: #233b32;
+  background-color: #fcfcf6;
+}
+.root :is(input,textarea)::placeholder { color: #52675e; }

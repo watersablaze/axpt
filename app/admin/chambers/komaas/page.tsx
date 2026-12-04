@@ -37,28 +37,48 @@ export default async function KomaasAdminPage() {
     return { ...person, standing, canManage: enabled, invitationId: state.invitationId };
   }));
 
+  const review = [
+    ["First-time orientation", "Review the invitation acknowledgment.", "/admin/chambers/komaas/review/orientation"],
+    ["Chamber workspace", "Open Home, Network and Matters.", "/admin/chambers/komaas/review/chamber"],
+    ["LOE nomination", "Review the Komaas nomination presentation.", "/admin/chambers/komaas/review/nomination"],
+    ["French-Ward LOE workspace", "Review the nomination queue and issuance presentation.", "/french-ward/home?chambersReview=1"],
+    ["Recipient Letter of Expression", "Read the declaration and explore all six articles.", "/admin/chambers/komaas/review/recipient"],
+  ];
   return <section className={styles.workspace}>
-    <Link href="/admin/chambers">Chambers</Link>
-    <h1>Komaas Chamber</h1>
-    <p>Partnership Agreement · <strong>{KOMAAS_FOUNDATIONAL.reference}</strong></p>
-    <h2>Administrator review</h2>
-    <nav aria-label="Presentation review">
-      <ul>
-        <li><Link href="/admin/chambers/komaas/review/orientation">First-time orientation</Link></li>
-        <li><Link href="/admin/chambers/komaas/review/chamber">Komaas Home, Network and Matters</Link></li>
-        <li><Link href="/admin/chambers/komaas/review/nomination">Komaas LOE nomination</Link></li>
-        <li><Link href="/french-ward/home?chambersReview=1">French-Ward Home and LOE invitations</Link></li>
-        <li><Link href="/admin/chambers/komaas/review/recipient">Recipient Letter of Expression and intake form</Link></li>
-      </ul>
+    <header className={styles.heading}>
+      <Link href="/admin/chambers">← Chamber portfolio</Link>
+      <h1>Komaas Chamber</h1>
+      <p>Komaas Group of Companies and French-Ward, Inc.</p>
+    </header>
+    <nav className={styles.sectionNav} aria-label="Chamber management">
+      <a href="#participation">Participation</a><a href="#foundation">Foundation</a><a href="#review">Presentation review</a>
     </nav>
-    <h2>Foundational participants</h2>
-    <p>Record access here. Distribute entrance links separately after your review.</p>
-    <ul className={styles.participants}>
-      {participants.map(person => <li key={person.key}>
-        <h3>{person.name}</h3>
-        <ParticipationControls key={person.standing + (person.invitationId ?? "")} person={person.key}
-          standing={person.standing} canManage={person.canManage} />
-      </li>)}
-    </ul>
+    <section id="participation" className={styles.panel}>
+      <h2>Foundational participation</h2>
+      <p>Prepare and record access here. Entrance links are distributed separately.</p>
+      <ul className={styles.participants}>
+        {participants.map(person => <li key={person.key}>
+          <h3>{person.name}</h3>
+          <ParticipationControls key={person.standing + (person.invitationId ?? "")} person={person.key}
+            standing={person.standing} canManage={person.canManage} />
+        </li>)}
+      </ul>
+    </section>
+    <section id="foundation" className={styles.panel}>
+      <h2>Institutional foundation</h2>
+      <dl className={styles.document}>
+        <div><dt>Governing document</dt><dd>Partnership Agreement</dd></div>
+        <div><dt>Agreement reference</dt><dd>{KOMAAS_FOUNDATIONAL.reference}</dd></div>
+      </dl>
+      <Link className={styles.actionLink} href="/admin/chambers/komaas/review/orientation">Review participation conditions ↗</Link>
+    </section>
+    <section id="review" className={styles.panel}>
+      <h2>Connected presentation review</h2>
+      <ul className={styles.reviewGrid}>
+        {review.map(([title, detail, href]) => <li key={href}>
+          <Link href={href}><strong>{title}</strong><span aria-hidden="true">↗</span><small>{detail}</small></Link>
+        </li>)}
+      </ul>
+    </section>
   </section>;
 }

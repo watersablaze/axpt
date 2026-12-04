@@ -62,6 +62,6 @@ export function KomaasHomeStage({
         </article>)}
       </div>
     </section>
-    <section className={styles.record} aria-label="Continuing record"><div><p className={styles.eyebrow}>CONTINUING RECORD</p><h3>Evidence and continuity</h3></div><p>Source: King K's coordination communication. This projection is not persisted. Relationships do not confer authority; stock, SKR and corporate evidence remain unverified.</p></section>
+    <section className={styles.record} aria-label="Continuing record"><div><p className={styles.eyebrow}>CONTINUING RECORD</p><h3>Evidence and continuity</h3></div><p>Source: King Komana’s coordination communication. Documentary confirmation is pending for stock, SKR and corporate evidence. Each relationship proceeds under its own institutional authority.</p></section>
   </div>;
 }

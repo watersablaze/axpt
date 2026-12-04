@@ -1,0 +1,15 @@
+.orientation { width:min(calc(100% - 2rem),44rem); margin:clamp(1rem,5vw,4rem) auto; padding:clamp(1.25rem,5vw,3rem); color:#172f42; background:#eff5f8; border:1px solid #aebfca; font:1rem/1.65 system-ui,sans-serif; }
+.orientation header { margin-bottom:1.15rem; }
+.orientation h1 { font-size:clamp(2rem,4.7vw,3.8rem); line-height:1.04; letter-spacing:-.055em; font-weight:550; margin:.3em 0; }
+.orientation p { margin:.65rem 0; }
+.orientation .eyebrow { color:#3e6074; font-size:.8rem; font-weight:650; }
+.orientation details { border-top:1px solid #b5c8d4; padding:.75rem 0; }
+.orientation details:first-of-type { margin-top:1.5rem; }
+.orientation summary { cursor:pointer; font-weight:670; }
+.orientation dt { font-weight:650; }
+.orientation dd { margin:0 0 .45rem; overflow-wrap:anywhere; }
+.orientation form,.previewActions { display:grid; gap:.9rem; justify-items:start; border-top:1px solid #b5c8d4; padding-top:1rem; }
+.check { display:flex; align-items:flex-start; gap:.65rem; }
+.check input { width:1rem; height:1rem; margin:.28rem 0 0; accent-color:#28546d; flex:none; }
+.orientation button { border:1px solid #22475e; background:#22475e; color:#fff; font:inherit; font-weight:650; padding:.55rem .95rem; border-radius:4px; cursor:pointer; }
+.orientation button:disabled { background:#e1ebf0; border-color:#8da7b7; color:#405c6e; cursor:default; }

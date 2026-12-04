@@ -85,7 +85,11 @@ export type KomaasLoeMatter = Readonly<{
   canNominate: boolean;
   receipts?: readonly KomaasLoeReceipt[];
 }>;
-export type LoeReviewRow = ReturnType<typeof approvalRow>;
+export type LoeReviewRow = ReturnType<typeof approvalRow> & {
+  institutionName?: string;
+  invitation?: { reference: string; status: string };
+  submissionReference?: string;
+};
 
 /** Resolve an explicitly server-projected presentation binding; never infer identity from a label. */
 export function matterForDisplayEntry(rows: readonly KomaasLoeMatter[], displayEntryId: string): KomaasLoeMatter | null {

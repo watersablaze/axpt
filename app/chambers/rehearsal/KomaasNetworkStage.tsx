@@ -3,7 +3,7 @@
 import { useChamberNavigation } from "../../../src/components/chambers/SharedChamberShell";
 import styles from "./komaas-network.module.css";
 
-/** Presentation fixtures from King K's coordination message, NOT verified entities or inventory. */
+/** Presentation fixtures from King Komana’s coordination message, NOT verified entities or inventory. */
 export type KomaasNetworkEntry = Readonly<{
   id: string;
   kind: "ASSET_GROUP" | "ROYAL_INTRODUCTION";
@@ -19,18 +19,18 @@ export type KomaasNetworkEntry = Readonly<{
 }>;
 
 const companies: readonly KomaasNetworkEntry[] = [
-  { id: "asset-01", kind: "ASSET_GROUP", name: "Lifestyle Mining Pty Ltd", territory: "South Africa", sourcePosture: "Named by King K", qualification: "Legal identity and inventory not verified", coordinationAction: "Confirm authorized contact; prepare company-specific LOE intake invitation", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
-  { id: "asset-02", kind: "ASSET_GROUP", name: "Komaas Group of Companies Pty Ltd", territory: "South Africa", sourcePosture: "Named by King K", qualification: "Legal identity, asset role and inventory not verified", coordinationAction: "Confirm supplier role and authorized contact; prepare LOE", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
-  { id: "asset-03", kind: "ASSET_GROUP", name: "Amsi Africa Investment Pty Ltd", territory: "South Africa · Refinery described", sourcePosture: "Named by King K", qualification: "Refinery capacity, supply role and inventory not verified", coordinationAction: "Clarify refinery versus supplier capacity; prepare scoped LOE intake", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; no refinery or stock verification" },
-  { id: "asset-04", kind: "ASSET_GROUP", name: "Komaas Africa Development Private Limited", territory: "Zimbabwe", sourcePosture: "Named by King K", qualification: "Legal identity and inventory not verified", coordinationAction: "Confirm authorized contact; prepare company-specific LOE intake invitation", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
-  { id: "asset-05", kind: "ASSET_GROUP", name: "Bujumbura Mining Investment Limited", territory: "Jurisdiction to confirm", sourcePosture: "Named by King K", qualification: "Jurisdiction, legal identity and inventory not verified", coordinationAction: "Confirm jurisdiction and authorized contact before LOE", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; jurisdiction, SKR and photographs not verified" },
+  { id: "asset-01", kind: "ASSET_GROUP", name: "Lifestyle Mining Pty Ltd", territory: "South Africa", sourcePosture: "Named by King Komana", qualification: "Legal identity and inventory not verified", coordinationAction: "Confirm authorized contact; prepare company-specific LOE intake invitation", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
+  { id: "asset-02", kind: "ASSET_GROUP", name: "Komaas Group of Companies Pty Ltd", territory: "South Africa", sourcePosture: "Named by King Komana", qualification: "Legal identity, asset role and inventory not verified", coordinationAction: "Confirm supplier role and authorized contact; prepare LOE", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
+  { id: "asset-03", kind: "ASSET_GROUP", name: "Amsi Africa Investment Pty Ltd", territory: "South Africa · Refinery described", sourcePosture: "Named by King Komana", qualification: "Refinery capacity, supply role and inventory not verified", coordinationAction: "Clarify refinery versus supplier capacity; prepare scoped LOE intake", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; no refinery or stock verification" },
+  { id: "asset-04", kind: "ASSET_GROUP", name: "Komaas Africa Development Private Limited", territory: "Zimbabwe", sourcePosture: "Named by King Komana", qualification: "Legal identity and inventory not verified", coordinationAction: "Confirm authorized contact; prepare company-specific LOE intake invitation", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; SKR and photographs not received" },
+  { id: "asset-05", kind: "ASSET_GROUP", name: "Bujumbura Mining Investment Limited", territory: "Jurisdiction to confirm", sourcePosture: "Named by King Komana", qualification: "Jurisdiction, legal identity and inventory not verified", coordinationAction: "Confirm jurisdiction and authorized contact before LOE", proposedCarats: 1000, product: "DIAMONDS", loeStatus: "NOT_ISSUED", evidence: "Introduction communication only; jurisdiction, SKR and photographs not verified" },
 ];
 const royal: readonly KomaasNetworkEntry[] = Array.from({ length: 5 }, (_, index) => ({
   id: `royal-0${index + 1}`,
   kind: "ROYAL_INTRODUCTION" as const,
   name: `Royal introduction ${String(index + 1).padStart(2, "0")}`,
   territory: "Institution and jurisdiction pending",
-  sourcePosture: "Five-Queen meeting proposed by King K",
+  sourcePosture: "Five-Queen meeting proposed by King Komana",
   qualification: "Individual identity and representative capacity pending",
   coordinationAction: "Obtain identity, consent and institution details; then coordinate introduction",
   proposedCarats: null,
@@ -61,7 +61,7 @@ export function KomaasNetworkStage({ selectedId, onSelect }: Readonly<{ selected
     <section aria-label="Network relationship list" className={styles.directory}>
       <div className={styles.directoryHeading}>
         <div><p className={styles.eyebrow}>RELATIONSHIP FIELD</p><h3>Introductions & next actions</h3></div>
-        <span className={styles.rehearsalTag}>PROPOSED RELATIONSHIPS · NOT VERIFIED</span>
+        <span className={styles.rehearsalTag}>PROPOSED RELATIONSHIPS</span>
       </div>
       <div className={styles.tabs} role="group" aria-label="Relationship group">
         <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => { onSelect("asset-01"); }}>Asset groups · 5</button>

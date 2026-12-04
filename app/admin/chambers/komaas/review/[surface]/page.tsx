@@ -4,7 +4,7 @@ import { FoundationalOrientation } from "../../../../../chambers/komaas/Foundati
 import KomaasChamberClient from "../../../../../chambers/komaas/KomaasChamberClient";
 import { requireChambersAdministrator } from "../../../requireChambersAdministrator";
 import styles from "../../../chambers.module.css";
-import { RecipientPresentation } from "../RecipientPresentation";
+import { LoePresentationPreview } from "../../../../../french-ward/loe-intake/LoePresentationPreview";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -28,19 +28,20 @@ export default async function ChambersReviewPage({ params }: {
       content = <KomaasChamberClient nominationPreview />;
       break;
     case "recipient":
-      content = <RecipientPresentation />;
+      content = <LoePresentationPreview />;
       break;
     default:
       notFound();
   }
 
-  return <>
+  const isChamber = surface === "chamber" || surface === "nomination";
+  return <div className={isChamber ? styles.chamberReview : styles.reviewSurface}>
     <aside className={styles.previewBar}>
       <Link href="/admin/chambers/komaas">Komaas administration</Link>
-      {" · Administrator presentation review"}
+      <span>Administrator preview</span>
       {surface === "nomination" && " · Open Matters to try the nomination draft fields."}
       {surface === "recipient" && " · Example institution · Submission disabled"}
     </aside>
     {content}
-  </>;
+  </div>;
 }
