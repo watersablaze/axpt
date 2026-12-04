@@ -4,6 +4,7 @@ import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-ac
 import { getEdition, isIssued, editionResource } from "@/domains/instruments/atelier/commands";
 import { atelierLogin, atelierRecipient, atelierRecipientPattern } from "@/domains/instruments/atelier/paths";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import ArpOrientation from "./ArpOrientation";
 import styles from "./review.module.css";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,10 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
   if (!access.allowed) notFound();
   const record = await getEdition(prisma, id, number);
   if (!record || !isIssued(record)) notFound();
+
+  if (record.instrument.reference === "FWI-26-RP-PO" && record.version.number === 1) {
+    return <ArpOrientation publicationHref={path + "/pdf"} />;
+  }
 
   return (
     <main className={styles.review}>

@@ -1,0 +1,28 @@
+.desk { min-height: 100svh; background: #eae8e2; color: #24323d; padding: clamp(.75rem, 3vw, 2.5rem); font-family: system-ui, sans-serif; }
+.shell { max-width: 68rem; margin-inline: auto; background: #f8f6f0; border: 1px solid #cbc5b9; border-radius: .7rem; box-shadow: 0 12px 32px #14243416; }
+.masthead { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; background: #142434; color: #fff8e9; padding: 1rem clamp(1rem, 4vw, 2rem); border-radius: .65rem .65rem 0 0; font-weight: 650; }
+.masthead span:first-child { font: 1.2rem Georgia, serif; }
+.masthead span:last-child { color: #dbc7a3; font-size: .8rem; }
+.cover { padding: clamp(1rem, 4vw, 2rem); border-top: 3px solid #b49761; border-bottom: 1px solid #d7d0c2; }
+.kicker { color: #645133; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .075em; }
+.cover h1 { font: 500 clamp(1.9rem, 5vw, 3rem)/1.1 Georgia, serif; margin: .4rem 0; }
+.cover p { margin-block: .6rem; }
+.boundary { max-width: 67ch; line-height: 1.55; }
+.publication { display: inline-flex; min-height: 44px; align-items: center; padding: .35rem .85rem; border-radius: .35rem; color: white; background: #213c53; font-weight: 650; }
+.reader { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); gap: clamp(1rem, 4vw, 2.4rem); padding: clamp(1rem, 4vw, 2rem); }
+.contents { position: sticky; top: 1rem; align-self: start; }
+.contents h2 { font-size: .9rem; margin: 0 0 .6rem; }
+.contents ol { margin: 0; padding-left: 1.4rem; }
+.contents a { display: inline-block; padding-block: .45rem; color: #213c53; text-decoration: underline; text-underline-offset: .2em; }
+.desk a:focus-visible { outline: 2px solid #213c53; outline-offset: 3px; }
+.sections section { scroll-margin-top: 1rem; padding-bottom: 1.4rem; }
+.sections section + section { padding-top: 1.2rem; border-top: 1px solid #d7d0c2; }
+.sections h2 { font: 500 clamp(1.5rem, 3vw, 2rem)/1.2 Georgia, serif; margin: 0; }
+.sections h3 { font-size: .95rem; margin: 1rem 0 .2rem; }
+.sections p { line-height: 1.63; margin: .25rem 0; }
+.byline { color: #6a522a; font-weight: 650; }
+.standings { font-size: .9rem; margin: .8rem 0 0; }
+.standings div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .3rem; padding: .35rem 0; border-top: 1px solid #ded8cd; }
+.standings dt { font-weight: 650; }
+.standings dd { margin: 0; }
+@media (max-width: 46rem) { .reader { grid-template-columns: minmax(0, 1fr); } .contents { position: static; padding-bottom: .7rem; border-bottom: 1px solid #d7d0c2; } .contents a { padding-block: .65rem; } }
