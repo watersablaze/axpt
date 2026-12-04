@@ -160,7 +160,7 @@ export function resolveLoePriorNominationDisposition(
     // invitation or an issued-and-expired invitation is terminal only if
     // no acceptance/submission is present (checked above).
     if (row.state === "AUTHORIZED" && invitations.some(i =>
-      !(i.status === "REVOKED" || i.status === "EXPIRED" || i.revokedAt !== null ||
+      !(i.status === "REVOKED" || (i.status === "EXPIRED" && i.expiresAt instanceof Date && i.expiresAt.getTime() <= now.getTime()) || i.revokedAt !== null ||
         (i.status === "ISSUED" && i.expiresAt instanceof Date &&
           i.expiresAt.getTime() <= now.getTime()))))
       return { kind: "BLOCK", reason: "LOE_INVITATION_NOT_TERMINAL" };
