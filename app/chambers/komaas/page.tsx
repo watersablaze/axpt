@@ -49,7 +49,9 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       acknowledge={acknowledgeFoundation}
     />;
   }
-  if (foundation.allowed) return <KomaasChamberClient loeMatters={null}/>;
+  if (foundation.allowed) return <KomaasChamberClient
+    loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
+  />;
   const admission = await resolveKomaasChamberAdmissionWithClient({client:prisma,userId:principal.userId});
   if (admission.reason === "CHAMBER_ACKNOWLEDGEMENT_REQUIRED" && admission.acknowledgementDelegationId) {
     const userId = principal.userId;

@@ -1,12 +1,15 @@
 "use client";
 import { parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CanonicalLoeNomination } from "./CanonicalLoeNomination";
 import { SharedChamberShell } from "../../../src/components/chambers/SharedChamberShell";
 import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
 export default function KomaasChamberClient({loeMatters=null, nominationPreview=false}: {loeMatters?:readonly KomaasLoeMatter[] | null; nominationPreview?:boolean}) {
+  const router = useRouter();
   const [preparations, setPreparations] = useState<Record<string,KomaasPreparation>>({});
   async function nominate(input:NominationInput) {
     const response = await fetch("/api/chambers/komaas/loe/nominate", {
@@ -14,6 +17,7 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
       body:JSON.stringify(parseNomination(input)), cache:"no-store"
     });
     if (!response.ok) throw new Error("LOE_NOMINATION_NOT_CONFIRMED");
+    router.refresh();
   }
   const [selectedId, onSelect] = useState(KOMAAS_NETWORK_ENTRIES[0].id);
   const entry = KOMAAS_NETWORK_ENTRIES.find(e => e.id === selectedId) ?? KOMAAS_NETWORK_ENTRIES[0];
@@ -39,7 +43,7 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
     stageByPlace={{home:<KomaasHomeStage onSelect={onSelect}/>,network:<KomaasNetworkStage selectedId={selectedId} onSelect={onSelect}/>,matters:<><KomaasMattersStage selectedId={selectedId} onSelect={onSelect} loeMatters={loeMatters} preparations={preparations} onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))} presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}/>
       {selectableMatters.length > 0 && (
         <label>
-          Institution for LOE receipts{" "}
+          Institution for LOE coordination{" "}
           <select
             value={selectedMatter?.memberId ?? ""}
             onChange={event => setSelectedMemberId(event.target.value)}
@@ -53,6 +57,9 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
           </select>
         </label>
       )}
+      {selectedMatter?.canNominate && !nominationPreview && <CanonicalLoeNomination
+        key={selectedMatter.memberId} memberId={selectedMatter.memberId} nominate={nominate}
+      />}
       {selectedMatter && receipts?.length === 0 && (
         <p>No LOE receipts recorded for this institution.</p>
       )}
@@ -70,7 +77,7 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
               </dd>
               <dt>Invitation</dt>
               <dd>{receipt.invitation ? (
-                <>Issued · {receipt.invitation.reference} ·{" "}
+                <>{receipt.invitationStatus === "REVOKED" ? "Revoked" : receipt.invitationStatus === "EXPIRED" ? "Expired" : "Issued"} · {receipt.invitation.reference} ·{" "}
                   <time dateTime={receipt.invitation.occurredAt}>
                     {receipt.invitation.occurredAt.slice(0, 10)}
                   </time>
@@ -83,7 +90,7 @@ export default function KomaasChamberClient({loeMatters=null, nominationPreview=
                     {receipt.submission.occurredAt.slice(0, 10)}
                   </time>
                 </>
-              ) : "Awaiting receipt"}</dd>
+              ) : receipt.invitationStatus ? "Closed" : "Awaiting receipt"}</dd>
             </dl>
           ))}
         </section>

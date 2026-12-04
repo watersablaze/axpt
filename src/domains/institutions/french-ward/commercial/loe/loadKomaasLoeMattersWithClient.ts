@@ -2,10 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { getSessionFromCookie } from "@/lib/auth/session";
 import { INDIVIDUAL_DELEGATION_ACCEPTANCE_V1 } from "@/domains/instruments/access/individualDelegationAcceptanceContract";
-import {
-  resolveKomaasChamberAdmissionWithClient,
-  type KomaasAdmissionClient,
-} from "@/domains/instruments/access/resolveKomaasChamberAdmissionWithClient";
+import { resolveKomaasFoundationalParticipation } from "../../../../instruments/access/komaasFoundationalParticipation";
+import { resolveKomaasLoeNominationScope } from "./resolveKomaasLoeNominationScope";
 import { isLoeRuntimeEnabled } from "./loeRuntimeBoundary";
 import {
   projectKomaasLoeReceipt,
@@ -13,9 +11,9 @@ import {
   type KomaasLoeReceipt,
 } from "./loeApplicationContract";
 
-type MattersClient = KomaasAdmissionClient & Pick<
+type MattersClient = Pick<
   PrismaClient,
-  "institutionalCoordinationBinding" | "institutionalCoordinationMember" | "frenchWardLoeNomination"
+  "domainEvent" | "instrumentAuthority" | "institutionalCoordinationBinding" | "institutionalCoordinationMember" | "frenchWardLoeNomination"
 >;
 
 /** This server setting identifies the single independently qualified shared binding. */
@@ -40,8 +38,9 @@ export async function loadKomaasLoeMattersWithClient(params: {
   ) return null;
 
   const now = new Date();
-  const admission = await resolveKomaasChamberAdmissionWithClient({ client, userId, now });
-  if (!admission.allowed) return null;
+  const participation = await resolveKomaasFoundationalParticipation({ client, userId, email: principal.email, now });
+  if (participation.stage !== "ACKNOWLEDGED") return null;
+  const nominationScope = await resolveKomaasLoeNominationScope(client, userId, now);
 
   const effective = { state: "ACTIVE" as const, effectiveAt: { lte: now }, revokedAt: null };
   const binding = await client.institutionalCoordinationBinding.findUnique({
@@ -77,14 +76,14 @@ export async function loadKomaasLoeMattersWithClient(params: {
     orderBy: { id: "asc" },
     select: { id: true, institutionParty: { select: { displayName: true } } },
   });
-  const receipts = await loadKomaasLoeReceiptsForAuthorizedMembers(client, members.map(member => member.id));
+  const receipts = await loadKomaasLoeReceiptsForAuthorizedMembers(client, members.map(member => member.id), now);
 
   return members.map(member => ({
     memberId: member.id,
     displayEntryId: member.id,
     displayName: member.institutionParty.displayName,
     status: "ACTIVE",
-    canNominate: false,
+    canNominate: nominationScope?.id === binding.id,
     receipts: receipts.get(member.id) ?? [],
   }));
 }
@@ -93,6 +92,7 @@ export async function loadKomaasLoeMattersWithClient(params: {
 export async function loadKomaasLoeReceiptsForAuthorizedMembers(
   client: Pick<PrismaClient, "frenchWardLoeNomination">,
   authorizedMemberIds: readonly string[],
+  now = new Date(),
 ): Promise<Map<string, KomaasLoeReceipt[]>> {
   const memberIds = new Set(authorizedMemberIds);
   const receipts = new Map<string, KomaasLoeReceipt[]>();
@@ -110,7 +110,7 @@ export async function loadKomaasLoeReceiptsForAuthorizedMembers(
         where: { issuedAt: { not: null } },
         orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
         take: 1,
-        select: { reference: true, issuedAt: true },
+        select: { reference: true, issuedAt: true, status: true, expiresAt: true },
       },
       acceptedSubmission: {
         select: {
@@ -139,7 +139,7 @@ export async function loadKomaasLoeReceiptsForAuthorizedMembers(
     }
 
     const invitation = submission?.invitation ?? row.frenchWardLoeInvitationNominationIdBack[0];
-    const receipt = projectKomaasLoeReceipt({
+    const receipt: KomaasLoeReceipt = projectKomaasLoeReceipt({
       nomination: { reference: row.reference, occurredAt: row.createdAt },
       invitation: invitation?.issuedAt
         ? { reference: invitation.reference, occurredAt: invitation.issuedAt }
@@ -149,9 +149,15 @@ export async function loadKomaasLoeReceiptsForAuthorizedMembers(
         : null,
     });
 
+    const lastInvitation = row.frenchWardLoeInvitationNominationIdBack[0];
+    const invitationStatus = !submission && lastInvitation
+      ? lastInvitation.status === "REVOKED" ? "REVOKED"
+        : lastInvitation.expiresAt <= now ? "EXPIRED" : undefined
+      : undefined;
+    const projected: KomaasLoeReceipt = { ...receipt, invitationStatus };
     const memberReceipts = receipts.get(row.memberId);
-    if (memberReceipts) memberReceipts.push(receipt);
-    else receipts.set(row.memberId, [receipt]);
+    if (memberReceipts) memberReceipts.push(projected);
+    else receipts.set(row.memberId, [projected]);
   }
 
   return receipts;

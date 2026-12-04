@@ -191,6 +191,10 @@ async function ownLoeIssuance(client:PrismaClient, input:IssueInput, access:LoeA
       select: { id: true },
     });
     if (!session || !officer) throw new Error("LOE_ISSUANCE_DENIED");
+    const recipient = await tx.user.findUnique({
+      where: { id: access.recipientUserId }, select: { email: true },
+    });
+    if (recipient?.email !== access.recipientEmail) throw new Error("LOE_CANONICAL_RECIPIENT_MISMATCH");
     const nomination = await tx.frenchWardLoeNomination.findFirst({
       where: { id: input.nominationId, ...issuanceNominationScope(bindingReference, now) },
       include: { member: { select: { institutionParty: { select: { displayName: true } } } } },
@@ -226,14 +230,58 @@ export function mapLoeInvitationRevocation(input:LoeGrantRevocationInput & Reado
   const event={nominationId:input.nominationId,invitationId:input.invitationId,actorUserId:input.actorUserId,kind:"REVOKED",eventKey:"LOE_REVOKED:"+input.invitationId,metadata:{requestId:input.requestId,grantId:input.grantId,reason:input.reason},occurredAt:input.now} satisfies Prisma.FrenchWardLoeEventUncheckedCreateInput;
   return {where,data,event};
 }
-/** Private binding. No operational entry point or positive revocation entitlement.
- * The actor's additional governing/emergency authority rows remain unqualified. */
-async function ownLoeRevocation(client:PrismaClient, input:Parameters<typeof mapLoeInvitationRevocation>[0],sessionId:string) {
+/** Revoke the exact invitation and its canonical grant in one transaction. */
+export async function revokeLoeInvitationWithClient({ client, userId, sessionId, reference }: {
+  client: PrismaClient;
+  userId: string;
+  sessionId: string;
+  reference: string;
+}) {
   assertLoeRuntimeEnabled();
-  return await runLoeOwnedTransaction(client,async tx=>{
-    await acquireLoeRowLocksInTransaction(tx,[{table:"User",id:input.actorUserId},{table:"User",id:input.recipientUserId},{table:"Session",id:sessionId},{table:"FrenchWardLoeNomination",id:input.nominationId},{table:"FrenchWardLoeInvitation",id:input.invitationId},{table:"InstitutionalAccessRequest",id:input.requestId},{table:"InstitutionalAccessGrant",id:input.grantId}]);
-    const now=new Date();
-    const invitation=await tx.frenchWardLoeInvitation.findUnique({where:{id:input.invitationId}});
+  const bindingReference = process.env.KOMAAS_SHARED_COORDINATION_BINDING_REFERENCE;
+  const sendAuthorityId = process.env.FW_LOE_SEND_AUTHORITY_ID;
+  if (!bindingReference || !sendAuthorityId || !/^LOE-[a-f0-9-]{36}$/i.test(reference)) {
+    throw new Error("LOE_REVOCATION_LINEAGE_MISMATCH");
+  }
+  const invitationScope = {
+    reference,
+    nomination: { is: { member: { is: { binding: { is: {
+      reference: bindingReference, instrument: { is: { reference: "KG-FWI-PA-2026-001" } },
+    } } } } } },
+  } satisfies Prisma.FrenchWardLoeInvitationWhereInput;
+  const initial = await client.frenchWardLoeInvitation.findFirst({
+    where: invitationScope,
+    select: { id: true, nominationId: true, requestId: true, grantId: true, recipientUserId: true, recipientEmail: true },
+  });
+  const officer = await client.frenchWardGoverningOfficer.findFirst({
+    where: { userId, reference: "FW-GOV-002" }, select: { id: true },
+  });
+  if (!initial || !officer) throw new Error("LOE_REVOCATION_LINEAGE_MISMATCH");
+  const input = {
+    invitationId: initial.id, nominationId: initial.nominationId, requestId: initial.requestId,
+    grantId: initial.grantId, recipientUserId: initial.recipientUserId, email: initial.recipientEmail,
+    actorUserId: userId, reason: "French-Ward governing revocation",
+  };
+  return runLoeOwnedTransaction(client, async tx => {
+    await acquireLoeRowLocksInTransaction(tx, [
+      { table: "User", id: userId }, { table: "User", id: input.recipientUserId },
+      { table: "Session", id: sessionId }, { table: "InstrumentAuthority", id: sendAuthorityId },
+      { table: "FrenchWardGoverningOfficer", id: officer.id },
+      { table: "FrenchWardLoeNomination", id: input.nominationId },
+      { table: "FrenchWardLoeInvitation", id: input.invitationId },
+      { table: "InstitutionalAccessRequest", id: input.requestId },
+      { table: "InstitutionalAccessGrant", id: input.grantId },
+    ]);
+    const now = new Date();
+    const session = await tx.session.findFirst({
+      where: { id: sessionId, userId, status: "active", startedAt: { lte: now },
+        endedAt: null, invalidatedAt: null, expiresAt: { gt: now } },
+      select: { id: true },
+    });
+    if (!session) throw new Error("LOE_REVOCATION_SESSION_UNQUALIFIED");
+    const invitation = await tx.frenchWardLoeInvitation.findFirst({
+      where: { ...invitationScope, id: input.invitationId },
+    });
     if(!invitation||invitation.nominationId!==input.nominationId||invitation.requestId!==input.requestId||invitation.grantId!==input.grantId||invitation.recipientUserId!==input.recipientUserId||invitation.recipientEmail!==input.email||invitation.revokedAt!==null||invitation.consumedAt!==null||await tx.frenchWardLoeSubmission.count({where:{invitationId:input.invitationId}})!==0) throw new Error("LOE_REVOCATION_LINEAGE_MISMATCH");
     const current={...input,status:invitation.status,issuedAt:invitation.issuedAt,now};
     const p=mapLoeInvitationRevocation(current);
