@@ -325,7 +325,8 @@ export async function decideInstitutionalAccessWithClient(params: {
 
 /** Purpose-specific provisioning remains disabled; no second grant writer. */
 export async function provisionLoeInstitutionalAccessWithClient(_params: unknown): Promise<never> {
-  return assertLoeRuntimeEnabled();
+  assertLoeRuntimeEnabled();
+  throw new Error("LOE_PURPOSE_SPECIFIC_ENTRY_UNAVAILABLE");
 }
 
 

@@ -45,10 +45,11 @@ export async function nominateLoeRecipientWithClient(params: {
   assertLoeRuntimeEnabled();
   const { client, raw, userId, sessionId } = params;
   const input = parseNomination(raw);
-  const scope = await resolveKomaasLoeNominationScope(client, userId, new Date());
-  if (!scope) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
-
   return runLoeOwnedTransaction(client, async tx => {
+    // Use the canonical generated transaction client, not the narrower
+    // external PrismaClient type. Resolve within the serializable boundary.
+    const scope = await resolveKomaasLoeNominationScope(tx, userId, new Date());
+    if (!scope) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
     await acquireLoeRowLocksInTransaction(tx, [
       { table: "User", id: userId },
       { table: "Session", id: sessionId },
