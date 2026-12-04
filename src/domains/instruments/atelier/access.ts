@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createCipheriv, hkdfSync, randomBytes } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
 import { prisma as accessClient } from "@/infrastructure/db/prisma";
 import { atelierPrisma as prisma } from "./db";
@@ -8,6 +8,8 @@ import { sendInstitutionalAccessNoticeWithClient } from "@/domains/institutional
 import { resend } from "@/infrastructure/email/client";
 import { editionResource, getEdition, isIssued } from "./commands";
 import { atelierLogin } from "./paths";
+import { renderInvitation, validateInvitation, type InvitationDraft } from "./correspondence";
+import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 
 export async function grantReviewer(id: string, actor: Principal, input: { name: string; email: string; institution: string; days: number }) {
   const { name, email, institution, days } = input;
@@ -96,23 +98,58 @@ export function invitationSender() {
   return process.env.FRENCH_WARD_EMAIL_FROM || process.env.DSI_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
 }
 
-export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string) {
-  const edition = await getEdition(prisma, id, 1);
-  if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
+export async function prepareInvitation(id: string, grantId: string) {
+  const record = await getEdition(prisma, id, 1);
+  if (!record || !isIssued(record)) throw new Error("Issued edition required");
   const grant = await exactGrant(id, grantId);
+  const access = await resolveInstitutionalAccessWithClient({
+    client: accessClient, identity: { userId: grant.recipientUserId, email: grant.recipientEmail },
+    ...editionResource(id, 1), action: "VIEW", grantId,
+  });
+  if (!access.allowed) throw new Error("Active reviewer access required");
+  const request = await prisma.institutionalAccessRequest.findUniqueOrThrow({
+    where: { id: grant.requestId }, select: { requesterName: true },
+  });
   const from = invitationSender();
   if (!from) throw new Error("Institutional email is not configured");
-  const url = "https://www.axpt.io" + atelierLogin(id, 1);
-  const resource = editionResource(id, 1);
+  return {
+    grant, from,
+    edition: {
+      title: record.instrument.title, reference: record.instrument.reference, number: record.version.number,
+      entrance: "https://www.axpt.io" + atelierLogin(id, record.version.number),
+    },
+    draft: {
+      subject: "AXPT | Institutional document review",
+      salutation: `Dear ${request.requesterName.trim().slice(0, 168)},`,
+      message: "I invite you to review the institutional instrument below. Your access is available through the secure AXPT entrance.",
+      closing: "Respectfully,",
+      signature: "AXPT Institutional Correspondence",
+    },
+  };
+}
+
+function sealCorrespondence(mail: { subject: string; text: string; html: string; from: string; to: string; replyTo: string }, deliveryKey: string) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("Correspondence record encryption is unavailable");
+  const key = Buffer.from(hkdfSync("sha256", secret, "", "axpt-atelier-correspondence-v1", 32));
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(deliveryKey));
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(mail), "utf8"), cipher.final()]);
+  return { version: 1, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
+}
+
+export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string, draft: InvitationDraft) {
+  validateInvitation(draft);
+  const { grant, from, edition } = await prepareInvitation(id, grantId);
+  const resource = editionResource(id, edition.number);
+  const mail = renderInvitation(draft, edition);
   return sendInstitutionalAccessNoticeWithClient({
     client: accessClient, actorUserId: actor.userId, requestId: grant.requestId, deliveryKey, from,
-    send: ({ idempotencyKey, ...mail }) => resend.emails.send(mail, { idempotencyKey }),
+    send: ({ idempotencyKey, ...message }) => resend.emails.send(message, { idempotencyKey }),
   }, {
-    scope: resource.scope, reference: resource.resourceReference, version: 1,
-    render: () => ({
-      subject: "AXPT institutional document review",
-      text: `An institutional document is available for your review. Sign in with the email address receiving this invitation.\n\n${url}`,
-      html: `<p>An institutional document is available for your review. Sign in with the email address receiving this invitation.</p><p><a href="${url}">Open AXPT review</a></p>`,
-    }),
+    scope: resource.scope, reference: resource.resourceReference, version: edition.number,
+    render: () => mail,
+    sealedCorrespondence: sealCorrespondence({ ...mail, from, to: grant.recipientEmail, replyTo: "french-ward@axpt.io" }, deliveryKey),
   });
 }

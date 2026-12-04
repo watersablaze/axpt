@@ -22,3 +22,13 @@
 .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: end; }
 .workspace iframe { width: 100%; min-height: 70vh; border: 1px solid #666671; }
 .workspace input[type="checkbox"] { width: auto; min-height: auto; margin-inline-end: .4rem; }
+.workspace textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid #666671;
+  border-radius: .4rem;
+  padding: .5rem .7rem;
+  background: #242429;
+}
+.workspace textarea:focus-visible { outline: 2px solid #e6cb97; outline-offset: 3px; }

@@ -182,6 +182,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     reference: string;
     version: number;
     render: () => { subject: string; text: string; html: string };
+    sealedCorrespondence?: { version: number; iv: string; tag: string; ciphertext: string };
   },
 ) {
   const profileNotice = resource.scope === "PROFILE_VIEW";
@@ -237,16 +238,22 @@ export async function sendInstitutionalAccessNoticeWithClient(
   // An uncertain provider result must never trigger an automatic resend.
   let claim;
   try {
-    claim = await client.profileAccessNoticeDelivery.create({
-      data: {
-        deliveryKey,
-        requestId,
-        grantId: grant.id,
-        actorUserId,
-        recipientEmail: email,
-        status: "SENDING",
-      },
-    });
+    const data = {
+      deliveryKey, requestId, grantId: grant.id, actorUserId, recipientEmail: email, status: "SENDING",
+    };
+    const sealed = resource.sealedCorrespondence;
+    claim = sealed
+      ? await client.$transaction(async (tx: Pick<PrismaClient, "profileAccessNoticeDelivery" | "domainEvent">) => {
+          const attempt = await tx.profileAccessNoticeDelivery.create({ data });
+          await tx.domainEvent.create({ data: {
+            streamType: "ProfileAccessNoticeDelivery",
+            streamId: attempt.id,
+            eventType: "INSTRUMENT_ACCESS_NOTICE_CORRESPONDENCE_SEALED",
+            payload: { deliveryKey, requestId, grantId: grant.id, correspondence: sealed },
+          } });
+          return attempt;
+        })
+      : await client.profileAccessNoticeDelivery.create({ data });
   } catch (error) {
     const existing = await client.profileAccessNoticeDelivery.findUnique({
       where: { deliveryKey },
@@ -402,7 +409,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
         type: profileNotice ? "FW_PROFILE_ACCESS_NOTICE" : "INSTRUMENT_ACCESS_NOTICE",
         from,
         to: email!,
-        subject,
+        subject: resource.sealedCorrespondence ? "AXPT institutional document review" : subject,
         status,
         messageId,
         rawPayload: {
