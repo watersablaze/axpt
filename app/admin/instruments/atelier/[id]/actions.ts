@@ -65,11 +65,15 @@ export async function renew(id: string, grantId: string, form: FormData) {
   redirect(workspace(id) + "?status=renewed");
 }
 
-export async function send(id: string, grantId: string, deliveryKey: string) {
+export async function send(id: string, grantId: string, deliveryKey: string, form: FormData) {
   const actor = await requireAtelierOperator();
   let status: string;
   try {
-    status = (await sendInvitation(id, grantId, actor, deliveryKey)).status;
+    if (field(form, "confirmed") !== "yes") throw new Error("Dispatch confirmation required");
+    status = (await sendInvitation(id, grantId, actor, deliveryKey, {
+      subject: field(form, "subject"), salutation: field(form, "salutation"), message: field(form, "message"),
+      closing: field(form, "closing"), signature: field(form, "signature"),
+    })).status;
   } catch {
     status = "send";
   }

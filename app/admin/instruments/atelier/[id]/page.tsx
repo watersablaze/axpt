@@ -1,11 +1,10 @@
-import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { editionResource, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
 import { atelierRegister } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../operator";
-import { grant, issue, renew, revoke, send } from "./actions";
+import { grant, issue, renew, revoke } from "./actions";
 import styles from "../atelier.module.css";
 
 const messages: Record<string, string> = {
@@ -82,7 +81,9 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
                 {delivery && <p>Last invitation outcome · {delivery.status}</p>}
                 {active && issued && (
                   <div className={styles.fields}>
-                    <form action={send.bind(null, id, record.id, randomUUID())}><button type="submit">Send invitation to {record.recipientEmail}</button></form>
+                    {delivery?.status === "SENDING" || delivery?.status === "DELIVERY_UNKNOWN" ? (
+                      <p>Resolve the previous delivery outcome before preparing another invitation.</p>
+                    ) : <Link href={here + "/invitation/" + record.id}>Prepare invitation</Link>}
                     <form action={renew.bind(null, id, record.id)}>
                       <label>New duration from today (days) <input name="days" type="number" min={1} max={30} defaultValue={14} required /></label>
                       <button type="submit">Renew access</button>
