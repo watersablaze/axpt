@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/infrastructure/db/prisma";
+import { getEdition } from "@/domains/instruments/atelier/commands";
+import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
+import { atelierRegister } from "@/domains/instruments/atelier/paths";
+import { requireAtelierOperator } from "../../operator";
+import styles from "../../atelier.module.css";
+import { admit } from "../actions";
+import SelectDocument from "./SelectDocument";
+
+export default async function EditionPreview({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ status?: string }>;
+}) {
+  await requireAtelierOperator();
+  const [{ id }, { status }] = await Promise.all([params, searchParams]);
+  const edition = await getEdition(prisma, id, 1);
+  if (!edition) notFound();
+  const workspace = atelierRegister + "/" + id;
+  const pdfPath = workspace + "/preview/pdf";
+
+  return (
+    <main className={styles.workspace}>
+      <Link href={workspace}>Instrument Workspace</Link>
+      <h1>{edition.instrument.title}</h1>
+      <p>{edition.instrument.reference} · Edition 01 · {edition.origin.displayName}</p>
+      {status === "admit" && <p role="status">Admission failed. Reload the workspace to check for an admitted edition. If empty, select the same PDF and retry.</p>}
+      {edition.document ? (
+        <>
+          <p>Admitted edition</p>
+          <a href={pdfPath} target="_blank" rel="noreferrer">Open admitted PDF</a>
+          <iframe src={pdfPath} title="Admitted edition PDF" />
+        </>
+      ) : edition.version.status === "DRAFT" && edition.instrument.status === "DRAFT" ? (
+        <SelectDocument admit={admit.bind(null, id)} maxBytes={maxDocumentBytes} />
+      ) : <p>No admitted document is available.</p>}
+    </main>
+  );
+}
