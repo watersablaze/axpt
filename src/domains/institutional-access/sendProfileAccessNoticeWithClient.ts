@@ -182,6 +182,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     reference: string;
     version: number;
     render: () => { subject: string; text: string; html: string };
+    onStage?: (stage: "claim" | "grant-recheck" | "provider" | "outcome") => void;
     sealedCorrespondence?: { version: number; iv: string; tag: string; ciphertext: string };
   },
 ) {
@@ -236,6 +237,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
 
   // Durable claim precedes the external side effect.
   // An uncertain provider result must never trigger an automatic resend.
+  resource.onStage?.("claim");
   let claim;
   try {
     const data = {
@@ -299,6 +301,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
 
   // Recheck the complete entitlement after the durable delivery claim
   // and immediately before the external provider operation.
+  resource.onStage?.("grant-recheck");
   const dispatchNow = input.now ?? new Date();
 
   const liveGrant = await client.institutionalAccessGrant.findFirst({
@@ -329,6 +332,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
   });
 
   if (!liveGrant) {
+    resource.onStage?.("outcome");
     // No message was sent. Close the claim and retain operator provenance.
     await client.$transaction(async (tx: Pick<
       PrismaClient,
@@ -371,6 +375,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
   let messageId: string | null = null;
   let errorCode: string | null = "PROVIDER_OUTCOME_UNKNOWN";
 
+  resource.onStage?.("provider");
   try {
     const response = await send({
       from,
@@ -395,6 +400,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     // Do not repeat this delivery key.
   }
 
+  resource.onStage?.("outcome");
   await client.$transaction(async (tx: Pick<
     PrismaClient,
     "profileAccessNoticeDelivery" | "emailLog" | "domainEvent"

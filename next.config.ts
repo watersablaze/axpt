@@ -1,6 +1,15 @@
 import path from "path"
 import type { NextConfig } from "next"
 
+if (process.env.VERCEL_ENV === "production") {
+  console.info("[atelier-dispatch-config]", JSON.stringify({
+    legacyEncryptionBinding: Boolean(process.env.SESSION_SECRET),
+    correspondenceEncryptionBinding: Boolean(process.env.LOG_SECRET?.trim()),
+    resendKeyConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
+    senderConfigured: Boolean((process.env.FRENCH_WARD_EMAIL_FROM || process.env.DSI_FROM_EMAIL || process.env.RESEND_FROM_EMAIL)?.trim()),
+  }))
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
