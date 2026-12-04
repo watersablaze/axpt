@@ -19,6 +19,7 @@ assert.equal(decide([nomination('AUTHORIZED',[invitation('PREPARED')])],input,no
 console.log('PASS_ACTIVE_AND_PENDING_DUPLICATE_PREVENTION');
 assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED',{expiresAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
 assert.equal(decide([nomination('AUTHORIZED',[invitation('REVOKED',{revokedAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('EXPIRED',{expiresAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
 assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED',{revokedAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
 console.log('PASS_EXPIRED_AND_REVOKED_RENOMINATION_ALLOWED');
 assert.equal(decide([nomination('AUTHORIZED',[invitation('CONSUMED',{consumedAt:now})])],input,now).kind,'BLOCK');
