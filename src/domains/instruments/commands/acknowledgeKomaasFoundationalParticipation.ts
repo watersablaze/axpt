@@ -1,10 +1,16 @@
+import {
+  hasKomaasLoeScopedAcceptance, loadKomaasLoeAcceptanceTarget,
+  LOE_ACCEPTANCE_EVENT, LOE_ACCEPTANCE_VERSION, loeAcceptancePayload,
+} from "../../institutions/french-ward/commercial/loe/resolveKomaasLoeNominationScope";
 import { prisma } from '@/infrastructure/db/prisma';
 import { getPrincipal } from '@/domains/auth/getPrincipal';
 import { getSessionFromCookie } from '@/lib/auth/session';
 import { KOMAAS_FOUNDATIONAL, resolveKomaasFoundationalParticipation } from '../access/komaasFoundationalParticipation';
 import type { Prisma } from '@axpt/source-authority-join';
 /** Existing DomainEvent ledger and persisted AXPT session; no new acceptance table. */
-export async function acknowledgeKomaasFoundationalParticipation(displayedInvitationId:string,displayedAgreementSha256:string) {
+export async function acknowledgeKomaasFoundationalParticipation(displayedInvitationId:string,displayedAgreementSha256:string, scoped?: {
+  bindingId: string; authorityId: string; version: string;
+}) {
   if (!displayedInvitationId || displayedInvitationId.trim()!==displayedInvitationId ||
       !/^[0-9a-f]{64}$/.test(displayedAgreementSha256))
     throw Error('FOUNDATIONAL_ORIENTATION_STALE');
@@ -26,6 +32,22 @@ export async function acknowledgeKomaasFoundationalParticipation(displayedInvita
         standing.agreementSha256!==displayedAgreementSha256 ||
         (standing.stage!=='INVITED' && standing.stage!=='ACKNOWLEDGED'))
       throw Error('FOUNDATIONAL_ORIENTATION_STALE');
+    if (scoped) {
+      const target = await loadKomaasLoeAcceptanceTarget(tx, userId, now);
+      if (!target?.requiresIndividualAcceptance || target.invitationId !== standing.invitationId ||
+          target.agreementSha256 !== standing.agreementSha256 || target.id !== scoped.bindingId ||
+          target.nominationAuthorityId !== scoped.authorityId || scoped.version !== LOE_ACCEPTANCE_VERSION) {
+        throw Error('FOUNDATIONAL_ORIENTATION_STALE');
+      }
+      if (!await hasKomaasLoeScopedAcceptance(tx, target, now)) {
+        await tx.domainEvent.create({ data: {
+          streamType: KOMAAS_FOUNDATIONAL.streamType, streamId: target.invitationId,
+          eventType: LOE_ACCEPTANCE_EVENT, eventVersion: 1, occurredAt: now,
+          payload: loeAcceptancePayload(target),
+          metadata: { actorUserId: userId, sessionId: authorizedSessionId, source: 'komaas.foundational-orientation' },
+        } });
+      }
+    }
     if (standing.stage==='ACKNOWLEDGED') return {created:false,invitationId:standing.invitationId};
     const event=await tx.domainEvent.create({data:{
       streamType:KOMAAS_FOUNDATIONAL.streamType,streamId:standing.invitationId,

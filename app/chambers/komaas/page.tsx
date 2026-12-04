@@ -1,6 +1,9 @@
+import {
+  hasKomaasLoeScopedAcceptance, loadKomaasLoeAcceptanceTarget, LOE_ACCEPTANCE_VERSION,
+} from "@/domains/institutions/french-ward/commercial/loe/resolveKomaasLoeNominationScope";
 import { canCoordinateRoyalIntroductions, persistRoyalIntroduction, readRoyalIntroductions } from "@/domains/instruments/access/komaasRoyalIntroductions";
 import type { RoyalIntroductionSave } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
-import { FoundationalOrientation } from "./FoundationalOrientation";
+import { FoundationalOrientation, NominationAcknowledgment } from "./FoundationalOrientation";
 import { notFound, redirect } from "next/navigation";
 import { acknowledgeKomaasDelegation } from "@/domains/instruments/commands/acknowledgeKomaasDelegation";
 import { acknowledgeKomaasFoundationalParticipation } from "@/domains/instruments/commands/acknowledgeKomaasFoundationalParticipation";
@@ -30,24 +33,38 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
   const foundation = await resolveKomaasFoundationalChamberAdmissionWithClient({
     client:prisma,userId:principal.userId,email:principal.email,
   });
-  if (foundation.orientationRequired && foundation.invitationId && foundation.agreementSha256) {
-    const displayedInvitationId=foundation.invitationId;
-    const displayedAgreementSha256=foundation.agreementSha256;
-    async function acknowledgeFoundation(formData: FormData) {
-      "use server";
-      if (formData.get("acknowledged") !== "yes") notFound();
-      try {
-        await acknowledgeKomaasFoundationalParticipation(displayedInvitationId,displayedAgreementSha256);
-      } catch(error) {
-        if (error instanceof Error && error.message==='FOUNDATIONAL_ORIENTATION_STALE')
-          redirect('/chambers/komaas?orientation=refresh-required');
-        throw error;
-      }
-      redirect("/chambers/komaas");
+  const now = new Date();
+  const acceptanceTarget = await loadKomaasLoeAcceptanceTarget(prisma, principal.userId, now);
+  const consent = acceptanceTarget?.requiresIndividualAcceptance ? {
+    bindingId: acceptanceTarget.id, authorityId: acceptanceTarget.nominationAuthorityId,
+    version: LOE_ACCEPTANCE_VERSION,
+  } : undefined;
+  const needsScopedConsent = acceptanceTarget?.requiresIndividualAcceptance &&
+    !await hasKomaasLoeScopedAcceptance(prisma, acceptanceTarget, now);
+  const invitationId = foundation.invitationId;
+  const agreementSha256 = foundation.agreementSha256;
+  const alreadyAdmitted = foundation.allowed;
+
+  async function acknowledgeFoundation(formData: FormData) {
+    "use server";
+    const acceptsNomination = formData.get("nominationAcknowledged") === "yes";
+    if (!invitationId || !agreementSha256 || (alreadyAdmitted ? !acceptsNomination : formData.get("acknowledged") !== "yes") ||
+        (acceptsNomination && !consent)) notFound();
+    try {
+      await acknowledgeKomaasFoundationalParticipation(invitationId, agreementSha256, acceptsNomination ? consent : undefined);
+    } catch (error) {
+      if (error instanceof Error && error.message === "FOUNDATIONAL_ORIENTATION_STALE")
+        redirect("/chambers/komaas?orientation=refresh-required");
+      throw error;
     }
+    redirect("/chambers/komaas");
+  }
+
+  if (foundation.orientationRequired && invitationId && agreementSha256) {
     return <FoundationalOrientation
-      agreementSha256={displayedAgreementSha256}
-      invitationId={displayedInvitationId}
+      agreementSha256={agreementSha256}
+      invitationId={invitationId}
+      nominationAcknowledgment={Boolean(consent)}
       refreshRequired={orientationQuery.orientation === "refresh-required"}
       acknowledge={acknowledgeFoundation}
     />;
@@ -65,11 +82,21 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         userId: currentPrincipal.userId, email: currentPrincipal.email, sessionId: currentSession.persistedSessionId,
       }, input);
     }
-    return <KomaasChamberClient
+    return <>
+      {needsScopedConsent && <section aria-labelledby="loe-acceptance-title" style={{ padding: "1rem" }}>
+        <h2 id="loe-acceptance-title">LOE nomination responsibility</h2>
+        {orientationQuery.orientation === "refresh-required" && <p role="alert">The acceptance terms changed. Review and confirm again.</p>}
+        <form action={acknowledgeFoundation}>
+          <NominationAcknowledgment />
+          <button type="submit">Confirm nomination responsibility</button>
+        </form>
+      </section>}
+      <KomaasChamberClient
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
       royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
       saveRoyalIntroduction={canCoordinate ? saveIntroduction : undefined}
-    />;
+      />
+    </>;
   }
   const admission = await resolveKomaasChamberAdmissionWithClient({client:prisma,userId:principal.userId});
   if (admission.reason === "CHAMBER_ACKNOWLEDGEMENT_REQUIRED" && admission.acknowledgementDelegationId) {

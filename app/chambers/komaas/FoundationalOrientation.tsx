@@ -1,11 +1,19 @@
 import styles from "./orientation.module.css";
 
+export function NominationAcknowledgment() {
+  return <label className={styles.check}>
+    <input type="checkbox" name="nominationAcknowledged" value="yes" />
+    <span>I accept responsibility for nominating LOE recipients under the Komaas–French-Ward partnership, within my scoped authority. French-Ward retains review and issuance.</span>
+  </label>;
+}
+
 export function FoundationalOrientation({
-  agreementSha256, invitationId, refreshRequired, acknowledge,
+  agreementSha256, invitationId, refreshRequired, acknowledge, nominationAcknowledgment = false,
 }: {
   agreementSha256: string;
   invitationId: string;
   refreshRequired?: boolean;
+  nominationAcknowledgment?: boolean;
   acknowledge?: (formData: FormData) => Promise<void>;
 }) {
   const acknowledgement = <label className={styles.check}>
@@ -35,7 +43,7 @@ export function FoundationalOrientation({
       </dl>
     </details>
     {acknowledge
-      ? <form action={acknowledge}>{acknowledgement}<button type="submit">Enter Chamber <span aria-hidden="true">→</span></button></form>
+      ? <form action={acknowledge}>{acknowledgement}{nominationAcknowledgment && <NominationAcknowledgment />}<button type="submit">Enter Chamber <span aria-hidden="true">→</span></button></form>
       : <div className={styles.previewActions}>{acknowledgement}<button type="button" disabled>Enter Chamber <span aria-hidden="true">→</span></button></div>}
   </section>;
 }

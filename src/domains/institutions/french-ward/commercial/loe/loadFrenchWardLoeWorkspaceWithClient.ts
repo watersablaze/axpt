@@ -5,20 +5,17 @@ import {
   resolveFrenchWardActionAuthorityWithClient,
 } from "../../governance/resolveFrenchWardActionAuthorityWithClient";
 import { approvalRow, type LoeReviewRow } from "./loeApplicationContract";
-import { isLoeRuntimeEnabled } from "./loeRuntimeBoundary";
 
 type LoeWorkspaceClient = Pick<
   PrismaClient,
   "frenchWardGoverningOfficer" | "frenchWardLoeNomination" | "instrumentAuthority" | "instrumentEvidence"
 >;
 
-/** Returns null when the review queue is held or the signed-in user is ineligible. */
+/** Read visibility follows the exact governing authority independently of runtime execution. */
 export async function loadFrenchWardLoeWorkspaceWithClient(params: {
   client: LoeWorkspaceClient;
   userId: string;
 }): Promise<readonly LoeReviewRow[] | null> {
-  if (!isLoeRuntimeEnabled()) return null;
-
   const { client, userId } = params;
   const authority = await resolveFrenchWardActionAuthorityWithClient({
     client,

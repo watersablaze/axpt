@@ -25,6 +25,7 @@ import refinement from "./home-refinement.module.css";
 
 type Props = {
   loePresentationPreview?: boolean;
+  loeExecutionEnabled?: boolean;
   loeRows?: readonly LoeReviewRow[] | null;
   home: FrenchWardHomeProjection;
   actions: FrenchWardHomeActionPosture;
@@ -131,6 +132,7 @@ export default function HomeWorkspaceShell({
   actions,
   initialModule = "home",
   loeRows = null,
+  loeExecutionEnabled = false,
   loePresentationPreview = false,
   initialBulletinPostId,
   canPublishBulletin = false,
@@ -626,7 +628,7 @@ export default function HomeWorkspaceShell({
             </button>
           </header>
 
-          {activeModule === "loe" && loeRows !== null ? <LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} /> : null}
+          {activeModule === "loe" && loeRows !== null ? <LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} /> : null}
 
           {activeModule === "bulletin" && bulletinPosts !== null ? (
             <BulletinBoard
