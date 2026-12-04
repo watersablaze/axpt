@@ -155,7 +155,7 @@ export function renderProfileAccessNotice() {
  * deliveryKey identifies one explicitly confirmed send operation.
  * Replays do not send again. A deliberate resend requires a new key.
  */
-export async function sendProfileAccessNoticeWithClient(input: {
+type NoticeDeliveryInput = {
   client: PrismaClient;
   actorUserId: string;
   requestId: string;
@@ -163,7 +163,29 @@ export async function sendProfileAccessNoticeWithClient(input: {
   from: string;
   send: (mail: MailInput) => Promise<MailResult>;
   now?: Date;
-}) {
+};
+
+export async function sendProfileAccessNoticeWithClient(input: NoticeDeliveryInput) {
+  const profile = projectFrenchWardInstitutionalProfile();
+  return sendInstitutionalAccessNoticeWithClient(input, {
+    scope: "PROFILE_VIEW",
+    reference: profile.reference,
+    version: profile.version,
+    render: renderProfileAccessNotice,
+  });
+}
+
+export async function sendInstitutionalAccessNoticeWithClient(
+  input: NoticeDeliveryInput,
+  resource: {
+    scope: "PROFILE_VIEW" | "SUPPORTING_DOCUMENT_VIEW";
+    reference: string;
+    version: number;
+    render: () => { subject: string; text: string; html: string };
+    sealedCorrespondence?: { version: number; iv: string; tag: string; ciphertext: string };
+  },
+) {
+  const profileNotice = resource.scope === "PROFILE_VIEW";
   const {
     client, actorUserId, requestId, deliveryKey, from, send,
   } = input;
@@ -179,7 +201,6 @@ export async function sendProfileAccessNoticeWithClient(input: {
     throw new Error("PROFILE_NOTICE_INPUT_INVALID");
   }
 
-  const profile = projectFrenchWardInstitutionalProfile();
   const request = await client.institutionalAccessRequest.findUnique({
     where: { id: requestId },
     include: {
@@ -195,14 +216,14 @@ export async function sendProfileAccessNoticeWithClient(input: {
   if (
     !request ||
     request.status !== "APPROVED" ||
-    request.scope !== "PROFILE_VIEW" ||
-    request.resourceReference !== profile.reference ||
-    request.resourceVersion !== profile.version ||
+    request.scope !== resource.scope ||
+    request.resourceReference !== resource.reference ||
+    request.resourceVersion !== resource.version ||
     !grant ||
     grant.requestId !== request.id ||
-    grant.scope !== "PROFILE_VIEW" ||
-    grant.resourceReference !== profile.reference ||
-    grant.resourceVersion !== profile.version ||
+    grant.scope !== resource.scope ||
+    grant.resourceReference !== resource.reference ||
+    grant.resourceVersion !== resource.version ||
     grant.revokedAt ||
     grant.issuedAt > now ||
     grant.expiresAt <= now ||
@@ -217,16 +238,22 @@ export async function sendProfileAccessNoticeWithClient(input: {
   // An uncertain provider result must never trigger an automatic resend.
   let claim;
   try {
-    claim = await client.profileAccessNoticeDelivery.create({
-      data: {
-        deliveryKey,
-        requestId,
-        grantId: grant.id,
-        actorUserId,
-        recipientEmail: email,
-        status: "SENDING",
-      },
-    });
+    const data = {
+      deliveryKey, requestId, grantId: grant.id, actorUserId, recipientEmail: email, status: "SENDING",
+    };
+    const sealed = resource.sealedCorrespondence;
+    claim = sealed
+      ? await client.$transaction(async (tx: Pick<PrismaClient, "profileAccessNoticeDelivery" | "domainEvent">) => {
+          const attempt = await tx.profileAccessNoticeDelivery.create({ data });
+          await tx.domainEvent.create({ data: {
+            streamType: "ProfileAccessNoticeDelivery",
+            streamId: attempt.id,
+            eventType: "INSTRUMENT_ACCESS_NOTICE_CORRESPONDENCE_SEALED",
+            payload: { deliveryKey, requestId, grantId: grant.id, correspondence: sealed },
+          } });
+          return attempt;
+        })
+      : await client.profileAccessNoticeDelivery.create({ data });
   } catch (error) {
     const existing = await client.profileAccessNoticeDelivery.findUnique({
       where: { deliveryKey },
@@ -280,9 +307,9 @@ export async function sendProfileAccessNoticeWithClient(input: {
       requestId: request.id,
       recipientUserId: grant.recipientUserId,
       recipientEmail: email,
-      scope: "PROFILE_VIEW",
-      resourceReference: profile.reference,
-      resourceVersion: profile.version,
+      scope: resource.scope,
+      resourceReference: resource.reference,
+      resourceVersion: resource.version,
       issuedAt: { lte: dispatchNow },
       expiresAt: { gt: dispatchNow },
       revokedAt: null,
@@ -293,9 +320,9 @@ export async function sendProfileAccessNoticeWithClient(input: {
       request: {
         status: "APPROVED",
         requesterEmail: email,
-        scope: "PROFILE_VIEW",
-        resourceReference: profile.reference,
-        resourceVersion: profile.version,
+        scope: resource.scope,
+        resourceReference: resource.reference,
+        resourceVersion: resource.version,
       },
     },
     select: { id: true },
@@ -319,7 +346,7 @@ export async function sendProfileAccessNoticeWithClient(input: {
         data: {
           streamType: "ProfileAccessNoticeDelivery",
           streamId: claim.id,
-          eventType: "PROFILE_ACCESS_NOTICE_DISPATCH_BLOCKED",
+          eventType: profileNotice ? "PROFILE_ACCESS_NOTICE_DISPATCH_BLOCKED" : "INSTRUMENT_ACCESS_NOTICE_DISPATCH_BLOCKED",
           payload: {
             deliveryKey,
             requestId,
@@ -338,7 +365,7 @@ export async function sendProfileAccessNoticeWithClient(input: {
     };
   }
 
-  const { subject, text, html } = renderProfileAccessNotice();
+  const { subject, text, html } = resource.render();
 
   let status = "DELIVERY_UNKNOWN";
   let messageId: string | null = null;
@@ -379,10 +406,10 @@ export async function sendProfileAccessNoticeWithClient(input: {
 
     await tx.emailLog.create({
       data: {
-        type: "FW_PROFILE_ACCESS_NOTICE",
+        type: profileNotice ? "FW_PROFILE_ACCESS_NOTICE" : "INSTRUMENT_ACCESS_NOTICE",
         from,
         to: email!,
-        subject,
+        subject: resource.sealedCorrespondence ? "AXPT institutional document review" : subject,
         status,
         messageId,
         rawPayload: {
@@ -398,7 +425,7 @@ export async function sendProfileAccessNoticeWithClient(input: {
       data: {
         streamType: "ProfileAccessNoticeDelivery",
         streamId: claim.id,
-        eventType: "PROFILE_ACCESS_NOTICE_DISPATCH_RECORDED",
+        eventType: profileNotice ? "PROFILE_ACCESS_NOTICE_DISPATCH_RECORDED" : "INSTRUMENT_ACCESS_NOTICE_DISPATCH_RECORDED",
         payload: {
           deliveryKey,
           requestId,

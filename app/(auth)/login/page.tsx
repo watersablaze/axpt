@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { useRouter } from 'next/navigation'
 import { JVC_REVIEW_PATH } from '@/domains/institutional-access/jvcEdition01'
+import { atelierRecipientPattern } from '@/domains/instruments/atelier/paths'
 
 type Phase = 'email' | 'pin'
 
@@ -29,6 +30,7 @@ function getSafeDestination() {
     (
       requested.startsWith('/admin') ||
       requested.startsWith('/representative') ||
+      atelierRecipientPattern.test(requested) ||
       /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requested) ||
       [
         '/french-ward/profile',
@@ -201,6 +203,9 @@ export default function LoginPage() {
       // Preserve explicitly validated buyer-document return paths for every
       // authenticated audience. The dossier/page enforces recipient authorization.
       const destination =
+        atelierRecipientPattern.test(requestedDestination)
+          ? requestedDestination
+          :
         /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requestedPath)
           ? requestedDestination
           : (requestedPath === '/french-ward/instruments/gsam-sco' || requestedPath === JVC_REVIEW_PATH)
