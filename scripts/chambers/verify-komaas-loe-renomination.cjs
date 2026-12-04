@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+const filename='src/domains/institutions/french-ward/commercial/loe/nominateLoeRecipientWithClient.ts';
+const code=fs.readFileSync(filename,'utf8');
+const out=ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const mod={exports:{}};
+new Function('module','exports','require',out)(mod,mod.exports,()=>({}));
+const decide=mod.exports.resolveLoePriorNominationDisposition;
+const now=new Date('2026-12-04T12:00:00Z');
+const input={recipientName:'Partner Representative',recipientPosition:'Director'};
+const invitation=(state,extra={})=>({status:state,expiresAt:new Date(now.getTime()+60000),revokedAt:null,consumedAt:null,frenchWardLoeSubmissionInvitationIdBack:null,...extra});
+const nomination=(state,inv,extra={})=>({reference:'LOE-NOM-OLDER',state,recipientName:input.recipientName,recipientPosition:input.recipientPosition,acceptedSubmission:null,frenchWardLoeInvitationNominationIdBack:inv,...extra});
+assert.deepEqual(decide([],input,now),{kind:'NEW'});
+assert.equal(decide([nomination('NOMINATED',[])],input,now).kind,'REUSE');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED')])],input,now).kind,'REUSE');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('PREPARED')])],input,now).kind,'REUSE');
+console.log('PASS_ACTIVE_AND_PENDING_DUPLICATE_PREVENTION');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED',{expiresAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('REVOKED',{revokedAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED',{revokedAt:new Date(now.getTime()-1)})])],input,now).kind,'NEW');
+console.log('PASS_EXPIRED_AND_REVOKED_RENOMINATION_ALLOWED');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('CONSUMED',{consumedAt:now})])],input,now).kind,'BLOCK');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED',{expiresAt:new Date(now.getTime()-1),frenchWardLoeSubmissionInvitationIdBack:{id:'submission'}})])],input,now).kind,'BLOCK');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('REVOKED',{revokedAt:now})],{acceptedSubmission:{id:'accepted'}})],input,now).kind,'BLOCK');
+console.log('PASS_CONSUMED_AND_ACCEPTED_SUBMISSIONS_BLOCKED');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED')]),nomination('AUTHORIZED',[invitation('REVOKED',{revokedAt:now})])],input,now).kind,'REUSE');
+assert.equal(decide([nomination('AUTHORIZED',[invitation('ISSUED')])],{...input,recipientPosition:'Other'},now).kind,'BLOCK');
+console.log('PASS_ACTIVE_HISTORY_AND_RECIPIENT_DETAILS_ISOLATED');
+// The transaction must hold a member lock before reading any existing
+// nomination and inserting a new one. The second serialized request must
+// observe the first request's NOMINATED record, not create another nomination.
+const lock=code.indexOf('table: "InstitutionalCoordinationMember", id: input.memberId');
+const lookup=code.indexOf('const prior = await tx.frenchWardLoeNomination.findMany');
+const write=code.indexOf('const nomination = await tx.frenchWardLoeNomination.create');
+assert(lock>0 && lookup>lock && write>lookup);
+assert(code.includes('runLoeOwnedTransaction(client, async tx =>'));
+const fresh=nomination('NOMINATED',[],{reference:'LOE-NOM-NEW'});
+assert.deepEqual(decide([fresh,nomination('AUTHORIZED',[invitation('REVOKED',{revokedAt:now})])],input,now),{kind:'REUSE',reference:'LOE-NOM-NEW'});
+console.log('PASS_SERIALIZED_RENOMINATION_REPLAY_CONTRACT');

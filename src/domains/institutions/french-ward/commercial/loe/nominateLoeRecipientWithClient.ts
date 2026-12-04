@@ -79,17 +79,24 @@ export async function nominateLoeRecipientWithClient(params: {
     });
     if (!member) throw new Error("LOE_NOMINATION_MEMBER_UNQUALIFIED");
 
-    const existing = await tx.frenchWardLoeNomination.findFirst({
-      where: { memberId: member.id, recipientEmail: input.recipientEmail,
-        state: { in: ["NOMINATED", "UNDER_REVIEW", "AUTHORIZED"] } },
-      select: { reference: true, recipientName: true, recipientPosition: true },
+    // The member row is locked above; all nominations for this member serialize
+    // through that lock. An AUTHORIZED nomination is not indefinitely operative
+    // merely because its historical state is retained.
+    const prior = await tx.frenchWardLoeNomination.findMany({
+      where: { memberId: member.id, recipientEmail: input.recipientEmail },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        reference: true, state: true, recipientName: true, recipientPosition: true,
+        acceptedSubmission: { select: { id: true } },
+        frenchWardLoeInvitationNominationIdBack: { select: {
+          status: true, expiresAt: true, revokedAt: true, consumedAt: true,
+          frenchWardLoeSubmissionInvitationIdBack: { select: { id: true } },
+        } },
+      },
     });
-    if (existing) {
-      if (existing.recipientName !== input.recipientName || existing.recipientPosition !== input.recipientPosition) {
-        throw new Error("LOE_NOMINATION_ALREADY_PENDING");
-      }
-      return { reference: existing.reference };
-    }
+    const disposition = resolveLoePriorNominationDisposition(prior, input, now);
+    if (disposition.kind === "BLOCK") throw new Error(disposition.reason);
+    if (disposition.kind === "REUSE") return { reference: disposition.reference };
     const data = nominationCreateData(input, {
       id: member.id, bindingId: member.bindingId, instrumentId: member.instrumentId,
       state: member.state, effectiveAt: member.effectiveAt?.getTime() ?? null,
@@ -104,6 +111,61 @@ export async function nominateLoeRecipientWithClient(params: {
     } });
     return { reference: nomination.reference };
   });
+}
+
+/** Invitation lifecycle is assessed from authoritative rows, not nomination
+ * state alone. Historical invitations remain immutable; a terminal invitation
+ * permits a new nomination, never another invitation against the old nomination.
+ * The owning transaction must first lock the coordination member row.
+ */
+export function resolveLoePriorNominationDisposition(
+  rows: readonly {
+    reference: string; state: string; recipientName: string; recipientPosition: string;
+    acceptedSubmission: { id: string } | null;
+    frenchWardLoeInvitationNominationIdBack: readonly {
+      status: string; expiresAt: Date; revokedAt: Date | null; consumedAt: Date | null;
+      frenchWardLoeSubmissionInvitationIdBack: { id: string } | null;
+    }[];
+  }[],
+  input: { recipientName: string; recipientPosition: string },
+  now: Date,
+): { kind: "NEW" } | { kind: "REUSE"; reference: string } | { kind: "BLOCK"; reason: string } {
+  if (!Number.isFinite(now.getTime())) return { kind: "BLOCK", reason: "LOE_NOMINATION_TIME_INVALID" };
+  for (const row of rows) {
+    // A completed or consumed invitation cannot be restarted by re-nominating.
+    if (row.acceptedSubmission ||
+        row.frenchWardLoeInvitationNominationIdBack.some(i =>
+          i.consumedAt !== null || i.status === "CONSUMED" ||
+          i.frenchWardLoeSubmissionInvitationIdBack !== null)) {
+      return { kind: "BLOCK", reason: "LOE_NOMINATION_ALREADY_COMPLETED" };
+    }
+  }
+  for (const row of rows) {
+    const invitations = row.frenchWardLoeInvitationNominationIdBack;
+    const pending = row.state === "NOMINATED" || row.state === "UNDER_REVIEW";
+    // Status and timestamps are both considered: expiration is conclusive only
+    // once the applicable deadline has passed, or revocation is recorded.
+    const operative = invitations.some(i =>
+      i.status === "PREPARED" ||
+      (i.status === "ISSUED" && i.revokedAt === null &&
+       i.expiresAt instanceof Date && i.expiresAt.getTime() > now.getTime()));
+    const unresolved = row.state === "AUTHORIZED" && invitations.length === 0;
+    if (pending || operative || unresolved) {
+      if (row.recipientName !== input.recipientName ||
+          row.recipientPosition !== input.recipientPosition)
+        return { kind: "BLOCK", reason: "LOE_NOMINATION_ALREADY_PENDING" };
+      return { kind: "REUSE", reference: row.reference };
+    }
+    // Fail closed on any invitation not demonstrably terminal. A revoked
+    // invitation or an issued-and-expired invitation is terminal only if
+    // no acceptance/submission is present (checked above).
+    if (row.state === "AUTHORIZED" && invitations.some(i =>
+      !(i.status === "REVOKED" || i.revokedAt !== null ||
+        (i.status === "ISSUED" && i.expiresAt instanceof Date &&
+          i.expiresAt.getTime() <= now.getTime()))))
+      return { kind: "BLOCK", reason: "LOE_INVITATION_NOT_TERMINAL" };
+  }
+  return { kind: "NEW" };
 }
 
 /** Candidate rows only. This is not a complete lock or competence proof. */
