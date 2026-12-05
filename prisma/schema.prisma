@@ -250,6 +250,7 @@ model InstrumentVersion {
   instrument InstitutionalInstrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
   createdBy  User                    @relation("InstrumentVersionCreator", fields: [createdByUserId], references: [id])
 
+  nativePublication InstrumentNativePublication?
   propositions InstrumentProposition[]
   accessGrants InstrumentAccessGrant[] @relation("InstrumentVersionAccessGrants")
   responseSets InstrumentResponseSet[]
@@ -269,6 +270,28 @@ model InstrumentVersion {
 
   institutionalCoordinationBindingInstrumentVersionIdBack InstitutionalCoordinationBinding[] @relation("InstitutionalCoordinationBinding_instrumentVersionId")
   @@unique([id, instrumentId], map: "loe_instrumentversion_0")
+}
+
+enum NativePublicationMode {
+  NATIVE
+  HYBRID
+}
+
+enum NativePresentationProfile {
+  EDITORIAL
+  FORMAL
+}
+
+model InstrumentNativePublication {
+  versionId String @id
+  version InstrumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mode NativePublicationMode
+  profile NativePresentationProfile
+  payload Json
+  digest String
+  revision Int @default(1)
+  sealedAt DateTime?
+  updatedAt DateTime @updatedAt
 }
 
 model InstrumentProposition {

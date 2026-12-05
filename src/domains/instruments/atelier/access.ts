@@ -1,3 +1,4 @@
+import { readNativePayload } from "./nativeContent";
 import { createHash, createCipheriv, hkdfSync, randomBytes } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
 import { prisma as accessClient } from "@/infrastructure/db/prisma";
@@ -11,19 +12,19 @@ import { atelierLogin } from "./paths";
 import { renderInvitation, validateInvitation, type InvitationDraft } from "./correspondence";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 
-export async function grantReviewer(id: string, actor: Principal, input: { name: string; email: string; institution: string; days: number }) {
+export async function grantReviewer(id: string, number: number, actor: Principal, input: { name: string; email: string; institution: string; days: number }) {
   const { name, email, institution, days } = input;
   if (!name || name.length > 191 || !institution || institution.length > 191 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !validDays(days)) throw new Error("Invalid reviewer");
-  const edition = await getEdition(prisma, id, 1);
+  const edition = await getEdition(prisma, id, number);
   if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
-  const resource = editionResource(id, 1);
+  const resource = editionResource(id, number);
   const latest = await prisma.institutionalAccessGrant.findFirst({
     where: { ...resource, recipientEmail: email },
     orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
   });
   if (latest && !latest.revokedAt && latest.expiresAt > new Date()) throw new Error("Reviewer already has active access");
-  const requestId = "atelier-" + createHash("sha256").update(JSON.stringify([id, email, latest?.id])).digest("hex");
+  const requestId = "atelier-" + createHash("sha256").update(JSON.stringify([id, ...(number === 1 ? [] : [number]), email, latest?.id])).digest("hex");
   const request = await prisma.institutionalAccessRequest.upsert({
     where: { id: requestId }, update: {},
     create: {
@@ -50,32 +51,32 @@ function expiry(days: number) {
   return new Date(Date.now() + days * 86_400_000);
 }
 
-async function exactGrant(id: string, grantId: string) {
+async function exactGrant(id: string, number: number, grantId: string) {
   const grant = await prisma.institutionalAccessGrant.findFirst({
-    where: { id: grantId, ...editionResource(id, 1) },
+    where: { id: grantId, ...editionResource(id, number) },
   });
   if (!grant) throw new Error("Reviewer grant not found");
   return grant;
 }
 
-export async function revokeReviewer(id: string, grantId: string, actor: Principal, reason: string) {
+export async function revokeReviewer(id: string, number: number, grantId: string, actor: Principal, reason: string) {
   if (!reason || reason.length > 500) throw new Error("Revocation reason required");
-  await exactGrant(id, grantId);
+  await exactGrant(id, number, grantId);
   await revokeInstitutionalAccessWithClient({
     client: accessClient, actor, grantId, reason, expectedScope: "SUPPORTING_DOCUMENT_VIEW",
   });
 }
 
-export async function renewReviewer(id: string, grantId: string, actor: Principal, days: number) {
+export async function renewReviewer(id: string, number: number, grantId: string, actor: Principal, days: number) {
   if (!validDays(days)) throw new Error("Invalid access duration");
-  const edition = await getEdition(prisma, id, 1);
+  const edition = await getEdition(prisma, id, number);
   if (!edition || !isIssued(edition)) throw new Error("Issued edition required");
   await prisma.$transaction(async tx => {
     const now = new Date();
     const expiresAt = expiry(days);
     const grant = await tx.institutionalAccessGrant.findFirst({
       where: {
-        id: grantId, ...editionResource(id, 1), revokedAt: null, issuedAt: { lte: now },
+        id: grantId, ...editionResource(id, number), revokedAt: null, issuedAt: { lte: now },
         expiresAt: { gt: now, lt: expiresAt }, request: { status: "APPROVED" },
       },
     });
@@ -111,13 +112,13 @@ export async function invitationReadiness() {
   return { transport, encryption, ledger };
 }
 
-export async function prepareInvitation(id: string, grantId: string) {
-  const record = await getEdition(prisma, id, 1);
+export async function prepareInvitation(id: string, number: number, grantId: string) {
+  const record = await getEdition(prisma, id, number);
   if (!record || !isIssued(record)) throw new Error("Issued edition required");
-  const grant = await exactGrant(id, grantId);
+  const grant = await exactGrant(id, number, grantId);
   const access = await resolveInstitutionalAccessWithClient({
     client: accessClient, identity: { userId: grant.recipientUserId, email: grant.recipientEmail },
-    ...editionResource(id, 1), action: "VIEW", grantId,
+    ...editionResource(id, number), action: "VIEW", grantId,
   });
   if (!access.allowed) throw new Error("Active reviewer access required");
   const request = await prisma.institutionalAccessRequest.findUniqueOrThrow({
@@ -128,7 +129,7 @@ export async function prepareInvitation(id: string, grantId: string) {
   return {
     grant, from,
     edition: {
-      title: record.instrument.title, reference: record.instrument.reference, number: record.version.number,
+      title: record.publication ? readNativePayload(record.publication).title : record.instrument.title, reference: record.instrument.reference, number: record.version.number,
       entrance: "https://www.axpt.io" + atelierLogin(id, record.version.number),
     },
     draft: {
@@ -154,13 +155,13 @@ function sealCorrespondence(mail: { subject: string; text: string; html: string;
 
 export type DispatchStage = "confirmation" | "draft" | "authorization" | "transport-config" | "encryption" | "claim" | "grant-recheck" | "provider" | "outcome";
 
-export async function sendInvitation(id: string, grantId: string, actor: Principal, deliveryKey: string, draft: InvitationDraft, stage: (value: DispatchStage) => void) {
+export async function sendInvitation(id: string, number: number, grantId: string, actor: Principal, deliveryKey: string, draft: InvitationDraft, stage: (value: DispatchStage) => void) {
   stage("draft");
   validateInvitation(draft);
   stage("transport-config");
   if (!invitationSender()) throw new Error("Institutional email is not configured");
   stage("authorization");
-  const { grant, from, edition } = await prepareInvitation(id, grantId);
+  const { grant, from, edition } = await prepareInvitation(id, number, grantId);
   const resource = editionResource(id, edition.number);
   const mail = renderInvitation(draft, edition);
   stage("encryption");
