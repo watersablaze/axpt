@@ -1,3 +1,5 @@
+import NativePublication from "./NativePublication";
+import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { notFound, redirect } from "next/navigation";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
@@ -25,6 +27,10 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
   if (!record || !isIssued(record)) notFound();
   if (record.instrument.reference === "FWI-26-RP-PO" && record.version.number === 1) {
     return <ArpOrientation publicationHref={path + "/pdf"} />;
+  }
+
+  if (record.publication) {
+    return <main><NativePublication content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} /></main>;
   }
 
   return (
