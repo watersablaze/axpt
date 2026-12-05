@@ -126,7 +126,7 @@ export default function ArpOrientation({ publicationHref }: { publicationHref?: 
         <div className={styles.reader}>
           <aside className={styles.sidebar} aria-label="Orientation navigation">
             <section className={styles.pathway} aria-labelledby="program-pathway-heading">
-              <h2 id="program-pathway-heading">Program Pathway</h2>
+              <h2 id="program-pathway-heading">Pathway</h2>
               <ol>
                 {pathway.map(([stage], index) => (
                   <li key={stage} aria-current={index === 0 ? "step" : undefined}>
@@ -141,14 +141,20 @@ export default function ArpOrientation({ publicationHref }: { publicationHref?: 
           </aside>
           <div className={styles.readingPane} id="arp-reading-pane" tabIndex={0} aria-label="Orientation reading surface" role="region">
             <div className={styles.cover}>
-              
               <h1>Authorized Representation Program Orientation</h1>
-              <p>FWI-26-RP-PO · Edition 01 · Pre-Appointment · Informational · Non-Binding</p>
+              <div className={styles.editionMeta}>
+                <p><span>FWI-26-RP-PO</span> <span>Edition 01</span></p>
+                <p>Pre-Appointment · Informational · Non-Binding</p>
+              </div>
               <h2 className={styles.recognition}>Before representation, there is recognition.</h2>
               <p className={styles.boundary}>Commercial relationships begin with people, shared intentions and the recognition of complementary capacities.</p>
               <p className={styles.boundary}>The Authorized Representation Program provides a structured environment through which individuals may develop commercial relationships with French-Ward, contribute to opportunities and, where mutual alignment exists, establish a formal representative relationship.</p>
               <p className={styles.boundary}>This Orientation introduces the principles upon which that relationship is founded.</p>
-              {publicationHref && <a className={styles.publication} href={publicationHref}>Open supporting publication (PDF)</a>}
+              {publicationHref && <a className={styles.publication} href={publicationHref}>
+                <span className={styles.pdfBadge} aria-hidden="true">PDF</span>
+                <span>Open supporting PDF</span>
+                <span aria-hidden="true">→</span>
+              </a>}
             </div>
             <div className={styles.sections}>
             {sections.map(section => (
