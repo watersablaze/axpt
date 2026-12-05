@@ -4,7 +4,6 @@
 .masthead span:first-child { font: 1.2rem Georgia, serif; }
 .masthead span:last-child { color: #dbc7a3; font-size: .8rem; }
 .cover { padding: clamp(1rem, 4vw, 2rem); border-top: 3px solid #b49761; border-bottom: 1px solid #d7d0c2; }
-.kicker { color: #645133; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .075em; }
 .cover h1 { font: 500 clamp(1.9rem, 5vw, 3rem)/1.1 Georgia, serif; margin: .4rem 0; }
 .cover p { margin-block: .6rem; }
 .boundary { max-width: 67ch; line-height: 1.55; }
@@ -38,10 +37,12 @@
 .sections h3 { font-size: .95rem; margin: 1rem 0 .2rem; }
 .sections p { line-height: 1.63; margin: .25rem 0; }
 .byline { color: #6a522a; font-weight: 650; }
-.standings { font-size: .9rem; margin: .8rem 0 0; }
-.standings div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .3rem; padding: .35rem 0; border-top: 1px solid #ded8cd; }
-.standings dt { font-weight: 650; }
-.standings dd { margin: 0; }
+.recognition { font: 500 1.25rem/1.35 Georgia, serif; margin: 1rem 0 .5rem; }
+.sections ul { list-style: disc; padding-inline-start: 1.3rem; }
+.referenceTable { width: 100%; border-collapse: collapse; margin: .65rem 0; font-size: .875rem; line-height: 1.45; }
+.referenceTable th, .referenceTable td { text-align: start; vertical-align: top; padding: .45rem .55rem; border-bottom: 1px solid #ded8cd; overflow-wrap: anywhere; }
+.referenceTable thead { background: #ede8dd; }
+.referenceTable th:first-child { width: 33%; }
 @media (max-width: 46.99rem) {
   .reader { grid-template-columns: minmax(0, 1fr); }
   .sidebar { border-right: 0; border-bottom: 1px solid #d7d0c2; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .75rem; }
