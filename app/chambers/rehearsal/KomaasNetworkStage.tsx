@@ -41,20 +41,20 @@ const royal: readonly KomaasNetworkEntry[] = Array.from({ length: 5 }, (_, index
 export const KOMAAS_NETWORK_ENTRIES: readonly KomaasNetworkEntry[] = [...companies, ...royal];
 
 type Group = "ASSET_GROUP" | "ROYAL_INTRODUCTION";
-export function KomaasNetworkStage({ selectedId, onSelect }: Readonly<{ selectedId: string; onSelect: (id: string) => void }>) {
+export function KomaasNetworkStage({ selectedId, onSelect, entries = KOMAAS_NETWORK_ENTRIES }: Readonly<{ entries?: readonly KomaasNetworkEntry[]; selectedId: string; onSelect: (id: string) => void }>) {
   const navigate = useChamberNavigation();
   const group: Group =
-    KOMAAS_NETWORK_ENTRIES.find(entry => entry.id === selectedId)?.kind
+    entries.find(entry => entry.id === selectedId)?.kind
     ?? "ASSET_GROUP";
-  const members = KOMAAS_NETWORK_ENTRIES.filter((entry) => entry.kind === group);
+  const members = entries.filter((entry) => entry.kind === group);
   return <div className={styles.root}>
     <section className={styles.intro} aria-label="Komaas relationship directory orientation">
       <p className={styles.eyebrow}>KOMAAS · NETWORK DIRECTORY</p>
       <h2>Relationships in motion</h2>
       <p>Documented introductions, qualification gaps and next actions. No live institutional directory, asset verification or commercial execution is represented here.</p>
       <div className={styles.summary} aria-label="Proposed coordination scope">
-        <div><span>Asset group leads</span><strong>05</strong><small>Diamond supply proposals</small></div>
-        <div><span>Royal introductions</span><strong>05</strong><small>Identities pending</small></div>
+        <div><span>Asset group leads</span><strong>{entries.filter(entry => entry.kind === "ASSET_GROUP").length}</strong><small>Commercial coordination</small></div>
+        <div><span>Royal introductions</span><strong>{entries.filter(entry => entry.kind === "ROYAL_INTRODUCTION").length}</strong><small>Introduction preparations</small></div>
         <div><span>Proposed aggregate</span><strong>5,000 <em>ct</em></strong><small>Diamonds · unverified</small></div>
       </div>
     </section>
@@ -64,8 +64,8 @@ export function KomaasNetworkStage({ selectedId, onSelect }: Readonly<{ selected
         <span className={styles.rehearsalTag}>PROPOSED RELATIONSHIPS</span>
       </div>
       <div className={styles.tabs} role="group" aria-label="Relationship group">
-        <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => { onSelect("asset-01"); }}>Asset groups · 5</button>
-        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => { onSelect("royal-01"); }}>Royal introductions · 5</button>
+        <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => { onSelect("asset-01"); }}>Asset groups</button>
+        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => { onSelect("royal-01"); }}>Royal introductions</button>
       </div>
       <div className={styles.cards}>
         {members.map((entry, index) => <button type="button" key={entry.id} className={styles.entry} data-selected={selectedId === entry.id} aria-pressed={selectedId === entry.id} onClick={() => onSelect(entry.id)}>

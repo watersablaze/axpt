@@ -1,3 +1,4 @@
+import { KOMAAS_COMMERCIAL_INTRODUCTION_STREAM } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { KOMAAS_ROYAL_INTRODUCTION_STREAM } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
 // app/api/admin/command-center-feed/route.ts
 import { NextResponse } from "next/server"
@@ -14,7 +15,7 @@ export async function GET() {
       take: 12,
     }),
     prisma.domainEvent.findMany({
-      where: { streamType: { not: KOMAAS_ROYAL_INTRODUCTION_STREAM } },
+      where: { streamType: { notIn: [KOMAAS_ROYAL_INTRODUCTION_STREAM, KOMAAS_COMMERCIAL_INTRODUCTION_STREAM] } },
       orderBy: { occurredAt: "desc" },
       take: 20,
     }),
