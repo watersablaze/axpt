@@ -45,7 +45,7 @@ export default function OrientationContents({ sections }: { sections: Section[] 
 
   return (
     <nav className={styles.contents} aria-labelledby="orientation-contents-heading">
-      <h2 id="orientation-contents-heading">Orientation Contents</h2>
+      <h2 id="orientation-contents-heading">Contents</h2>
       <ol>{sections.map(section => (
         <li key={section.id}><a href={"#" + section.id} aria-current={current === section.id ? "location" : undefined}>{section.title}</a></li>
       ))}</ol>
