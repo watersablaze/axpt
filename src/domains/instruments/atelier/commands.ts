@@ -1,3 +1,4 @@
+import { nativeDocumentMatches, readNativePayload } from "./nativeContent";
 import type { Prisma, PrismaClient } from "@axpt/source-authority-join";
 import { recordInstrumentEvidenceWithClient } from "../commands/recordInstrumentEvidenceWithClient";
 import { recordInstrumentAuthorityWithClient } from "../commands/recordInstrumentAuthorityWithClient";
@@ -49,7 +50,7 @@ export async function getEdition(client: Pick<PrismaClient, "institutionalInstru
     where: { id, ...atelierWhere },
     include: {
       parties: { where: { role: "PRINCIPAL", authorityClass: originClass } },
-      versions: { where: { number } },
+      versions: { where: { number }, include: { nativePublication: true } },
     },
   });
   const version = instrument?.versions[0];
@@ -57,28 +58,30 @@ export async function getEdition(client: Pick<PrismaClient, "institutionalInstru
   if (!instrument || !version || !origin || instrument.parties.length !== 1) return null;
   const evidence = await client.instrumentEvidence.findMany({
     where: { instrumentId: id, subjectId: version.id, ...documentEvidence },
-    select: { uri: true, contentHash: true },
+    select: { id: true, uri: true, contentHash: true },
     take: 2,
   });
   if (evidence.length > 1) throw new Error("Ambiguous documentary evidence");
   const document = evidence[0];
   if (document && (!document.contentHash || !/^[a-f0-9]{64}$/.test(document.contentHash) ||
     document.uri !== documentPath(version.id, document.contentHash))) throw new Error("Invalid documentary evidence");
-  return { instrument, version, origin, document };
+  return { instrument, version, origin, document, publication: version.nativePublication };
 }
 
-export async function admitEdition(client: PrismaClient, id: string, actor: string, bytes: ArrayBuffer) {
+export async function admitEdition(client: PrismaClient, id: string, number: number, actor: string, bytes: ArrayBuffer) {
   if (!validPdf(bytes)) throw new Error("Invalid PDF");
-  const edition = await getEdition(client, id, 1);
+  const edition = await getEdition(client, id, number);
   if (!edition || edition.instrument.status !== "DRAFT" || edition.version.status !== "DRAFT") throw new Error("Draft required");
   const hash = digest(bytes);
+  if (edition.publication?.mode === "NATIVE") throw new Error("Native editions do not admit a PDF");
   if (edition.document && edition.document.contentHash !== hash) throw new Error("Edition is immutable");
   const path = documentPath(edition.version.id, hash);
   await ensureDocument(path, hash, bytes);
 
   await client.$transaction(async tx => {
-    const current = await getEdition(tx, id, 1);
+    const current = await getEdition(tx, id, number);
     if (!current || current.instrument.status !== "DRAFT" || current.version.status !== "DRAFT") throw new Error("Draft required");
+    if (current.publication?.mode === "NATIVE") throw new Error("Native editions do not admit a PDF");
     if (current.document?.contentHash === hash) return;
     if (current.document) throw new Error("Edition is immutable");
     await recordInstrumentEvidenceWithClient({
@@ -88,21 +91,34 @@ export async function admitEdition(client: PrismaClient, id: string, actor: stri
   }, serializable);
 }
 
-export async function issueEdition(client: PrismaClient, id: string, actor: string, basis: string) {
+export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number) {
   if (!basis || basis.length > 500) throw new Error("Institutional authorization reference required");
-  const edition = await getEdition(client, id, 1);
-  if (!edition?.document?.uri || !edition.document.contentHash ||
-    !(await readDocument(edition.document.uri, edition.document.contentHash))) throw new Error("Admitted PDF required");
+  const edition = await getEdition(client, id, number);
+  if (!edition || !readyToIssue(edition)) throw new Error("Edition content is incomplete");
+  if (edition.document && (!edition.document.uri || !edition.document.contentHash ||
+    !(await readDocument(edition.document.uri, edition.document.contentHash)))) throw new Error("Admitted PDF is unavailable");
 
   await client.$transaction(async tx => {
-    const current = await getEdition(tx, id, 1);
+    const current = await getEdition(tx, id, number);
     if (!current || current.version.status !== "DRAFT" || current.instrument.status !== "DRAFT" ||
-      current.document?.contentHash !== edition.document?.contentHash) throw new Error("Exact admitted draft required");
+      current.document?.id !== edition.document?.id ||
+      current.document?.contentHash !== edition.document?.contentHash ||
+      (current.publication?.digest ?? "") !== approvedDigest ||
+      (current.publication?.revision ?? 0) !== approvedRevision ||
+      !readyToIssue(current)) throw new Error("Exact approved draft required");
+    const publication = current.publication;
     const now = new Date();
+    if (publication) {
+      const sealed = await tx.instrumentNativePublication.updateMany({
+        where: { versionId: current.version.id, digest: approvedDigest, revision: approvedRevision, sealedAt: null },
+        data: { sealedAt: now },
+      });
+      if (sealed.count !== 1) throw new Error("Approved draft changed");
+    }
     const authority = await recordInstrumentAuthorityWithClient({
-      client: tx, instrumentReference: current.instrument.reference, authorityKey: issuanceKey,
-      title: "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
-      action: "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id }, actorUserId: actor,
+      client: tx, instrumentReference: current.instrument.reference, authorityKey: publication ? "NATIVE_EDITION_ISSUANCE" : issuanceKey,
+      title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
+      action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, ...(publication ? { digest: publication.digest } : {}) }, actorUserId: actor,
       effectiveAt: now,
     });
     await transitionInstrumentStateWithClient({
@@ -112,7 +128,7 @@ export async function issueEdition(client: PrismaClient, id: string, actor: stri
     await tx.instrumentVersion.update({ where: { id: current.version.id }, data: { status: "ISSUED", issuedAt: now } });
     await tx.domainEvent.create({ data: {
       streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_VERSION_ISSUED,
-      payload: { versionId: current.version.id, actorUserId: actor, authorityId: authority.authority.id },
+      payload: { versionId: current.version.id, actorUserId: actor, authorityId: authority.authority.id, ...(publication ? { digest: publication.digest, mode: publication.mode } : {}) },
       occurredAt: now,
     } });
   }, serializable);
@@ -122,7 +138,24 @@ export function editionResource(id: string, number: number) {
   return { scope: "SUPPORTING_DOCUMENT_VIEW", resourceReference: `institutional-instrument:${id}`, resourceVersion: number } as const;
 }
 
-export function isIssued(edition: NonNullable<Awaited<ReturnType<typeof getEdition>>>) {
-  return edition.instrument.status === "ISSUED" && edition.version.status === "ISSUED" &&
-    Boolean(edition.version.issuedAt && edition.document);
+type AtelierEdition = NonNullable<Awaited<ReturnType<typeof getEdition>>>;
+
+export function readyToIssue(edition: AtelierEdition) {
+  if (!edition.publication) return Boolean(edition.document);
+  const payload = readNativePayload(edition.publication);
+  return payload.instrumentId === edition.instrument.id &&
+    payload.edition === edition.version.number &&
+    payload.reference === edition.instrument.reference &&
+    payload.title === edition.instrument.title &&
+    payload.origin === edition.origin.displayName &&
+    nativeDocumentMatches(payload, edition.document);
+}
+
+export function isIssued(edition: AtelierEdition) {
+  if (edition.instrument.status !== "ISSUED" || edition.version.status !== "ISSUED" || !edition.version.issuedAt) return false;
+  if (!edition.publication) return Boolean(edition.document);
+  const payload = readNativePayload(edition.publication);
+  return edition.publication.sealedAt?.getTime() === edition.version.issuedAt.getTime() &&
+    payload.instrumentId === edition.instrument.id && payload.edition === edition.version.number &&
+    nativeDocumentMatches(payload, edition.document);
 }

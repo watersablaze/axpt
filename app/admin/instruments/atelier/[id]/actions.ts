@@ -4,74 +4,74 @@ import { redirect } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { issueEdition, admitEdition } from "@/domains/instruments/atelier/commands";
 import { grantReviewer, renewReviewer, revokeReviewer, sendInvitation, type DispatchStage } from "@/domains/instruments/atelier/access";
-import { atelierRegister } from "@/domains/instruments/atelier/paths";
+import { atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
 import { field, requireAtelierOperator } from "../operator";
 
-const workspace = (id: string) => atelierRegister + "/" + id;
+import { saveNativeDraft } from "@/domains/instruments/atelier/nativeCommands";
 
-export async function admit(id: string, form: FormData) {
+export async function admit(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
   const pdf = form.get("pdf");
   try {
     if (!(pdf instanceof File) || pdf.size > maxDocumentBytes) throw new Error("PDF required");
-    await admitEdition(prisma, id, actor.userId, await pdf.arrayBuffer());
+    await admitEdition(prisma, id, number, actor.userId, await pdf.arrayBuffer());
   } catch {
-    redirect(workspace(id) + "/preview?status=admit");
+    redirect(atelierWorkspace(id, number, "/preview", "admit"));
   }
-  redirect(workspace(id) + "/preview?status=admitted");
+  redirect(atelierWorkspace(id, number, "/preview", "admitted"));
 }
 
-export async function issue(id: string, form: FormData) {
+export async function issue(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await issueEdition(prisma, id, actor.userId, field(form, "basis"));
+    await issueEdition(prisma, id, number, actor.userId, field(form, "basis"), field(form, "digest"), Number(field(form, "revision")));
   } catch {
-    redirect(workspace(id) + "?status=issue");
+    redirect(atelierWorkspace(id, number, "", "issue"));
   }
-  redirect(workspace(id) + "?status=issued");
+  redirect(atelierWorkspace(id, number, "", "issued"));
 }
 
-export async function grant(id: string, form: FormData) {
+export async function grant(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await grantReviewer(id, actor, {
+    await grantReviewer(id, number, actor, {
       name: field(form, "name"), email: field(form, "email").toLowerCase(),
       institution: field(form, "institution"), days: Number(field(form, "days")),
     });
   } catch {
-    redirect(workspace(id) + "?status=grant");
+    redirect(atelierWorkspace(id, number, "", "grant"));
   }
-  redirect(workspace(id) + "?status=granted");
+  redirect(atelierWorkspace(id, number, "", "granted"));
 }
 
-export async function revoke(id: string, grantId: string, form: FormData) {
+export async function revoke(id: string, number: number, grantId: string, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await revokeReviewer(id, grantId, actor, field(form, "reason"));
+    await revokeReviewer(id, number, grantId, actor, field(form, "reason"));
   } catch {
-    redirect(workspace(id) + "?status=revoke");
+    redirect(atelierWorkspace(id, number, "", "revoke"));
   }
-  redirect(workspace(id) + "?status=revoked");
+  redirect(atelierWorkspace(id, number, "", "revoked"));
 }
 
-export async function renew(id: string, grantId: string, form: FormData) {
+export async function renew(id: string, number: number, grantId: string, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await renewReviewer(id, grantId, actor, Number(field(form, "days")));
+    await renewReviewer(id, number, grantId, actor, Number(field(form, "days")));
   } catch {
-    redirect(workspace(id) + "?status=renew");
+    redirect(atelierWorkspace(id, number, "", "renew"));
   }
-  redirect(workspace(id) + "?status=renewed");
+  redirect(atelierWorkspace(id, number, "", "renewed"));
 }
 
-export async function send(id: string, grantId: string, deliveryKey: string, form: FormData) {
+export async function send(id: string, number: number, grantId: string, deliveryKey: string, form: FormData) {
   const actor = await requireAtelierOperator();
   let status: string;
   let stage: DispatchStage = "confirmation";
   try {
     if (field(form, "confirmed") !== "yes") throw new Error("Dispatch confirmation required");
-    status = (await sendInvitation(id, grantId, actor, deliveryKey, {
+    status = (await sendInvitation(id, number, grantId, actor, deliveryKey, {
       subject: field(form, "subject"), salutation: field(form, "salutation"), message: field(form, "message"),
       closing: field(form, "closing"), signature: field(form, "signature"),
     }, value => { stage = value; })).status;
@@ -79,5 +79,17 @@ export async function send(id: string, grantId: string, deliveryKey: string, for
     process.stderr.write("[atelier-dispatch] failed stage=" + stage + "\n");
     status = "send-" + stage;
   }
-  redirect(workspace(id) + "?status=" + encodeURIComponent(status));
+  redirect(atelierWorkspace(id, number, "", status));
+}
+
+
+export async function saveComposition(id: string, number: number, form: FormData) {
+  await requireAtelierOperator();
+  try {
+    await saveNativeDraft(prisma, id, number, Number(field(form, "revision")), field(form, "mode"),
+      field(form, "profile"), field(form, "blocks"));
+  } catch {
+    redirect(atelierWorkspace(id, number, "/compose", "composition-error"));
+  }
+  redirect(atelierWorkspace(id, number, "/compose", "composition-saved"));
 }

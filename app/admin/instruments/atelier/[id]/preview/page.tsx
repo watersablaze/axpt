@@ -3,27 +3,29 @@ import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition } from "@/domains/instruments/atelier/commands";
 import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
-import { atelierRegister } from "@/domains/instruments/atelier/paths";
+import { atelierEditionNumber, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
 import styles from "../../atelier.module.css";
 import { admit } from "../actions";
 import SelectDocument from "./SelectDocument";
 
 export default async function EditionPreview({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ status?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ status?: string; edition?: string }>;
 }) {
   await requireAtelierOperator();
-  const [{ id }, { status }] = await Promise.all([params, searchParams]);
-  const edition = await getEdition(prisma, id, 1);
+  const [{ id }, { status, edition: requestedEdition }] = await Promise.all([params, searchParams]);
+  const number = atelierEditionNumber(requestedEdition);
+  if (!number) notFound();
+  const edition = await getEdition(prisma, id, number);
   if (!edition) notFound();
-  const workspace = atelierRegister + "/" + id;
-  const pdfPath = workspace + "/preview/pdf";
+  const workspace = atelierWorkspace(id, number);
+  const pdfPath = atelierWorkspace(id, number, "/preview/pdf");
 
   return (
     <main className={styles.workspace}>
       <Link href={workspace}>Instrument Workspace</Link>
       <h1>{edition.instrument.title}</h1>
-      <p>{edition.instrument.reference} · Edition 01 · {edition.origin.displayName}</p>
+      <p>{edition.instrument.reference} · Edition {String(number).padStart(2, "0")} · {edition.origin.displayName}</p>
       {status === "admit" && <p role="status">Admission failed. Reload the workspace to check for an admitted edition. If empty, select the same PDF and retry.</p>}
       {edition.document ? (
         <>
@@ -32,7 +34,7 @@ export default async function EditionPreview({ params, searchParams }: {
           <iframe src={pdfPath} title="Admitted edition PDF" />
         </>
       ) : edition.version.status === "DRAFT" && edition.instrument.status === "DRAFT" ? (
-        <SelectDocument admit={admit.bind(null, id)} maxBytes={maxDocumentBytes} />
+        <SelectDocument admit={admit.bind(null, id, number)} maxBytes={maxDocumentBytes} />
       ) : <p>No admitted document is available.</p>}
     </main>
   );
