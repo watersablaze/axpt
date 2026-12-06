@@ -1,7 +1,7 @@
 import WorkspaceNavigation from "../WorkspaceNavigation";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
-import { getEdition } from "@/domains/instruments/atelier/commands";
+import { getEdition, isEditableEdition } from "@/domains/instruments/atelier/commands";
 import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
 import { atelierEditionNumber, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
@@ -32,7 +32,7 @@ export default async function EditionPreview({ params, searchParams }: {
           <a href={pdfPath} target="_blank" rel="noreferrer">Open admitted PDF</a>
           <iframe src={pdfPath} title="Admitted edition PDF" />
         </>
-      ) : edition.version.status === "DRAFT" && edition.instrument.status === "DRAFT" ? (
+      ) : isEditableEdition(edition) ? (
         <SelectDocument admit={admit.bind(null, id, number)} maxBytes={maxDocumentBytes} />
       ) : <p>No admitted document is available.</p>}
     </main>

@@ -2,13 +2,15 @@ import Link from "next/link";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
-import { editionResource, getEdition, isIssued, readyToIssue } from "@/domains/instruments/atelier/commands";
+import { editionResource, getEdition, isEditableEdition, isIssued, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { atelierEditionNumber, atelierPresentationPreview, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../operator";
-import { grant, issue, renew, revoke } from "./actions";
+import { grant, issue, prepareEdition, renew, revoke } from "./actions";
 import styles from "../atelier.module.css";
 
 const messages: Record<string, string> = {
+  "edition-draft-ready": "Subsequent edition draft prepared.",
+  "edition-draft-error": "Draft could not be prepared. Confirm this is the current issued edition and check for an existing draft.",
   issue: "Issuance failed. Confirm the edition is ready and enter the institutional authorization reference.",
   issued: "Edition issued.", grant: "Access could not be granted. Check the reviewer particulars and existing grant history.",
   granted: "Reviewer access granted. Send the invitation separately below.",
@@ -58,7 +60,8 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
 
   const representation = edition.publication?.mode ?? "DOCUMENTARY";
   const draft = edition.version.status === "DRAFT";
-  const canAdmitOrIssue = draft && instrument.status === "DRAFT";
+  const canAdmitOrIssue = isEditableEdition(edition);
+  const canPrepare = issued && number === instrument.currentVersion && !editions.some(version => version.status === "DRAFT");
   const nextAction = issued ? "Manage reviewer access and invitations."
     : !canAdmitOrIssue ? "Review the edition and its circulation history."
     : representation === "DOCUMENTARY" && !document ? "Start native composition or admit an edition PDF."
@@ -79,6 +82,11 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
           </Link>
         ))}
       </nav>
+      {canPrepare && (
+        <form action={prepareEdition.bind(null, id, number)}>
+          <button type="submit">Prepare subsequent edition</button>
+        </form>
+      )}
       <p><strong>Next action</strong> · {nextAction}</p>
       {status && Object.hasOwn(messages, status) && <p role="status">{messages[status]}</p>}
       <section id="publication">
@@ -95,6 +103,7 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
           <Link href={atelierWorkspace(id, number, "/preview")}>{document ? "Review admitted PDF" : "Select and preview PDF"}</Link>}
         {document && !edition.publication && canAdmitOrIssue && (
           <form action={issue.bind(null, id, number)} className={styles.fields}>
+            <input type="hidden" name="documentHash" value={document.contentHash ?? ""} />
             <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>
             <button type="submit">Issue Edition {String(number).padStart(2, "0")}</button>
           </form>

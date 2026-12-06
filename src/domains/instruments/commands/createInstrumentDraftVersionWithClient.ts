@@ -16,6 +16,7 @@ export type CreateInstrumentDraftVersionClient =
     | "institutionalInstrument"
     | "instrumentVersion"
     | "domainEvent"
+    | "$queryRaw"
   >;
 
 type DraftVersionSourcePropositionRow = Readonly<{
@@ -65,6 +66,15 @@ export async function createInstrumentDraftVersionWithClient(params: {
   occurredAt?:
     Date;
 }) {
+  // All subsequent drafts take the same parent lock within their caller's transaction.
+  if ("$transaction" in params.client) {
+    throw new Error("[INSTRUMENT_DRAFT_VERSION_REQUIRES_TRANSACTION]");
+  }
+  await params.client.$queryRaw`
+    SELECT id FROM "InstitutionalInstrument"
+    WHERE reference = ${params.instrumentReference} FOR UPDATE
+  `;
+
   const occurredAt =
     params.occurredAt ??
     new Date();

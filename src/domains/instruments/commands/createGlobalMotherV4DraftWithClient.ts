@@ -21,6 +21,7 @@ export type GlobalMotherV4DraftClient =
     | "instrumentVersion"
     | "instrumentProposition"
     | "domainEvent"
+    | "$queryRaw"
   >;
 
 type GlobalMotherV4ExistingVersionRow =

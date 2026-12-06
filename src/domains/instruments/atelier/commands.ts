@@ -71,7 +71,7 @@ export async function getEdition(client: Pick<PrismaClient, "institutionalInstru
 export async function admitEdition(client: PrismaClient, id: string, number: number, actor: string, bytes: ArrayBuffer) {
   if (!validPdf(bytes)) throw new Error("Invalid PDF");
   const edition = await getEdition(client, id, number);
-  if (!edition || edition.instrument.status !== "DRAFT" || edition.version.status !== "DRAFT") throw new Error("Draft required");
+  if (!edition || !isEditableEdition(edition)) throw new Error("Draft required");
   const hash = digest(bytes);
   if (edition.publication?.mode === "NATIVE") throw new Error("Native editions do not admit a PDF");
   if (edition.document && edition.document.contentHash !== hash) throw new Error("Edition is immutable");
@@ -80,7 +80,7 @@ export async function admitEdition(client: PrismaClient, id: string, number: num
 
   await client.$transaction(async tx => {
     const current = await getEdition(tx, id, number);
-    if (!current || current.instrument.status !== "DRAFT" || current.version.status !== "DRAFT") throw new Error("Draft required");
+    if (!current || !isEditableEdition(current)) throw new Error("Draft required");
     if (current.publication?.mode === "NATIVE") throw new Error("Native editions do not admit a PDF");
     if (current.document?.contentHash === hash) return;
     if (current.document) throw new Error("Edition is immutable");
@@ -91,16 +91,18 @@ export async function admitEdition(client: PrismaClient, id: string, number: num
   }, serializable);
 }
 
-export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number) {
+export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number, approvedDocumentHash: string) {
   if (!basis || basis.length > 500) throw new Error("Institutional authorization reference required");
   const edition = await getEdition(client, id, number);
-  if (!edition || !readyToIssue(edition)) throw new Error("Edition content is incomplete");
+  if (!edition || !isEditableEdition(edition) || !readyToIssue(edition)) throw new Error("Edition content is incomplete");
   if (edition.document && (!edition.document.uri || !edition.document.contentHash ||
     !(await readDocument(edition.document.uri, edition.document.contentHash)))) throw new Error("Admitted PDF is unavailable");
 
   await client.$transaction(async tx => {
     const current = await getEdition(tx, id, number);
-    if (!current || current.version.status !== "DRAFT" || current.instrument.status !== "DRAFT" ||
+    if (!current || !isEditableEdition(current) ||
+      current.instrument.currentVersion !== edition.instrument.currentVersion ||
+      (current.document?.contentHash ?? "") !== approvedDocumentHash ||
       current.document?.id !== edition.document?.id ||
       current.document?.contentHash !== edition.document?.contentHash ||
       (current.publication?.digest ?? "") !== approvedDigest ||
@@ -116,19 +118,31 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       if (sealed.count !== 1) throw new Error("Approved draft changed");
     }
     const authority = await recordInstrumentAuthorityWithClient({
-      client: tx, instrumentReference: current.instrument.reference, authorityKey: publication ? "NATIVE_EDITION_ISSUANCE" : issuanceKey,
+      client: tx, instrumentReference: current.instrument.reference, authorityKey: (publication ? "NATIVE_EDITION_ISSUANCE" : issuanceKey) + ":" + current.version.id,
       title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
-      action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, ...(publication ? { digest: publication.digest } : {}) }, actorUserId: actor,
+      action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, edition: number,
+        ...(publication ? { digest: publication.digest, revision: publication.revision } : {}),
+        ...(current.document ? { evidenceId: current.document.id, evidenceHash: current.document.contentHash } : {}) }, actorUserId: actor,
       effectiveAt: now,
     });
-    await transitionInstrumentStateWithClient({
+    if (!authority.created) throw new Error("Edition issuance authority already exists");
+    if (current.instrument.status === "DRAFT") await transitionInstrumentStateWithClient({
       client: tx, instrumentReference: current.instrument.reference, expectedFromStatus: "DRAFT", toStatus: "ISSUED",
       actorUserId: actor, authorityId: authority.authority.id, reason: basis, occurredAt: now,
     });
-    await tx.instrumentVersion.update({ where: { id: current.version.id }, data: { status: "ISSUED", issuedAt: now } });
+    const versionUpdated = await tx.instrumentVersion.updateMany({
+      where: { id: current.version.id, status: "DRAFT", issuedAt: null },
+      data: { status: "ISSUED", issuedAt: now },
+    });
+    if (versionUpdated.count !== 1) throw new Error("Draft edition changed");
+    const designated = await tx.institutionalInstrument.updateMany({
+      where: { id, status: "ISSUED", currentVersion: current.instrument.currentVersion },
+      data: { currentVersion: number },
+    });
+    if (designated.count !== 1) throw new Error("Current edition changed");
     await tx.domainEvent.create({ data: {
       streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_VERSION_ISSUED,
-      payload: { versionId: current.version.id, actorUserId: actor, authorityId: authority.authority.id, ...(publication ? { digest: publication.digest, mode: publication.mode } : {}) },
+      payload: { versionId: current.version.id, edition: number, previousCurrentVersion: current.instrument.currentVersion, actorUserId: actor, authorityId: authority.authority.id, ...(publication ? { digest: publication.digest, mode: publication.mode } : {}) },
       occurredAt: now,
     } });
   }, serializable);
@@ -139,6 +153,13 @@ export function editionResource(id: string, number: number) {
 }
 
 type AtelierEdition = NonNullable<Awaited<ReturnType<typeof getEdition>>>;
+
+export function isEditableEdition(edition: AtelierEdition) {
+  const { instrument, version } = edition;
+  return version.status === "DRAFT" && !version.issuedAt &&
+    ((instrument.status === "DRAFT" && version.number === instrument.currentVersion) ||
+      (instrument.status === "ISSUED" && version.number > instrument.currentVersion));
+}
 
 export function readyToIssue(edition: AtelierEdition) {
   if (!edition.publication) return Boolean(edition.document);
