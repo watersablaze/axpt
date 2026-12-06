@@ -1,22 +1,18 @@
 import type { NativePayload } from "@/domains/instruments/atelier/nativeContent";
-import styles from "./review.module.css";
-import native from "./native.module.css";
+import DocumentDesk from "./DocumentDesk";
+import native from "./desk.module.css";
 
-export default function NativePublication({ content, profile, pdfHref }: {
-  content: NativePayload; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string;
+export default function NativePublication({ content, profile, pdfHref, previewBack }: {
+  content: NativePayload; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string;
 }) {
   const pdf = content.supportingDocument && pdfHref;
   return (
-    <article className={styles.review + " " + native.publication} data-profile={profile}>
-      <header>
-        <p className={native.origin}>{content.origin}</p>
-        <h1>{content.title}</h1>
-        <p>{content.reference} · Edition {String(content.edition).padStart(2, "0")}</p>
-        {pdf && <p><a href={pdf}>Open supporting PDF</a></p>}
-      </header>
+    <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
+      profile={profile} pdfHref={pdf || undefined} previewBack={previewBack}
+      contents={content.blocks.flatMap((block, index) => block.type === "section" ? [{ id: "section-" + index, title: block.text }] : [])}>
       {content.blocks.map((block, index) => {
         switch (block.type) {
-          case "section": return <h2 key={index}>{block.text}</h2>;
+          case "section": return <h2 id={"section-" + index} key={index}>{block.text}</h2>;
           case "subsection": return <h3 key={index}>{block.text}</h3>;
           case "paragraph": return <p key={index}>{block.text}</p>;
           case "byline": return <p className={native.byline} key={index}>{block.text}</p>;
@@ -26,7 +22,7 @@ export default function NativePublication({ content, profile, pdfHref }: {
             return <List key={index}>{block.items.map((item, i) => <li key={i}>{item}</li>)}</List>;
           }
           case "table": return (
-            <div className={native.table} key={index}>
+            <div className={native.table} key={index} tabIndex={0} role="region" aria-label={block.caption}>
               <table><caption>{block.caption}</caption>
                 <thead><tr>{block.columns.map((label, i) => <th scope="col" key={i}>{label}</th>)}</tr></thead>
                 <tbody>{block.rows.map((row, i) => (
@@ -36,13 +32,13 @@ export default function NativePublication({ content, profile, pdfHref }: {
             </div>
           );
           case "pathway": return (
-            <ol key={index}>{block.steps.map(({ title, description }, i) =>
+            <ol className={native.pathway} key={index}>{block.steps.map(({ title, description }, i) =>
               <li key={i}><strong>{title}</strong><p>{description}</p></li>
             )}</ol>
           );
-          case "document": return pdf ? <p key={index}><a href={pdf}>{block.label}</a></p> : null;
+          case "document": return pdf ? <p key={index}><a className={native.document} href={pdf} target="_blank" rel="noreferrer">{block.label}</a></p> : null;
         }
       })}
-    </article>
+    </DocumentDesk>
   );
 }

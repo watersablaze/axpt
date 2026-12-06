@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
-import { atelierEditionNumber, atelierWorkspace } from "@/domains/instruments/atelier/paths";
-import NativePublication from "../../../../../instruments/review/[id]/[edition]/NativePublication";
+import { atelierEditionNumber, atelierPresentationPreview, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
 import { issue, saveComposition } from "../actions";
 import styles from "../../atelier.module.css";
@@ -31,8 +30,8 @@ export default async function ComposePage({ params, searchParams }: {
       {draft && (
         <section>
           <h2>Compose</h2>
-          <p>Insert blocks or import a JSON array. For a hybrid edition, admit its PDF from the workspace and save again to bind the exact document.</p>
-          <Composer initial={content?.blocks ?? []} mode={publication?.mode ?? (edition.document ? "HYBRID" : "NATIVE")}
+          <p>Add editorial elements or import formatted text. For a hybrid edition, admit its PDF from the workspace and save again to bind the exact document.</p>
+          <Composer key={publication?.revision ?? 0} initial={content?.blocks ?? []} mode={publication?.mode ?? (edition.document ? "HYBRID" : "NATIVE")}
             profile={publication?.profile ?? "EDITORIAL"} revision={publication?.revision ?? 0}
             documentAvailable={Boolean(edition.document)} action={saveComposition.bind(null, id, number)} />
         </section>
@@ -40,7 +39,7 @@ export default async function ComposePage({ params, searchParams }: {
       {publication && content && (
         <section>
           <h2>Recipient presentation</h2>
-          <NativePublication content={content} profile={publication.profile} pdfHref={atelierWorkspace(id, number, "/preview/pdf")} />
+          <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>
           <p>Content digest <code>{publication.digest}</code></p>
           {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
           {draft && readyToIssue(edition) && (

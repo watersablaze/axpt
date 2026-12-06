@@ -7,7 +7,7 @@ import { getEdition, isIssued, editionResource } from "@/domains/instruments/ate
 import { atelierLogin, atelierRecipient, atelierRecipientPattern } from "@/domains/instruments/atelier/paths";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import ArpOrientation from "./ArpOrientation";
-import styles from "./review.module.css";
+import DocumentDesk from "./DocumentDesk";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Institutional document review | AXPT", robots: { index: false, follow: false } };
@@ -30,16 +30,9 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
   }
 
   if (record.publication) {
-    return <main><NativePublication content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} /></main>;
+    return <NativePublication content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} />;
   }
 
-  return (
-    <main className={styles.review}>
-      <p>{record.instrument.reference} · Edition {String(number).padStart(2, "0")}</p>
-      <h1>{record.instrument.title}</h1>
-      <p>{record.origin.displayName}</p>
-      <a href={path + "/pdf"}>Open PDF</a>
-      <iframe src={path + "/pdf"} title="Issued instrument edition PDF" />
-    </main>
-  );
+  return <DocumentDesk title={record.instrument.title} origin={record.origin.displayName}
+    reference={record.instrument.reference} edition={number} pdfHref={record.document ? path + "/pdf" : undefined} />;
 }
