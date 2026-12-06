@@ -40,3 +40,9 @@
 .desk[data-embedded="true"] .sidebar { position:static; max-height:none; }
 .desk[data-embedded="true"] .sidebar ul { display:flex; flex-wrap:wrap; gap:0 1rem; }
 .desk[data-embedded="true"] .paper { padding:clamp(1rem,4vw,2rem); }
+
+.desk[data-embedded="true"] .layout { padding:0; gap:.6rem; }
+.desk[data-embedded="true"] .sidebar { border:0; padding:.3rem .5rem; }
+.desk[data-embedded="true"] .sidebar nav { margin-top:0; }
+[data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar nav,
+[data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar[data-has-pdf="false"] { display:none; }

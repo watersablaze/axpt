@@ -9,19 +9,21 @@ export default function DocumentDesk({ title, origin, reference, edition, profil
   const Container = embedded ? "div" : "main";
   return (
     <Container className={styles.desk} data-embedded={embedded || undefined} data-profile={profile}>
-      <div className={styles.bar}>
+      {!embedded && <div className={styles.bar}>
         <span>AXPT / Document Desk</span>
         {previewBack && <a href={previewBack}>Exit administrator preview</a>}
-      </div>
+      </div>}
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <p className={styles.origin}>{origin}</p>
-          <p>{reference}<br />Edition {String(edition).padStart(2, "0")}</p>
+        <aside className={styles.sidebar} data-has-pdf={Boolean(pdfHref)}>
+          {!embedded && <>
+            <p className={styles.origin}>{origin}</p>
+            <p>{reference}<br />Edition {String(edition).padStart(2, "0")}</p>
+          </>}
           {pdfHref && <a className={styles.document} href={pdfHref} target="_blank" rel="noreferrer">Open full PDF ↗</a>}
           {contents.length > 0 && <ReadingContents contents={contents} />}
         </aside>
         <article className={styles.paper}>
-          <header><h1>{title}</h1></header>
+          {!embedded && <header><h1>{title}</h1></header>}
           {children ?? <p>{pdfHref ? "Review the exact edition in its original PDF format." : "The edition PDF is unavailable."}</p>}
         </article>
       </div>

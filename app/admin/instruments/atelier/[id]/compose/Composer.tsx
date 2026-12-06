@@ -409,7 +409,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
             {error && <p role="alert">{error}</p>}
             {notice && <p role="status">{notice}</p>}
           </div>
-          <div ref={reading} id="draft-reading-preview" data-reading-scroll hidden={surface === "compose"} className={canvas.reading}>
+          <div ref={reading} id="draft-reading-preview" data-reading-scroll data-view={surface} hidden={surface === "compose"} className={canvas.reading}>
             <h2>Draft reading preview</h2>
             {blocks.length ? <NativePublication content={{ ...edition, blocks, supportingDocument: representation === "HYBRID" ? pdf?.binding ?? null : null }}
               profile={presentation} pdfHref={pdf?.href} embedded /> : <p>Added content will appear here.</p>}
