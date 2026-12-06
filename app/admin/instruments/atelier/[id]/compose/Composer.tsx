@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import NativePublication from "../../../../../instruments/review/[id]/[edition]/NativePublication";
 import canvas from "./canvas.module.css";
@@ -92,6 +93,9 @@ function BlockFields({ block, update }: { block: Block; update: (block: Block) =
 }
 
 type Entry = { id: number; block: Block };
+type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; bulk: string; advanced: string };
+// Tab-memory only. An edition and saved revision must match before restoring a draft.
+const recoverableDrafts = new Map<string, Recovery>();
 
 function outlineFor(entries: Entry[]) {
   let section: number | undefined;
@@ -119,13 +123,18 @@ function SaveButton({ disabled }: { disabled: boolean }) {
   return <button type="submit" disabled={disabled || pending}>{pending ? "Saving…" : "Save draft"}</button>;
 }
 
-export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, needsDocumentBinding }: {
+export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
   initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; revision: number;
+  draftKey: string; workspaceHref: string; registerHref: string;
   action: (form: FormData) => void;
   edition: Pick<NativePayload, "title" | "origin" | "reference" | "edition">;
   pdf?: { href: string; binding: NonNullable<NativePayload["supportingDocument"]> };
   savedPreviewHref?: string; savedReview?: ReactNode; needsDocumentBinding?: boolean;
 }) {
+  const [surface, setSurface] = useState<"split" | "compose" | "read">("split");
+  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const reading = useRef<HTMLDivElement>(null);
   const nextId = useRef(initial.length);
   const editor = useRef<HTMLHeadingElement>(null);
   const [entries, setEntries] = useState(() => initial.map((block, id) => ({ id, block })));
@@ -148,12 +157,55 @@ export default function Composer({ initial, mode, profile, revision, action, edi
   const serialized = JSON.stringify(blocks);
   const dirty = serialized !== JSON.stringify(initial) || representation !== mode || presentation !== profile;
 
+  const hasWork = dirty || Boolean(bulk.trim() || advanced.trim());
+
   useEffect(() => {
-    if (!dirty) return;
+    const recovered = recoverableDrafts.get(draftKey);
+    if (recovered?.revision === revision) {
+      setEntries(recovered.entries);
+      setEditing(recovered.editing);
+      setRepresentation(recovered.mode);
+      setPresentation(recovered.profile);
+      setBulk(recovered.bulk);
+      setAdvanced(recovered.advanced);
+      nextId.current = Math.max(-1, ...recovered.entries.map(entry => entry.id)) + 1;
+      setNotice("Unsaved work restored.");
+    } else {
+      recoverableDrafts.delete(draftKey);
+    }
+    setRecoveryReady(true);
+  }, [draftKey, revision]);
+
+  useEffect(() => {
+    if (!recoveryReady) return;
+    if (!hasWork) {
+      recoverableDrafts.delete(draftKey);
+      return;
+    }
+    recoverableDrafts.set(draftKey, { revision, entries, editing, mode: representation, profile: presentation, bulk, advanced });
+  }, [recoveryReady, hasWork, draftKey, revision, entries, editing, representation, presentation, bulk, advanced]);
+
+  useEffect(() => {
+    if (!hasWork) return;
     function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [hasWork]);
+
+  useEffect(() => {
+    const pane = reading.current;
+    const block = pane?.querySelector(`[data-editorial-index="${selectedIndex}"]`);
+    if (!pane || !block || pane.hidden) return;
+    const paneTop = pane.getBoundingClientRect().top;
+    block.setAttribute("data-editorial-selected", "true");
+    pane.scrollTop += block.getBoundingClientRect().top - paneTop - 56;
+    return () => block.removeAttribute("data-editorial-selected");
+  }, [selectedIndex, surface]);
+
+  function confirmNavigation(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (hasWork && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+      !window.confirm("Leave this draft? Unsaved work can be restored in this tab.")) event.preventDefault();
+  }
 
   function show(id: number | undefined, next: Entry[] = entries) {
     setEditing(id);
@@ -204,7 +256,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
 
   return (
     <>
-      <form action={action} onSubmit={event => {
+      <form className={canvas.form} action={action} onSubmit={event => {
         const validation = nativeBlocks.safeParse(blocks);
         if (!validation.success || new TextEncoder().encode(serialized).length > 192 * 1024) {
           event.preventDefault();
@@ -213,33 +265,60 @@ export default function Composer({ initial, mode, profile, revision, action, edi
           setError(typeof index === "number" ? `Check element ${index + 1} for missing or oversized fields.` : "Check the number and total size of the elements.");
         }
       }}>
-        <div className={canvas.toolbar}>
-          <SaveButton disabled={!entries.length || (!dirty && !needsDocumentBinding)} />
-          <a href="#draft-reading-preview">Draft reading preview</a>
-          {savedPreviewHref && <a href={savedPreviewHref} target="_blank" rel="noreferrer">Open saved full-page preview ↗</a>}
-          <span role="status">{dirty ? "Unsaved changes" : revision ? `Saved revision ${revision}` : "New draft"}</span>
-        </div>
+        <header className={canvas.command}>
+          <div className={canvas.commandRow}>
+            <div className={canvas.brand}><strong>I—STUDIO</strong><span>Composition</span></div>
+            <nav aria-label="Studio navigation">
+              <Link href={registerHref} onClick={confirmNavigation}>Register</Link>
+              <Link href={workspaceHref} onClick={confirmNavigation}>Edition workspace</Link>
+            </nav>
+            <details className={canvas.settings}>
+              <summary>Settings</summary>
+              <div className={canvas.settingsPanel}>
+                <label>Representation
+                  <select name="mode" value={representation} onChange={event => {
+                    const value = event.target.value as typeof mode;
+                    setRepresentation(value);
+                    setImportReview(undefined);
+                    if (value !== "HYBRID" && insertType === "document") setInsertType("paragraph");
+                  }}>
+                    <option value="NATIVE" disabled={Boolean(pdf)}>Native</option><option value="HYBRID">Hybrid</option>
+                  </select>
+                </label>
+                <label>Presentation profile
+                  <select name="profile" value={presentation} onChange={event => setPresentation(event.target.value as typeof profile)}>
+                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
+          <div className={canvas.commandRow}>
+            <div className={canvas.identity}>
+              <h1>{edition.title}</h1>
+              <p>{edition.origin} · {edition.reference} · Edition {String(edition.edition).padStart(2, "0")} · Working draft</p>
+            </div>
+            <div className={canvas.commands}>
+              <span role="status" data-dirty={hasWork || undefined}>{hasWork ? "Unsaved changes" : revision ? `Saved · revision ${revision}` : "New draft"}</span>
+              <SaveButton disabled={!entries.length || (!dirty && !needsDocumentBinding)} />
+              {savedPreviewHref && <a href={savedPreviewHref} target="_blank" rel="noreferrer">Saved preview ↗</a>}
+            </div>
+          </div>
+          <div className={canvas.commandRow}>
+            <div className={canvas.modes} role="group" aria-label="Working view">
+              {[["split", "Side by side"], ["compose", "Composition"], ["read", "Reading"]].map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={surface === value} onClick={() => setSurface(value as typeof surface)}>{label}</button>
+              ))}
+            </div>
+            {surface !== "read" && <button type="button" aria-expanded={outlineOpen} onClick={() => setOutlineOpen(value => !value)}>
+              {outlineOpen ? "Hide outline" : "Show outline"}
+            </button>}
+          </div>
+        </header>
         <input type="hidden" name="revision" value={revision} />
         <input type="hidden" name="blocks" value={serialized} />
-        <div className={styles.fields}>
-          <label>Representation
-            <select name="mode" value={representation} onChange={event => {
-              const value = event.target.value as typeof mode;
-              setRepresentation(value);
-              setImportReview(undefined);
-              if (value !== "HYBRID" && insertType === "document") setInsertType("paragraph");
-            }}>
-              <option value="NATIVE" disabled={Boolean(pdf)}>Native</option><option value="HYBRID">Hybrid</option>
-            </select>
-          </label>
-          <label>Presentation profile
-            <select name="profile" value={presentation} onChange={event => setPresentation(event.target.value as typeof profile)}>
-              <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option>
-            </select>
-          </label>
-        </div>
-        <div className={canvas.columns}>
-          <nav className={canvas.outline} aria-label="Composition outline">
+        <div className={canvas.columns} data-view={surface} data-outline={outlineOpen}>
+          <nav hidden={!outlineOpen || surface === "read"} className={canvas.outline} aria-label="Composition outline">
             <h2>Outline</h2>
             {!entries.length && <p>Insert or import content to begin.</p>}
             <ol>{outline.filter(entry => !entry.ancestors.some(id => collapsed.includes(id))).map(entry => {
@@ -258,12 +337,16 @@ export default function Composer({ initial, mode, profile, revision, action, edi
               );
             })}</ol>
           </nav>
-          <div className={canvas.editor}>
-            <h2 ref={editor} tabIndex={-1}>{selected ? `${selectedIndex + 1}. ${names[selected.block.type]}` : "Edit element"}</h2>
+          <div hidden={surface === "read"} className={canvas.editor}>
+            <p className={canvas.eyebrow}>{outline[selectedIndex]?.ancestors.map(id => outline.find(entry => entry.id === id))
+              .flatMap(entry => entry ? [labelFor(entry.block)] : []).join(" / ") || "Composition"}</p>
+            <h2 ref={editor} tabIndex={-1}>{selected ? names[selected.block.type] : "Edit element"}</h2>
             {selected && (
-              <fieldset className={styles.editorPanel} key={selected.id} aria-label={names[selected.block.type]}>
+              <fieldset className={canvas.content} key={selected.id} aria-label={names[selected.block.type]}>
                 <BlockFields block={selected.block} update={block => setEntries(current => current.map(entry => entry.id === selected.id ? { ...entry, block } : entry))} />
-                <div className={styles.editorActions}>
+                <details className={canvas.secondary}>
+                  <summary>Reposition or remove</summary>
+                  <div className={styles.editorActions}>
                   <button type="button" disabled={selectedIndex === 0} onClick={() => move(selectedIndex - 1)}>Move up</button>
                   <button type="button" disabled={selectedIndex === entries.length - 1} onClick={() => move(selectedIndex + 1)}>Move down</button>
                   <button type="button" onClick={() => {
@@ -279,8 +362,11 @@ export default function Composer({ initial, mode, profile, revision, action, edi
                     {entries.map((entry, index) => <option key={entry.id} value={index}>{index + 1}</option>)}
                   </select>
                 </label>
+                </details>
               </fieldset>
             )}
+            <details className={canvas.secondary}>
+              <summary>Insert or import content</summary>
             <label>Insert before
               <select value={position} onChange={event => setPosition(event.target.value)}>
                 <option value="end">End of draft</option>
@@ -319,17 +405,18 @@ export default function Composer({ initial, mode, profile, revision, action, edi
                 </div>
               </fieldset>
             )}
+            </details>
             {error && <p role="alert">{error}</p>}
             {notice && <p role="status">{notice}</p>}
           </div>
-          <div id="draft-reading-preview" data-reading-scroll className={canvas.reading}>
+          <div ref={reading} id="draft-reading-preview" data-reading-scroll hidden={surface === "compose"} className={canvas.reading}>
             <h2>Draft reading preview</h2>
             {blocks.length ? <NativePublication content={{ ...edition, blocks, supportingDocument: representation === "HYBRID" ? pdf?.binding ?? null : null }}
               profile={presentation} pdfHref={pdf?.href} embedded /> : <p>Added content will appear here.</p>}
           </div>
         </div>
       </form>
-      {dirty ? <p>Save the draft to make its updated version available for issuance.</p> : savedReview}
+      {!dirty && savedReview && <details className={canvas.issuance}><summary>Review and issue saved draft</summary>{savedReview}</details>}
     </>
   );
 }
