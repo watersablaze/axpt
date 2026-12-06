@@ -33,3 +33,10 @@
 .paper .pathway li { border-left:1px solid #b5bcae; padding-left:.75rem; }
 .pathway li::marker { color:var(--accent); font-weight:700; }
 @media(max-width:760px) { .layout { grid-template-columns:minmax(0,1fr); } .sidebar { position:static; max-height:none; } .sidebar ul { display:flex; flex-wrap:wrap; gap:0 1rem; } }
+
+.contents a[aria-current="location"] { color:var(--ink); font-weight:700; }
+.desk[data-embedded="true"] { min-height:0; }
+.desk[data-embedded="true"] .layout { grid-template-columns:minmax(0,1fr); gap:1rem; padding:1rem; }
+.desk[data-embedded="true"] .sidebar { position:static; max-height:none; }
+.desk[data-embedded="true"] .sidebar ul { display:flex; flex-wrap:wrap; gap:0 1rem; }
+.desk[data-embedded="true"] .paper { padding:clamp(1rem,4vw,2rem); }

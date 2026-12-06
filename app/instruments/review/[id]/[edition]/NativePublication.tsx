@@ -2,13 +2,13 @@ import type { NativePayload } from "@/domains/instruments/atelier/nativeContent"
 import DocumentDesk from "./DocumentDesk";
 import native from "./desk.module.css";
 
-export default function NativePublication({ content, profile, pdfHref, previewBack }: {
-  content: NativePayload; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string;
+export default function NativePublication({ content, profile, pdfHref, previewBack, embedded }: {
+  content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string; embedded?: boolean;
 }) {
   const pdf = content.supportingDocument && pdfHref;
   return (
     <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
-      profile={profile} pdfHref={pdf || undefined} previewBack={previewBack}
+      profile={profile} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded}
       contents={content.blocks.flatMap((block, index) => block.type === "section" ? [{ id: "section-" + index, title: block.text }] : [])}>
       {content.blocks.map((block, index) => {
         switch (block.type) {
