@@ -44,3 +44,8 @@
 .tableEditor { overflow-x:auto; }
 .tableEditor :is(input, textarea) { min-width:9rem; }
 .tableEditor th, .tableEditor td { padding:.25rem; vertical-align:top; }
+
+.workspaceNav { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:baseline; }
+.workspaceNav [aria-current="page"] { color:inherit; font-weight:700; }
+.registerResults > li + li { border-top:1px solid #44444c; }
+.workspace section[id] { scroll-margin-top:1rem; }

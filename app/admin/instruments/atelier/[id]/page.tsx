@@ -1,14 +1,15 @@
 import Link from "next/link";
+import WorkspaceNavigation from "./WorkspaceNavigation";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
-import { editionResource, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
-import { atelierEditionNumber, atelierPresentationPreview, atelierRegister, atelierWorkspace } from "@/domains/instruments/atelier/paths";
+import { editionResource, getEdition, isIssued, readyToIssue } from "@/domains/instruments/atelier/commands";
+import { atelierEditionNumber, atelierPresentationPreview, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../operator";
 import { grant, issue, renew, revoke } from "./actions";
 import styles from "../atelier.module.css";
 
 const messages: Record<string, string> = {
-  issue: "Issuance failed. Confirm the PDF was admitted and enter the institutional authorization reference.",
+  issue: "Issuance failed. Confirm the edition is ready and enter the institutional authorization reference.",
   issued: "Edition issued.", grant: "Access could not be granted. Check the reviewer particulars and existing grant history.",
   granted: "Reviewer access granted. Send the invitation separately below.",
   revoke: "Revocation failed. Check the reason and current grant.", revoked: "Reviewer access revoked.",
@@ -39,65 +40,97 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
   if (!edition) notFound();
   const { instrument, origin, document } = edition;
   const issued = isIssued(edition);
-  const grants = await prisma.institutionalAccessGrant.findMany({
-    where: editionResource(id, number), orderBy: { issuedAt: "desc" },
-  });
+  const [editions, grants] = await Promise.all([
+    prisma.instrumentVersion.findMany({
+      where: { instrumentId: instrument.id },
+      orderBy: { number: "desc" },
+      select: { number: true, status: true },
+    }),
+    prisma.institutionalAccessGrant.findMany({
+      where: editionResource(id, number), orderBy: { issuedAt: "desc" },
+    }),
+  ]);
   const deliveries = grants.length ? await prisma.profileAccessNoticeDelivery.findMany({
-    where: { grantId: { in: grants.map(record => record.id) } }, orderBy: { attemptedAt: "desc" },
-    select: { grantId: true, status: true },
+    where: { grantId: { in: grants.map(record => record.id) } }, orderBy: [{ attemptedAt: "desc" }, { id: "desc" }],
+    select: { id: true, grantId: true, status: true, attemptedAt: true },
   }) : [];
   const now = new Date();
 
-
   const representation = edition.publication?.mode ?? "DOCUMENTARY";
+  const draft = edition.version.status === "DRAFT";
+  const canAdmitOrIssue = draft && instrument.status === "DRAFT";
+  const nextAction = issued ? "Manage reviewer access and invitations."
+    : !canAdmitOrIssue ? "Review the edition and its circulation history."
+    : representation === "DOCUMENTARY" && !document ? "Start native composition or admit an edition PDF."
+    : representation === "HYBRID" && !document ? "Admit the supporting PDF, then save the composition to bind it."
+    : edition.publication && !readyToIssue(edition) ? "Save the composition to bind the admitted supporting PDF."
+    : "Preview the edition before authorizing issuance.";
   return (
     <main className={styles.workspace}>
-      <Link href={atelierRegister}>Instrument Register</Link>
+      <WorkspaceNavigation id={id} edition={number} overview />
       <h1>{instrument.title}</h1>
       <p>{instrument.reference} · Edition {String(number).padStart(2, "0")} · {edition.version.status}</p>
       <p>Institutional origin · {origin.displayName}</p>
+      <nav className={styles.workspaceNav} aria-label="Instrument editions">
+        {editions.map(version => (
+          <Link key={version.number} href={atelierWorkspace(id, version.number)}
+            aria-current={version.number === number ? "page" : undefined}>
+            Edition {version.number} · {version.status.toLowerCase()}{version.number === instrument.currentVersion ? " · current" : ""}
+          </Link>
+        ))}
+      </nav>
+      <p><strong>Next action</strong> · {nextAction}</p>
       {status && Object.hasOwn(messages, status) && <p role="status">{messages[status]}</p>}
-      <section>
-        <h2>Native publication</h2>
-        <p>{representation === "NATIVE" ? "Native" : representation === "HYBRID" ? "Hybrid" : "Documentary"} · {issued ? "Issued · Reviewer access available" : edition.version.status === "DRAFT" ? "Draft · Prepare and preview before issuing" : edition.version.status}</p>
+      <section id="publication">
+        <h2>Edition publication</h2>
+        <p>{representation === "NATIVE" ? "Native" : representation === "HYBRID" ? "Hybrid" : "Documentary"} · {issued ? "Issued · Reviewer access available" : draft ? "Draft" : edition.version.status}</p>
         {(edition.publication || document) && <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>}
-        {(edition.version.status === "DRAFT" || edition.publication) &&
-          <Link href={atelierWorkspace(id, number, "/compose")}>{issued ? "Review native publication" : "Compose and preview"}</Link>}
+        {(draft || edition.publication) &&
+          <Link href={atelierWorkspace(id, number, "/compose")}>{draft ? "Compose and preview" : "Review composition"}</Link>}
       </section>
       <section>
         <h2>Edition document</h2>
-        <p>{representation === "NATIVE" ? "No PDF required for this native edition." : document ? "PDF admitted" : edition.version.status === "DRAFT" ? "Admit the edition PDF before issuance." : "No PDF is available for this edition."}</p>
-        {edition.publication?.mode !== "NATIVE" &&
+        <p>{representation === "NATIVE" ? "No PDF required for this native edition." : document ? "PDF admitted" : canAdmitOrIssue ? "A PDF is required for documentary and hybrid issuance." : "No PDF is available for this edition."}</p>
+        {representation !== "NATIVE" && (document || canAdmitOrIssue) &&
           <Link href={atelierWorkspace(id, number, "/preview")}>{document ? "Review admitted PDF" : "Select and preview PDF"}</Link>}
-        {document && !edition.publication && edition.version.status === "DRAFT" && (
+        {document && !edition.publication && canAdmitOrIssue && (
           <form action={issue.bind(null, id, number)} className={styles.fields}>
             <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>
             <button type="submit">Issue Edition {String(number).padStart(2, "0")}</button>
           </form>
         )}
       </section>
-      {issued && (
-        <section>
-          <h2>Reviewer access</h2>
-          <form action={grant.bind(null, id, number)} className={styles.fields}>
-            <label>Reviewer name <input name="name" maxLength={191} required /></label>
-            <label>AXPT sign-in email <input name="email" type="email" maxLength={254} required /></label>
-            <label>Reviewer institution <input name="institution" maxLength={191} required /></label>
-            <label>Access duration (days) <input name="days" type="number" min={1} max={30} defaultValue={7} required /></label>
-            <button type="submit">Grant or reissue access</button>
-          </form>
-        </section>
-      )}
-      {grants.length > 0 && (
-        <section>
-          <h2>Access and invitations</h2>
+      <section id="circulation">
+        <h2>Recipient authorization and correspondence</h2>
+        {issued && (
+          <>
+            <h3>Grant reviewer access</h3>
+            <form action={grant.bind(null, id, number)} className={styles.fields}>
+              <label>Reviewer name <input name="name" maxLength={191} required /></label>
+              <label>AXPT sign-in email <input name="email" type="email" maxLength={254} required /></label>
+              <label>Reviewer institution <input name="institution" maxLength={191} required /></label>
+              <label>Access duration (days) <input name="days" type="number" min={1} max={30} defaultValue={7} required /></label>
+              <button type="submit">Grant or reissue access</button>
+            </form>
+          </>
+        )}
+        <h3>Edition history</h3>
+        {!grants.length && <p>No reviewer authorizations for this edition.</p>}
+        {grants.length > 0 && (
           <ul>{grants.map(record => {
             const active = !record.revokedAt && record.expiresAt > now;
-            const delivery = deliveries.find(item => item.grantId === record.id);
+            const attempts = deliveries.filter(item => item.grantId === record.id);
+            const delivery = attempts[0];
             return (
               <li key={record.id}>
                 <p>{record.recipientEmail} · {record.revokedAt ? "Revoked" : active ? "Active until " + record.expiresAt.toISOString() : "Expired"}</p>
-                {delivery && <p>Last invitation outcome · {delivery.status}</p>}
+                <p>Granted · {record.issuedAt.toISOString()}{record.revokedAt ? " · Revoked " + record.revokedAt.toISOString() : ""}</p>
+                {attempts.length > 0 ? <details>
+                  <summary>Invitation attempts ({attempts.length}) · Latest {attempts[0].status}</summary>
+                  <ul>{attempts.map(attempt => (
+                    <li key={attempt.id}><time dateTime={attempt.attemptedAt.toISOString()}>{attempt.attemptedAt.toISOString()}</time> · {attempt.status}</li>
+                  ))}</ul>
+                </details> : <p>No invitation attempts recorded.</p>}
                 {active && issued && (
                   <div className={styles.fields}>
                     {delivery?.status === "SENDING" || delivery?.status === "DELIVERY_UNKNOWN" ? (
@@ -116,8 +149,8 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
               </li>
             );
           })}</ul>
-        </section>
-      )}
+        )}
+      </section>
     </main>
   );
 }

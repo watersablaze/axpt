@@ -1,9 +1,10 @@
+import WorkspaceNavigation from "../WorkspaceNavigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
-import { atelierEditionNumber, atelierPresentationPreview, atelierWorkspace } from "@/domains/instruments/atelier/paths";
+import { atelierEditionNumber, atelierPresentationPreview } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
 import { issue, saveComposition } from "../actions";
 import styles from "../../atelier.module.css";
@@ -21,9 +22,10 @@ export default async function ComposePage({ params, searchParams }: {
   const publication = edition.publication;
   const content = publication ? readNativePayload(publication) : null;
   const draft = edition.version.status === "DRAFT";
+  const canIssue = draft && edition.instrument.status === "DRAFT";
   return (
     <main className={styles.workspace}>
-      <Link href={atelierWorkspace(id, number)}>Instrument Workspace</Link>
+      <WorkspaceNavigation id={id} edition={number} />
       <h1>Native composition · Edition {String(number).padStart(2, "0")}</h1>
       {status === "composition-error" && <p role="alert">The draft could not be saved. Check the block structure, PDF requirements and draft revision.</p>}
       {status === "composition-saved" && <p role="status">Draft saved.</p>}
@@ -41,8 +43,8 @@ export default async function ComposePage({ params, searchParams }: {
           <h2>Recipient presentation</h2>
           <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>
           <p>Content digest <code>{publication.digest}</code></p>
-          {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
-          {draft && readyToIssue(edition) && (
+          {canIssue && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
+          {canIssue && readyToIssue(edition) && (
             <form action={issue.bind(null, id, number)}>
               <input type="hidden" name="digest" value={publication.digest} />
               <input type="hidden" name="revision" value={publication.revision} />

@@ -83,6 +83,12 @@ export function getVisibleAdminNav(
 }
 
 export function getAdminPageMeta(pathname: string) {
+  if (pathname === atelierRegister || pathname.startsWith(atelierRegister + '/')) {
+    return pathname === atelierRegister
+      ? { title: 'Instrument Register', subtitle: 'Find instruments and open their editions.' }
+      : { title: 'Instrument Workspace', subtitle: 'Prepare publications and manage edition circulation.' }
+  }
+
   if (pathname.startsWith('/admin/treasury')) {
     return {
       title: 'Treasury Control Center',
