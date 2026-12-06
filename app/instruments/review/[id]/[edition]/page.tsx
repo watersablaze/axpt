@@ -33,13 +33,38 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
     return <main><NativePublication content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} /></main>;
   }
 
+  const pdf = path + "/pdf";
+
   return (
-    <main className={styles.review}>
-      <p>{record.instrument.reference} · Edition {String(number).padStart(2, "0")}</p>
-      <h1>{record.instrument.title}</h1>
-      <p>{record.origin.displayName}</p>
-      <a href={path + "/pdf"}>Open PDF</a>
-      <iframe src={path + "/pdf"} title="Issued instrument edition PDF" />
+    <main className={styles.desk}>
+      <div className={styles.shell}>
+        <header className={styles.masthead}>
+          <div>
+            <p className={styles.label}>Originating institution</p>
+            <p className={styles.origin}>{record.origin.displayName}</p>
+          </div>
+          <span className={styles.brand}>AXPT <span>Document Desk</span></span>
+        </header>
+
+        <section className={styles.document} aria-labelledby="instrument-title">
+          <div className={styles.heading}>
+            <div>
+              <p className={styles.status}>Authorized review</p>
+              <h1 id="instrument-title">{record.instrument.title}</h1>
+              <dl className={styles.details}>
+                <div><dt>Reference</dt><dd>{record.instrument.reference}</dd></div>
+                <div><dt>Edition</dt><dd>{String(number).padStart(2, "0")}</dd></div>
+              </dl>
+            </div>
+          </div>
+          <footer className={styles.actions}>
+            <a className={styles.open} href={pdf} target="_blank" rel="noopener noreferrer">
+              Open full PDF <span aria-hidden="true">↗</span>
+              <span className={styles.screenReader}> (opens in a new tab)</span>
+            </a>
+          </footer>
+        </section>
+      </div>
     </main>
   );
 }
