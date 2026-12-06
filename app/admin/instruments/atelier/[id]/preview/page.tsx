@@ -1,4 +1,4 @@
-import Link from "next/link";
+import WorkspaceNavigation from "../WorkspaceNavigation";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition } from "@/domains/instruments/atelier/commands";
@@ -18,12 +18,11 @@ export default async function EditionPreview({ params, searchParams }: {
   if (!number) notFound();
   const edition = await getEdition(prisma, id, number);
   if (!edition) notFound();
-  const workspace = atelierWorkspace(id, number);
   const pdfPath = atelierWorkspace(id, number, "/preview/pdf");
 
   return (
     <main className={styles.workspace}>
-      <Link href={workspace}>Instrument Workspace</Link>
+      <WorkspaceNavigation id={id} edition={number} />
       <h1>{edition.instrument.title}</h1>
       <p>{edition.instrument.reference} · Edition {String(number).padStart(2, "0")} · {edition.origin.displayName}</p>
       {status === "admit" && <p role="status">Admission failed. Reload the workspace to check for an admitted edition. If empty, select the same PDF and retry.</p>}

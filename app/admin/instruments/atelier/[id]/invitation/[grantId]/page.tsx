@@ -1,8 +1,8 @@
+import WorkspaceNavigation from "../../WorkspaceNavigation";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prepareInvitation } from "@/domains/instruments/atelier/access";
-import { atelierEditionNumber, atelierWorkspace } from "@/domains/instruments/atelier/paths";
+import { atelierEditionNumber } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../../operator";
 import styles from "../../../atelier.module.css";
 import { send } from "../../actions";
@@ -18,7 +18,7 @@ export default async function InvitationPage({ params, searchParams }: { params:
 
   return (
     <main className={styles.workspace}>
-      <Link href={atelierWorkspace(id, number)}>Instrument Workspace</Link>
+      <WorkspaceNavigation id={id} edition={number} />
       <h1>Prepare invitation</h1>
       <p>{invitation.edition.title} · {invitation.edition.reference} · Edition {String(invitation.edition.number).padStart(2, "0")}</p>
       <InvitationComposer
