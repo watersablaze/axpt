@@ -1,6 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useFormStatus } from "react-dom";
+import NativePublication from "../../../../../instruments/review/[id]/[edition]/NativePublication";
+import canvas from "./canvas.module.css";
 import type { NativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { nativeBlocks } from "@/domains/instruments/atelier/nativeBlocks";
 import { importFormattedText } from "./editorialImport";
@@ -88,29 +92,150 @@ function BlockFields({ block, update }: { block: Block; update: (block: Block) =
   }
 }
 
-export default function Composer({ initial, mode, profile, revision, action, documentAvailable }: {
-  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL";
-  revision: number; action: (form: FormData) => void; documentAvailable: boolean;
+type Entry = { id: number; block: Block };
+type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; bulk: string; advanced: string };
+// Tab-memory only. An edition and saved revision must match before restoring a draft.
+const recoverableDrafts = new Map<string, Recovery>();
+
+function outlineFor(entries: Entry[]) {
+  let section: number | undefined;
+  let subsection: number | undefined;
+  return entries.map(entry => {
+    if (entry.block.type === "section") {
+      section = undefined;
+      subsection = undefined;
+    }
+    if (entry.block.type === "subsection") subsection = undefined;
+    const ancestors = [section, subsection].filter((id): id is number => id !== undefined);
+    if (entry.block.type === "section") section = entry.id;
+    if (entry.block.type === "subsection") subsection = entry.id;
+    return { ...entry, ancestors };
+  });
+}
+
+function labelFor(block: Block) {
+  const text = "text" in block ? block.text : "caption" in block ? block.caption : "label" in block ? block.label : "";
+  return text.trim().slice(0, 64) || names[block.type];
+}
+
+function SaveButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" disabled={disabled || pending}>{pending ? "Saving…" : "Save draft"}</button>;
+}
+
+export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
+  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; revision: number;
+  draftKey: string; workspaceHref: string; registerHref: string;
+  action: (form: FormData) => void;
+  edition: Pick<NativePayload, "title" | "origin" | "reference" | "edition">;
+  pdf?: { href: string; binding: NonNullable<NativePayload["supportingDocument"]> };
+  savedPreviewHref?: string; savedReview?: ReactNode; needsDocumentBinding?: boolean;
 }) {
+  const [surface, setSurface] = useState<"split" | "compose" | "read">("split");
+  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const reading = useRef<HTMLDivElement>(null);
   const nextId = useRef(initial.length);
+  const editor = useRef<HTMLHeadingElement>(null);
   const [entries, setEntries] = useState(() => initial.map((block, id) => ({ id, block })));
-  const [selected, setSelected] = useState<Block["type"]>("paragraph");
+  const [editing, setEditing] = useState<number | undefined>(initial.length ? 0 : undefined);
+  const [collapsed, setCollapsed] = useState<number[]>([]);
+  const [insertType, setInsertType] = useState<Block["type"]>("paragraph");
   const [position, setPosition] = useState("end");
+  const [representation, setRepresentation] = useState(mode);
+  const [presentation, setPresentation] = useState(profile);
   const [bulk, setBulk] = useState("");
   const [advanced, setAdvanced] = useState("");
+  const [importReview, setImportReview] = useState<{ blocks: Block[]; format: "TEXT" | "JSON" }>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  function move(index: number, offset: number) {
-    const next = [...entries];
-    const target = index + offset;
-    if (!next[target]) return;
-    [next[index], next[target]] = [next[target], next[index]];
+  const outline = outlineFor(entries);
+  const selectedIndex = entries.findIndex(entry => entry.id === editing);
+  const selected = entries[selectedIndex];
+  const blocks = entries.map(entry => entry.block);
+  const serialized = JSON.stringify(blocks);
+  const dirty = serialized !== JSON.stringify(initial) || representation !== mode || presentation !== profile;
+
+  const hasWork = dirty || Boolean(bulk.trim() || advanced.trim());
+
+  useEffect(() => {
+    const recovered = recoverableDrafts.get(draftKey);
+    if (recovered?.revision === revision) {
+      setEntries(recovered.entries);
+      setEditing(recovered.editing);
+      setRepresentation(recovered.mode);
+      setPresentation(recovered.profile);
+      setBulk(recovered.bulk);
+      setAdvanced(recovered.advanced);
+      nextId.current = Math.max(-1, ...recovered.entries.map(entry => entry.id)) + 1;
+      setNotice("Unsaved work restored.");
+    } else {
+      recoverableDrafts.delete(draftKey);
+    }
+    setRecoveryReady(true);
+  }, [draftKey, revision]);
+
+  useEffect(() => {
+    if (!recoveryReady) return;
+    if (!hasWork) {
+      recoverableDrafts.delete(draftKey);
+      return;
+    }
+    recoverableDrafts.set(draftKey, { revision, entries, editing, mode: representation, profile: presentation, bulk, advanced });
+  }, [recoveryReady, hasWork, draftKey, revision, entries, editing, representation, presentation, bulk, advanced]);
+
+  useEffect(() => {
+    if (!hasWork) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasWork]);
+
+  useEffect(() => {
+    const pane = reading.current;
+    const block = pane?.querySelector(`[data-editorial-index="${selectedIndex}"]`);
+    if (!pane || !block || pane.hidden) return;
+    const paneTop = pane.getBoundingClientRect().top;
+    block.setAttribute("data-editorial-selected", "true");
+    pane.scrollTop += block.getBoundingClientRect().top - paneTop - 56;
+    return () => block.removeAttribute("data-editorial-selected");
+  }, [selectedIndex, surface]);
+
+  function confirmNavigation(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (hasWork && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+      !window.confirm("Leave this draft? Unsaved work can be restored in this tab.")) event.preventDefault();
+  }
+
+  function show(id: number | undefined, next: Entry[] = entries) {
+    setEditing(id);
+    const ancestors = outlineFor(next).find(entry => entry.id === id)?.ancestors ?? [];
+    setCollapsed(current => current.filter(key => !ancestors.includes(key)));
+    requestAnimationFrame(() => editor.current?.focus());
+  }
+
+  function insert(items: Block[]) {
+    const index = entries.findIndex(entry => String(entry.id) === position);
+    const at = index < 0 ? entries.length : index;
+    const added = items.map(block => ({ id: nextId.current++, block }));
+    const next = [...entries.slice(0, at), ...added, ...entries.slice(at)];
     setEntries(next);
+    show(added[0].id, next);
+    setError("");
+    setNotice(`${added.length} ${added.length === 1 ? "element added" : "elements added"} at position ${at + 1}.`);
+  }
+
+  function move(target: number) {
+    if (!selected || !entries[target] || target === selectedIndex) return;
+    const next = entries.filter(entry => entry.id !== selected.id);
+    next.splice(target, 0, selected);
+    setEntries(next);
+    show(selected.id, next);
     setNotice(`Element moved to position ${target + 1}.`);
   }
 
-  function appendImport(input: string, format: "TEXT" | "JSON") {
+  function reviewImport(input: string, format: "TEXT" | "JSON") {
+    setImportReview(undefined);
     try {
       if (new TextEncoder().encode(input).length > 192 * 1024) throw new Error();
       const parsed = nativeBlocks.parse(format === "JSON" ? JSON.parse(input) : importFormattedText(input));
@@ -118,84 +243,180 @@ export default function Composer({ initial, mode, profile, revision, action, doc
         setError("An edition can contain up to 200 elements.");
         return;
       }
-      setEntries([...entries, ...parsed.map(block => ({ id: nextId.current++, block }))]);
+      if (parsed.some(block => block.type === "document") && (!pdf || representation !== "HYBRID")) {
+        setError("Supporting PDF elements require a hybrid edition with its own admitted PDF.");
+        return;
+      }
       setError("");
-      setNotice(`Added ${parsed.length} elements to the draft.`);
-      if (format === "JSON") setAdvanced(""); else setBulk("");
+      setImportReview({ blocks: parsed, format });
     } catch {
       setError(format === "JSON" ? "Use a valid JSON array of editorial elements." : "Check the formatted text and element length limits.");
     }
   }
 
-  const blocks = entries.map(entry => entry.block);
-  const serialized = JSON.stringify(blocks);
   return (
-    <form action={action} onSubmit={event => {
-      const validation = nativeBlocks.safeParse(blocks);
-      if (!validation.success || new TextEncoder().encode(serialized).length > 192 * 1024) {
-        event.preventDefault();
-        const path = validation.success ? undefined : validation.error.issues[0]?.path[0];
-        setError(typeof path === "number" ? `Check element ${path + 1} for missing or oversized fields.` : "Check the number and total size of the elements.");
-        document.getElementById("editor-error")?.focus();
-      }
-    }}>
-      <input type="hidden" name="revision" value={revision} />
-      <input type="hidden" name="blocks" value={serialized} />
-      <div className={styles.fields}>
-        <label>Representation
-          <select name="mode" defaultValue={mode}>
-            <option value="NATIVE" disabled={documentAvailable}>Native</option><option value="HYBRID">Hybrid</option>
-          </select>
-        </label>
-        <label>Presentation profile
-          <select name="profile" defaultValue={profile}><option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option></select>
-        </label>
-      </div>
-      <details className={styles.editorPanel}>
-        <summary>Import formatted text</summary>
-        <p>Use # or ## for sections, ### for subsections, - or 1. for lists, and &gt; for declarations. Separate paragraphs with blank lines.</p>
-        <label>Formatted text <textarea rows={6} value={bulk} onChange={event => setBulk(event.target.value)} /></label>
-        <button type="button" onClick={() => appendImport(bulk, "TEXT")}>Add formatted text to draft</button>
-      </details>
-      <details className={styles.editorPanel}>
-        <summary>Advanced JSON import</summary>
-        <label>JSON array of content elements <textarea rows={6} value={advanced} onChange={event => setAdvanced(event.target.value)} /></label>
-        <button type="button" onClick={() => appendImport(advanced, "JSON")}>Add JSON elements to draft</button>
-      </details>
-      <div className={styles.fields}>
-        <label>Element type <select value={selected} onChange={event => setSelected(event.target.value as Block["type"])}>
-          {Object.entries(names).map(([key, name]) => <option key={key} value={key} disabled={key === "document" && !documentAvailable}>{name}</option>)}
-        </select></label>
-        <label>Insert before <select value={position} onChange={event => setPosition(event.target.value)}>
-          <option value="end">End of draft (append)</option>
-          {entries.map(({ id, block }, index) => <option key={id} value={id}>{index + 1}. {names[block.type]}</option>)}
-        </select></label>
-        <button type="button" disabled={entries.length >= 200} onClick={() => {
-          const index = entries.findIndex(entry => String(entry.id) === position);
-          const next = [...entries];
-          next.splice(index < 0 ? entries.length : index, 0, { id: nextId.current++, block: examples[selected] });
-          setEntries(next);
-          setNotice(`${names[selected]} inserted.`);
-        }}>Insert element</button>
-      </div>
-      {entries.map(({ id, block }, index) => (
-        <fieldset className={styles.editorPanel} key={id}>
-          <legend>{index + 1}. {names[block.type]}</legend>
-          <BlockFields block={block} update={updated => setEntries(current => current.map(entry => entry.id === id ? { id, block: updated } : entry))} />
-          <div className={styles.editorActions}>
-            <button type="button" aria-label={`Move element ${index + 1} up`} disabled={!index} onClick={() => move(index, -1)}>Move up</button>
-            <button type="button" aria-label={`Move element ${index + 1} down`} disabled={index === entries.length - 1} onClick={() => move(index, 1)}>Move down</button>
-            <button type="button" aria-label={`Remove element ${index + 1}`} onClick={() => {
-              setEntries(entries.filter(entry => entry.id !== id));
-              if (position === String(id)) setPosition("end");
-              setNotice(`${names[block.type]} removed.`);
-            }}>Remove</button>
+    <>
+      <form className={canvas.form} action={action} onSubmit={event => {
+        const validation = nativeBlocks.safeParse(blocks);
+        if (!validation.success || new TextEncoder().encode(serialized).length > 192 * 1024) {
+          event.preventDefault();
+          const index = validation.success ? undefined : validation.error.issues[0]?.path[0];
+          if (typeof index === "number" && entries[index]) show(entries[index].id);
+          setError(typeof index === "number" ? `Check element ${index + 1} for missing or oversized fields.` : "Check the number and total size of the elements.");
+        }
+      }}>
+        <header className={canvas.command}>
+          <div className={canvas.commandRow}>
+            <div className={canvas.brand}><strong>I—STUDIO</strong><span>Composition</span></div>
+            <nav aria-label="Studio navigation">
+              <Link href={registerHref} onClick={confirmNavigation}>Register</Link>
+              <Link href={workspaceHref} onClick={confirmNavigation}>Edition workspace</Link>
+            </nav>
+            <details className={canvas.settings}>
+              <summary>Settings</summary>
+              <div className={canvas.settingsPanel}>
+                <label>Representation
+                  <select name="mode" value={representation} onChange={event => {
+                    const value = event.target.value as typeof mode;
+                    setRepresentation(value);
+                    setImportReview(undefined);
+                    if (value !== "HYBRID" && insertType === "document") setInsertType("paragraph");
+                  }}>
+                    <option value="NATIVE" disabled={Boolean(pdf)}>Native</option><option value="HYBRID">Hybrid</option>
+                  </select>
+                </label>
+                <label>Presentation profile
+                  <select name="profile" value={presentation} onChange={event => setPresentation(event.target.value as typeof profile)}>
+                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option>
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
-        </fieldset>
-      ))}
-      <div id="editor-error" tabIndex={-1} role="alert">{error}</div>
-      {notice && <p role="status">{notice}</p>}
-      <button type="submit" disabled={!entries.length}>Save and preview</button>
-    </form>
+          <div className={canvas.commandRow}>
+            <div className={canvas.identity}>
+              <h1>{edition.title}</h1>
+              <p>{edition.origin} · {edition.reference} · Edition {String(edition.edition).padStart(2, "0")} · Working draft</p>
+            </div>
+            <div className={canvas.commands}>
+              <span role="status" data-dirty={hasWork || undefined}>{hasWork ? "Unsaved changes" : revision ? `Saved · revision ${revision}` : "New draft"}</span>
+              <SaveButton disabled={!entries.length || (!dirty && !needsDocumentBinding)} />
+              {savedPreviewHref && <a href={savedPreviewHref} target="_blank" rel="noreferrer">Saved preview ↗</a>}
+            </div>
+          </div>
+          <div className={canvas.commandRow}>
+            <div className={canvas.modes} role="group" aria-label="Working view">
+              {[["split", "Side by side"], ["compose", "Composition"], ["read", "Reading"]].map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={surface === value} onClick={() => setSurface(value as typeof surface)}>{label}</button>
+              ))}
+            </div>
+            {surface !== "read" && <button type="button" aria-expanded={outlineOpen} onClick={() => setOutlineOpen(value => !value)}>
+              {outlineOpen ? "Hide outline" : "Show outline"}
+            </button>}
+          </div>
+        </header>
+        <input type="hidden" name="revision" value={revision} />
+        <input type="hidden" name="blocks" value={serialized} />
+        <div className={canvas.columns} data-view={surface} data-outline={outlineOpen}>
+          <nav hidden={!outlineOpen || surface === "read"} className={canvas.outline} aria-label="Composition outline">
+            <h2>Outline</h2>
+            {!entries.length && <p>Insert or import content to begin.</p>}
+            <ol>{outline.filter(entry => !entry.ancestors.some(id => collapsed.includes(id))).map(entry => {
+              const expandable = outline.some(child => child.ancestors.includes(entry.id));
+              const expanded = !collapsed.includes(entry.id);
+              return (
+                <li key={entry.id} data-depth={entry.ancestors.length}>
+                  {expandable && <button type="button" aria-label={`${expanded ? "Collapse" : "Expand"} ${labelFor(entry.block)}`}
+                    aria-expanded={expanded} onClick={() => setCollapsed(current => expanded ? [...current, entry.id] : current.filter(id => id !== entry.id))}>
+                    {expanded ? "−" : "+"}
+                  </button>}
+                  <button type="button" aria-current={editing === entry.id ? "true" : undefined} onClick={() => show(entry.id)}>
+                    {labelFor(entry.block)}
+                  </button>
+                </li>
+              );
+            })}</ol>
+          </nav>
+          <div hidden={surface === "read"} className={canvas.editor}>
+            <p className={canvas.eyebrow}>{outline[selectedIndex]?.ancestors.map(id => outline.find(entry => entry.id === id))
+              .flatMap(entry => entry ? [labelFor(entry.block)] : []).join(" / ") || "Composition"}</p>
+            <h2 ref={editor} tabIndex={-1}>{selected ? names[selected.block.type] : "Edit element"}</h2>
+            {selected && (
+              <fieldset className={canvas.content} key={selected.id} aria-label={names[selected.block.type]}>
+                <BlockFields block={selected.block} update={block => setEntries(current => current.map(entry => entry.id === selected.id ? { ...entry, block } : entry))} />
+                <details className={canvas.secondary}>
+                  <summary>Reposition or remove</summary>
+                  <div className={styles.editorActions}>
+                  <button type="button" disabled={selectedIndex === 0} onClick={() => move(selectedIndex - 1)}>Move up</button>
+                  <button type="button" disabled={selectedIndex === entries.length - 1} onClick={() => move(selectedIndex + 1)}>Move down</button>
+                  <button type="button" onClick={() => {
+                    const next = entries.filter(entry => entry.id !== selected.id);
+                    setEntries(next);
+                    if (position === String(selected.id)) setPosition("end");
+                    show(next[Math.min(selectedIndex, next.length - 1)]?.id, next);
+                    setNotice("Element removed.");
+                  }}>Remove element</button>
+                </div>
+                <label>Move to position
+                  <select value={selectedIndex} onChange={event => move(Number(event.target.value))}>
+                    {entries.map((entry, index) => <option key={entry.id} value={index}>{index + 1}</option>)}
+                  </select>
+                </label>
+                </details>
+              </fieldset>
+            )}
+            <details className={canvas.secondary}>
+              <summary>Insert or import content</summary>
+            <label>Insert before
+              <select value={position} onChange={event => setPosition(event.target.value)}>
+                <option value="end">End of draft</option>
+                {entries.map(({ id, block }, index) => <option key={id} value={id}>{index + 1}. {labelFor(block)}</option>)}
+              </select>
+            </label>
+            <label>Element type
+              <select value={insertType} onChange={event => setInsertType(event.target.value as Block["type"])}>
+                {Object.entries(names).map(([key, name]) => <option key={key} value={key} disabled={key === "document" && (!pdf || representation !== "HYBRID")}>{name}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={entries.length >= 200} onClick={() => insert([examples[insertType]])}>Insert element</button>
+            <details className={styles.editorPanel}>
+              <summary>Import formatted text</summary>
+              <p>Use # or ## for sections, ### for subsections, - or 1. for lists, and &gt; for declarations. Separate paragraphs with blank lines.</p>
+              <label>Formatted text <textarea rows={6} value={bulk} onChange={event => { setBulk(event.target.value); setImportReview(undefined); }} /></label>
+              <button type="button" onClick={() => reviewImport(bulk, "TEXT")}>Review formatted import</button>
+            </details>
+            <details className={styles.editorPanel}>
+              <summary>Advanced JSON import</summary>
+              <label>JSON array of content elements <textarea rows={6} value={advanced} onChange={event => { setAdvanced(event.target.value); setImportReview(undefined); }} /></label>
+              <button type="button" onClick={() => reviewImport(advanced, "JSON")}>Review JSON import</button>
+            </details>
+            {importReview && (
+              <fieldset className={styles.editorPanel}>
+                <legend>Confirm import</legend>
+                <p>{importReview.blocks.length} elements will be inserted {position === "end" ? "at the end of the draft" : `before element ${entries.findIndex(entry => String(entry.id) === position) + 1}`}.</p>
+                <p>{importReview.blocks.slice(0, 3).map(labelFor).join(" · ")}</p>
+                <div className={styles.editorActions}>
+                  <button type="button" disabled={entries.length + importReview.blocks.length > 200} onClick={() => {
+                    insert(importReview.blocks);
+                    if (importReview.format === "JSON") setAdvanced(""); else setBulk("");
+                    setImportReview(undefined);
+                  }}>Confirm import</button>
+                  <button type="button" onClick={() => setImportReview(undefined)}>Cancel</button>
+                </div>
+              </fieldset>
+            )}
+            </details>
+            {error && <p role="alert">{error}</p>}
+            {notice && <p role="status">{notice}</p>}
+          </div>
+          <div ref={reading} id="draft-reading-preview" data-reading-scroll data-view={surface} hidden={surface === "compose"} className={canvas.reading}>
+            <h2>Draft reading preview</h2>
+            {blocks.length ? <NativePublication content={{ ...edition, blocks, supportingDocument: representation === "HYBRID" ? pdf?.binding ?? null : null }}
+              profile={presentation} pdfHref={pdf?.href} embedded /> : <p>Added content will appear here.</p>}
+          </div>
+        </div>
+      </form>
+      {!dirty && savedReview && <details className={canvas.issuance}><summary>Review and issue saved draft</summary>{savedReview}</details>}
+    </>
   );
 }

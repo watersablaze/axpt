@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition, isEditableEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
-import { atelierEditionNumber, atelierPresentationPreview } from "@/domains/instruments/atelier/paths";
+import { atelierEditionNumber, atelierPresentationPreview, atelierRegister, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
 import { issue, saveComposition } from "../actions";
 import styles from "../../atelier.module.css";
+import canvas from "./canvas.module.css";
 import Composer from "./Composer";
 
 export default async function ComposePage({ params, searchParams }: {
@@ -22,38 +23,45 @@ export default async function ComposePage({ params, searchParams }: {
   const publication = edition.publication;
   const content = publication ? readNativePayload(publication) : null;
   const draft = isEditableEdition(edition);
+  const savedReview = publication && content ? (
+    <section>
+      <h2>Recipient presentation</h2>
+      {!draft && <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>}
+      <p>Content digest <code>{publication.digest}</code></p>
+      {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
+      {draft && readyToIssue(edition) && (
+        <form action={issue.bind(null, id, number)}>
+          <input type="hidden" name="documentHash" value={edition.document?.contentHash ?? ""} />
+          <input type="hidden" name="digest" value={publication.digest} />
+          <input type="hidden" name="revision" value={publication.revision} />
+          <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>
+          <button type="submit">Seal and issue this edition</button>
+        </form>
+      )}
+    </section>
+  ) : null;
+  const document = edition.document;
   return (
-    <main className={styles.workspace}>
-      <WorkspaceNavigation id={id} edition={number} />
-      <h1>Native composition · Edition {String(number).padStart(2, "0")}</h1>
+    <main className={draft ? canvas.workspace : styles.workspace}>
+      {!draft && <WorkspaceNavigation id={id} edition={number} />}
+      {!draft && <h1>Native composition · Edition {String(number).padStart(2, "0")}</h1>}
       {status === "composition-error" && <p role="alert">The draft could not be saved. Check the block structure, PDF requirements and draft revision.</p>}
       {status === "composition-saved" && <p role="status">Draft saved.</p>}
       {draft && (
-        <section>
-          <h2>Compose</h2>
-          <p>Add editorial elements or import formatted text. For a hybrid edition, admit its PDF from the workspace and save again to bind the exact document.</p>
-          <Composer key={publication?.revision ?? 0} initial={content?.blocks ?? []} mode={publication?.mode ?? (edition.document ? "HYBRID" : "NATIVE")}
+        <>
+          <Composer key={id + ":" + number + ":" + (publication?.revision ?? 0)} draftKey={id + ":" + number}
+            workspaceHref={atelierWorkspace(id, number)} registerHref={atelierRegister} initial={content?.blocks ?? []} mode={publication?.mode ?? (edition.document ? "HYBRID" : "NATIVE")}
             profile={publication?.profile ?? "EDITORIAL"} revision={publication?.revision ?? 0}
-            documentAvailable={Boolean(edition.document)} action={saveComposition.bind(null, id, number)} />
-        </section>
+            edition={{ title: edition.instrument.title, origin: edition.origin.displayName, reference: edition.instrument.reference, edition: number }}
+            pdf={document?.contentHash ? { href: atelierWorkspace(id, number, "/preview/pdf"), binding: {
+              evidenceId: document.id, versionId: edition.version.id, sha256: document.contentHash,
+            } } : undefined}
+            savedPreviewHref={publication ? atelierPresentationPreview(id, number) : undefined}
+            needsDocumentBinding={Boolean(document && publication?.mode === "HYBRID" && !readyToIssue(edition))}
+            savedReview={savedReview} action={saveComposition.bind(null, id, number)} />
+        </>
       )}
-      {publication && content && (
-        <section>
-          <h2>Recipient presentation</h2>
-          <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>
-          <p>Content digest <code>{publication.digest}</code></p>
-          {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
-          {draft && readyToIssue(edition) && (
-            <form action={issue.bind(null, id, number)}>
-              <input type="hidden" name="documentHash" value={edition.document?.contentHash ?? ""} />
-              <input type="hidden" name="digest" value={publication.digest} />
-              <input type="hidden" name="revision" value={publication.revision} />
-              <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>
-              <button type="submit">Seal and issue this edition</button>
-            </form>
-          )}
-        </section>
-      )}
+      {!draft && savedReview}
     </main>
   );
 }

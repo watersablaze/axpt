@@ -14,6 +14,7 @@ export default function OperationsShell({
   permissions: readonly string[]
 }) {
   const pathname = usePathname()
+  const studioCanvas = /^\/admin\/instruments\/atelier\/[^/]+\/compose$/.test(pathname)
   const sharedSurface = pathname === '/admin' || pathname === '/admin/incoming'
   // FW-TXN-1B.6O: External Registration owns its full admin surface.
   const externalRegistrationSurface =
@@ -38,9 +39,7 @@ export default function OperationsShell({
         overflow: "hidden",
       }}
     >
-      <OperationsSidebar
-        permissions={permissions}
-      />
+      {!studioCanvas && <OperationsSidebar permissions={permissions} />}
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col"
         style={{
@@ -50,10 +49,10 @@ export default function OperationsShell({
           overflow: "hidden",
         }}
       >
-        <OperationsHeader />
+        {!studioCanvas && <OperationsHeader />}
         <main
           className={`${externalRegistrationSurface ? styles.transactionImportSurface : sharedSurface ? styles.surface : controlCenterOwnsTopEdge ? styles.controlCenter : ""} min-h-0 min-w-0 flex-1 overflow-auto bg-neutral-950 ${
-            institutionalAccessOwnsSurface ||
+            studioCanvas || institutionalAccessOwnsSurface ||
             communicationsOwnsSurface
               ? 'p-0'
               : `px-3 pb-3 sm:px-6 sm:pb-6 ${
@@ -71,9 +70,7 @@ export default function OperationsShell({
         >
           {children}
         </main>
-        <CommandPalette
-          permissions={permissions}
-        />
+        {!studioCanvas && <CommandPalette permissions={permissions} />}
       </div>
     </div>
   )
