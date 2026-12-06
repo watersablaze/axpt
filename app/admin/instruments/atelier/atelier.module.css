@@ -32,3 +32,15 @@
   background: #242429;
 }
 .workspace textarea:focus-visible { outline: 2px solid #e6cb97; outline-offset: 3px; }
+
+.workspace select { min-height:44px; min-width:0; border:1px solid #666671; border-radius:.4rem; padding:.5rem .7rem; background:#242429; }
+.workspace :is(select, summary):focus-visible { outline:2px solid #e6cb97; outline-offset:3px; }
+.editorPanel { min-width:0; padding:1rem; border:1px solid #55555e; border-radius:.5rem; }
+.editorPanel legend { padding:0 .5rem; color:#e6cb97; font-weight:650; }
+.editorPanel > * + *, .editorStep > * + * { margin-top:.65rem; }
+.editorPanel summary { cursor:pointer; }
+.editorActions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.workspace .editorActions button, .tableEditor button, .editorStep button { background:transparent; color:#f4f4f5; }
+.tableEditor { overflow-x:auto; }
+.tableEditor :is(input, textarea) { min-width:9rem; }
+.tableEditor th, .tableEditor td { padding:.25rem; vertical-align:top; }

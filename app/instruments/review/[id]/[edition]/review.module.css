@@ -1,6 +1,0 @@
-.review { display: grid; gap: .75rem; width: min(calc(100% - 2rem), 64rem); margin: 1rem auto; padding: clamp(1rem, 3vw, 2rem); background: #f7f3ea; color: #251f19; border-radius: .75rem; overflow-wrap: anywhere; }
-.review h1 { font: 500 clamp(1.6rem, 4vw, 2.7rem)/1.15 Georgia, serif; }
-.review a { width: fit-content; min-height: 44px; padding: .65rem 1rem; border-radius: .4rem; background: #3c3122; color: #fff8e9; }
-.review a:focus-visible { outline: 2px solid #594b38; outline-offset: 3px; }
-.review iframe { width: 100%; min-height: 70vh; border: 1px solid #afa594; border-radius: .45rem; }
-@media (max-width: 40rem) { .review iframe { display: none; } }

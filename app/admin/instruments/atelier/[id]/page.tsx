@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { editionResource, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
-import { atelierEditionNumber, atelierRegister, atelierWorkspace } from "@/domains/instruments/atelier/paths";
+import { atelierEditionNumber, atelierPresentationPreview, atelierRegister, atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../operator";
 import { grant, issue, renew, revoke } from "./actions";
 import styles from "../atelier.module.css";
@@ -49,6 +49,7 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
   const now = new Date();
 
 
+  const representation = edition.publication?.mode ?? "DOCUMENTARY";
   return (
     <main className={styles.workspace}>
       <Link href={atelierRegister}>Instrument Register</Link>
@@ -58,13 +59,14 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
       {status && Object.hasOwn(messages, status) && <p role="status">{messages[status]}</p>}
       <section>
         <h2>Native publication</h2>
-        <p>{edition.publication?.mode ?? "Documentary edition"}</p>
+        <p>{representation === "NATIVE" ? "Native" : representation === "HYBRID" ? "Hybrid" : "Documentary"} · {issued ? "Issued · Reviewer access available" : edition.version.status === "DRAFT" ? "Draft · Prepare and preview before issuing" : edition.version.status}</p>
+        {(edition.publication || document) && <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>}
         {(edition.version.status === "DRAFT" || edition.publication) &&
           <Link href={atelierWorkspace(id, number, "/compose")}>{issued ? "Review native publication" : "Compose and preview"}</Link>}
       </section>
       <section>
         <h2>Edition document</h2>
-        <p>{document ? "PDF admitted" : "Awaiting PDF admission"}</p>
+        <p>{representation === "NATIVE" ? "No PDF required for this native edition." : document ? "PDF admitted" : edition.version.status === "DRAFT" ? "Admit the edition PDF before issuance." : "No PDF is available for this edition."}</p>
         {edition.publication?.mode !== "NATIVE" &&
           <Link href={atelierWorkspace(id, number, "/preview")}>{document ? "Review admitted PDF" : "Select and preview PDF"}</Link>}
         {document && !edition.publication && edition.version.status === "DRAFT" && (

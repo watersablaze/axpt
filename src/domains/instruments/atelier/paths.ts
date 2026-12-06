@@ -14,3 +14,5 @@ export function atelierWorkspace(id: string, number: number, suffix = "", status
   if (status) query.set("status", status);
   return atelierRegister + "/" + id + suffix + "?" + query;
 }
+
+export const atelierPresentationPreview = (id: string, number: number) => `/instruments/preview/${id}/${number}`;
