@@ -24,6 +24,7 @@ export type InstrumentGovernanceTransactionClient = Pick<
   | "instrumentRelation"
   | "user"
   | "domainEvent"
+  | "$queryRaw"
 >;
 
 export type InstrumentGovernanceTransactionRunner =

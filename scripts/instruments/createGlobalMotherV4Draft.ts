@@ -10,7 +10,9 @@ import {
   globalMotherV4Definition,
 } from "../../src/domains/instruments/definitions/globalMotherV4Definition";
 
-
+import type {
+  InstrumentGovernanceTransactionClient,
+} from "../../src/domains/instruments/governance/runInstrumentGovernanceTransaction";
 
 const prisma =
   new PrismaClient();
@@ -106,7 +108,10 @@ async function main() {
 
   const result =
     await prisma.$transaction(
-      async tx =>
+      async (
+        tx:
+          InstrumentGovernanceTransactionClient,
+      ) =>
         createGlobalMotherV4DraftWithClient({
           client:
             tx,
