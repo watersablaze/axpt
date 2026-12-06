@@ -19,7 +19,9 @@
 .paper h3 { font-size:1.25rem; margin:1.65rem 0 .5rem; }
 .paper p,.paper ol,.paper ul,.paper blockquote { max-width:68ch; margin:0 0 1.1rem; }
 .paper p,.paper blockquote { white-space:pre-wrap; }
-.paper ol,.paper ul { padding-inline-start:1.6rem; }
+.paper ul { list-style:disc outside; }
+.paper ol { list-style:decimal outside; }
+.paper ol,.paper ul { padding-inline-start:1.75rem; }
 .paper li + li { margin-top:.4rem; }
 .byline { color:var(--accent); font-family:Georgia,serif; font-style:italic; }
 .paper blockquote { border-inline-start:2px solid var(--accent); background:#eeeee6; padding:1rem 1.2rem; }
