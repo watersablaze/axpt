@@ -2,7 +2,7 @@ import WorkspaceNavigation from "../WorkspaceNavigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
-import { getEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
+import { getEdition, isEditableEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { atelierEditionNumber, atelierPresentationPreview } from "@/domains/instruments/atelier/paths";
 import { requireAtelierOperator } from "../../operator";
@@ -21,8 +21,7 @@ export default async function ComposePage({ params, searchParams }: {
   if (!edition) notFound();
   const publication = edition.publication;
   const content = publication ? readNativePayload(publication) : null;
-  const draft = edition.version.status === "DRAFT";
-  const canIssue = draft && edition.instrument.status === "DRAFT";
+  const draft = isEditableEdition(edition);
   return (
     <main className={styles.workspace}>
       <WorkspaceNavigation id={id} edition={number} />
@@ -43,9 +42,10 @@ export default async function ComposePage({ params, searchParams }: {
           <h2>Recipient presentation</h2>
           <Link href={atelierPresentationPreview(id, number)}>Open full-page recipient preview</Link>
           <p>Content digest <code>{publication.digest}</code></p>
-          {canIssue && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
-          {canIssue && readyToIssue(edition) && (
+          {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
+          {draft && readyToIssue(edition) && (
             <form action={issue.bind(null, id, number)}>
+              <input type="hidden" name="documentHash" value={edition.document?.contentHash ?? ""} />
               <input type="hidden" name="digest" value={publication.digest} />
               <input type="hidden" name="revision" value={publication.revision} />
               <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>

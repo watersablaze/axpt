@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { issueEdition, admitEdition } from "@/domains/instruments/atelier/commands";
@@ -8,7 +9,7 @@ import { atelierWorkspace } from "@/domains/instruments/atelier/paths";
 import { maxDocumentBytes } from "@/domains/instruments/atelier/document";
 import { field, requireAtelierOperator } from "../operator";
 
-import { saveNativeDraft } from "@/domains/instruments/atelier/nativeCommands";
+import { prepareSubsequentEdition, saveNativeDraft } from "@/domains/instruments/atelier/nativeCommands";
 
 export async function admit(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
@@ -25,7 +26,7 @@ export async function admit(id: string, number: number, form: FormData) {
 export async function issue(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await issueEdition(prisma, id, number, actor.userId, field(form, "basis"), field(form, "digest"), Number(field(form, "revision")));
+    await issueEdition(prisma, id, number, actor.userId, field(form, "basis"), field(form, "digest"), Number(field(form, "revision")), field(form, "documentHash"));
   } catch {
     redirect(atelierWorkspace(id, number, "", "issue"));
   }
@@ -92,4 +93,16 @@ export async function saveComposition(id: string, number: number, form: FormData
     redirect(atelierWorkspace(id, number, "/compose", "composition-error"));
   }
   redirect(atelierWorkspace(id, number, "/compose", "composition-saved"));
+}
+
+
+export async function prepareEdition(id: string, sourceNumber: number) {
+  const actor = await requireAtelierOperator();
+  let draftNumber: number;
+  try {
+    draftNumber = await prepareSubsequentEdition(prisma, id, sourceNumber, actor.userId, randomUUID());
+  } catch {
+    redirect(atelierWorkspace(id, sourceNumber, "", "edition-draft-error"));
+  }
+  redirect(atelierWorkspace(id, draftNumber, "", "edition-draft-ready"));
 }

@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@axpt/source-authority-join";
-import { getEdition, serializable } from "./commands";
-import { nativePayload, parseNativeBlocks, publicationDigest } from "./nativeContent";
+import { getEdition, isEditableEdition, isIssued, serializable } from "./commands";
+import { nativePayload, parseNativeBlocks, publicationDigest, readNativePayload } from "./nativeContent";
+
+import { createInstrumentDraftVersionWithClient } from "../commands/createInstrumentDraftVersionWithClient";
 
 export async function saveNativeDraft(client: PrismaClient, id: string, number: number, expectedRevision: number, mode: string, profile: string, input: string) {
   const blocks = parseNativeBlocks(input);
@@ -10,7 +12,7 @@ export async function saveNativeDraft(client: PrismaClient, id: string, number: 
 
   await client.$transaction(async tx => {
     const edition = await getEdition(tx, id, number);
-    if (!edition || edition.version.status !== "DRAFT" || edition.publication?.sealedAt ||
+    if (!edition || !isEditableEdition(edition) || edition.publication?.sealedAt ||
         (edition.publication?.revision ?? 0) !== expectedRevision) throw new Error("Draft changed. Reload and try again.");
     if (mode === "NATIVE" && edition.document) throw new Error("Select hybrid to retain the admitted document");
     if (blocks.some(block => block.type === "document") && (mode !== "HYBRID" || !edition.document)) {
@@ -37,3 +39,36 @@ export async function saveNativeDraft(client: PrismaClient, id: string, number: 
   }, serializable);
 }
 
+
+
+export async function prepareSubsequentEdition(client: PrismaClient, id: string, sourceNumber: number, actor: string, correlationId: string) {
+  return client.$transaction(async tx => {
+    const source = await getEdition(tx, id, sourceNumber);
+    if (!source || !isIssued(source) || source.instrument.currentVersion !== sourceNumber) {
+      throw new Error("The current issued edition is required");
+    }
+    const { draft } = await createInstrumentDraftVersionWithClient({
+      client: tx,
+      instrumentReference: source.instrument.reference,
+      sourceVersionNumber: sourceNumber,
+      createdByUserId: actor,
+      correlationId,
+    });
+    if (source.publication) {
+      const previous = readNativePayload(source.publication);
+      const blocks = previous.blocks.filter(block => block.type !== "document");
+      if (blocks.length) {
+        const payload = nativePayload.parse({
+          format: previous.format, instrumentId: id, versionId: draft.id, edition: draft.number,
+          reference: source.instrument.reference, title: source.instrument.title, origin: source.origin.displayName,
+          mode: previous.mode, blocks, supportingDocument: null,
+        });
+        await tx.instrumentNativePublication.create({ data: {
+          versionId: draft.id, mode: previous.mode, profile: source.publication.profile,
+          payload, digest: publicationDigest(payload),
+        } });
+      }
+    }
+    return draft.number;
+  }, serializable);
+}
