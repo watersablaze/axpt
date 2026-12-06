@@ -19142,3 +19142,25 @@ strong {
   margin-inline:0;
   padding-inline:clamp(.9rem,2.5vw,1.6rem);
 }
+
+/* Keep the register palette on the entire LOE center, including an empty queue. */
+.workspace .center:has(.centerInner[data-fw-module="loe"]),
+.workspace .center .centerInner[data-fw-module="loe"],
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  background: #e7f0f2;
+  color: #173442;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead :is(h1,p,.micro) {
+  color: #173442;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  opacity: 1;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  border-color: #b9ccd2;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead .awarenessToggle {
+  background: #d6e6eb;
+  color: #173442;
+  border-color: #7897a4;
+}

@@ -1,9 +1,9 @@
 export const KOMAAS_ROYAL_INTRODUCTION_STREAM = "KOMAAS_ROYAL_INTRODUCTION";
 export const ROYAL_INTRODUCTION_SLOTS = ["royal-01", "royal-02", "royal-03", "royal-04", "royal-05"] as const;
-export type RoyalIntroductionSlot = typeof ROYAL_INTRODUCTION_SLOTS[number];
+export type RoyalIntroductionSlot = string;
 
 export function isRoyalIntroductionSlot(value: unknown): value is RoyalIntroductionSlot {
-  return typeof value === "string" && ROYAL_INTRODUCTION_SLOTS.some(slot => slot === value);
+  return typeof value === "string" && (ROYAL_INTRODUCTION_SLOTS.some(slot => slot === value) || /^royal-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value));
 }
 
 export const INTRODUCTION_CONSENTS = ["PENDING", "RECORDED", "DECLINED", "WITHDRAWN"] as const;
@@ -19,9 +19,9 @@ export type RoyalIntroduction = Record<typeof ROYAL_FIELDS[number][0], string> &
   consent: typeof INTRODUCTION_CONSENTS[number];
   standing: typeof INTRODUCTION_STANDINGS[number];
 };
-export type RoyalIntroductionRecord = { revision: string; updatedAt: string; details: RoyalIntroduction };
+export type RoyalIntroductionRecord = { slot: RoyalIntroductionSlot; revision: string; updatedAt: string; details: RoyalIntroduction };
 export type RoyalIntroductionSave = (input: {
-  slot: RoyalIntroductionSlot; revision: string | null; details: RoyalIntroduction;
+  slot: RoyalIntroductionSlot | null; revision: string | null; details: RoyalIntroduction;
 }) => Promise<RoyalIntroductionRecord>;
 
 export function parseRoyalIntroduction(raw: unknown): RoyalIntroduction {

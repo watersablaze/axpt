@@ -34,3 +34,6 @@
 .detail dl { gap:.7rem; margin:.9rem 0; }
 .detail dl > div { padding-top:.35rem; }
 .detail .state { color:#284f65; font-weight:650; }
+
+.root { background:#e7f0f2; color:#173442; }
+.root :is(h2,h3,a) { color:#173442; }

@@ -97,3 +97,5 @@ export function matterForDisplayEntry(rows: readonly KomaasLoeMatter[], displayE
   if(matches.length!==1 || !matches[0].memberId || /^(asset|royal)-\d+$/.test(matches[0].memberId)) return null;
   return matches[0];
 }
+
+export const KOMAAS_COMMERCIAL_INTRODUCTION_STREAM = "KOMAAS_COMMERCIAL_INTRODUCTION";
