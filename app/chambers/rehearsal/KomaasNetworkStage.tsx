@@ -21,6 +21,9 @@ export type KomaasNetworkEntry = Readonly<{
   loeStatus: "NOT_ISSUED" | "NOT_APPLICABLE";
   evidence: string;
   currentLoeLabel?: string;
+  title?: string;
+  actionHeading?: "Your next action" | "Awaiting another participant" | "Recorded milestone" | "Administrative preview";
+  recordParticulars?: boolean;
 }>;
 
 const companies: readonly KomaasNetworkEntry[] = [
@@ -33,7 +36,7 @@ const companies: readonly KomaasNetworkEntry[] = [
 const royal: readonly KomaasNetworkEntry[] = Array.from({ length: 5 }, (_, index) => ({
   id: `royal-0${index + 1}`,
   kind: "ROYAL_INTRODUCTION" as const,
-  name: `Royal introduction ${String(index + 1).padStart(2, "0")}`,
+  name: `Prepared place ${String(index + 1).padStart(2, "0")}`,
   territory: "Institution and jurisdiction pending",
   sourcePosture: "Five-Queen meeting proposed by King Komana",
   qualification: "Individual identity and representative capacity pending",
@@ -65,7 +68,7 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
       <div><h2>Relationship register</h2>
         <div className={composition.meta}>
           <span>{entries.filter(entry => entry.kind === "ASSET_GROUP").length} commercial</span>
-          <span>{entries.filter(entry => entry.kind === "ROYAL_INTRODUCTION").length} Royal introductions</span>
+          <span>{entries.filter(entry => entry.kind === "ROYAL_INTRODUCTION").length} Institutional introductions</span>
         </div>
       </div>
       {creation && <div className={composition.actions} aria-label="Create relationship">{creation(openMatter)}</div>}
@@ -73,23 +76,28 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
     <section className={styles.directory} aria-label="Network relationships">
       <div className={styles.tabs} role="group" aria-label="Relationship group">
         <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => selectGroup("ASSET_GROUP")}>Commercial institutions</button>
-        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => selectGroup("ROYAL_INTRODUCTION")}>Royal introductions</button>
+        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => selectGroup("ROYAL_INTRODUCTION")}>Institutional introductions</button>
       </div>
+      {group === "ROYAL_INTRODUCTION" && <section className={composition.recordBlock} aria-label="The Five Queens">
+        <h3>The Five Queens</h3>
+        <p>Five places have been prepared in recognition of the Queens you wish to introduce. Kindly record each individual's genuine particulars, represented institution and participation standing within her respective record.</p>
+      </section>}
       <div className={composition.cards}>
         {members.map(entry => <article className={composition.card} key={entry.id} data-selected={selectedId === entry.id}>
           <div>
             <h3>{entry.name}</h3>
+            {entry.title && <p>{entry.title}</p>}
             <p className={composition.standing}>{entry.qualification}</p>
             {entry.territory && <p>{entry.territory}</p>}
             {entry.currentLoeLabel && <p>LOE · {entry.currentLoeLabel}</p>}
-            <p>{entry.coordinationAction}</p>
+            <p><strong>{entry.actionHeading ?? "Recorded milestone"}</strong> · {entry.coordinationAction}</p>
           </div>
           <div className={composition.actions}>
             <RelationshipDialog title="Inspect details">
               {() => <KomaasNetworkInspector entry={entry} />}
             </RelationshipDialog>
             <button type="button" className={composition.primary} disabled={!navigate}
-              onClick={() => openMatter(entry.id)}>Open in Matters</button>
+              onClick={() => openMatter(entry.id)}>{entry.recordParticulars ? "Record particulars" : "Open in Matters"}</button>
           </div>
         </article>)}
       </div>
@@ -101,10 +109,11 @@ export function KomaasNetworkInspector({ entry }: Readonly<{ entry: KomaasNetwor
   return <section className={styles.inspector} aria-label="Selected Komaas relationship">
     <p className={styles.eyebrow}>SELECTED RELATIONSHIP</p>
     <h3>{entry.name}</h3>
+            {entry.title && <p>{entry.title}</p>}
     <dl>
       <div><dt>Source posture</dt><dd>{entry.sourcePosture}</dd></div>
       <div><dt>Qualification</dt><dd>{entry.qualification}</dd></div>
-      <div><dt>Next action</dt><dd>{entry.coordinationAction}</dd></div>
+      <div><dt>{entry.actionHeading ?? "Recorded milestone"}</dt><dd>{entry.coordinationAction}</dd></div>
       {entry.product ? <div><dt>Proposed product</dt><dd>Diamonds · {entry.proposedCarats?.toLocaleString("en-US")} carats, not verified</dd></div> : null}
       <div><dt>FW LOE</dt><dd>{entry.loeStatus === "NOT_ISSUED" ? (entry.currentLoeLabel ?? "No authorized LOE standing available") : "Not applicable to royal introduction"}</dd></div>
       <div><dt>Documentary posture</dt><dd>{entry.evidence}</dd></div>

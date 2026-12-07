@@ -29,3 +29,16 @@
 .qualification ul { margin:.5rem 0 .1rem; padding-inline-start:1.25rem; }
 .confirmation { padding:.5rem .7rem; color:#154b36; background:#dceee3; border-left:3px solid #31785b; }
 @media (max-width:640px) { .card { grid-template-columns:minmax(0,1fr); } .toolbar .actions { width:100%; } }
+
+.voice {
+  margin-block: .75rem;
+  padding: .8rem;
+  background: #f5efe1;
+  color: #223e31;
+  border: 1px solid #ccba8c;
+  border-radius: .4rem;
+  overflow-wrap: anywhere;
+}
+.voice h2 { font: 600 1.1rem/1.3 Georgia, serif; margin: 0 0 .5rem; }
+.voice p { margin: .35rem 0 .65rem; line-height: 1.45; }
+.voice strong { font-size: .8rem; }

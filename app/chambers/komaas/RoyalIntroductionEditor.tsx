@@ -31,10 +31,10 @@ export function RoyalIntroductionEditor({ slot, record, save, preview, onReturn,
   const [savedClosed, setSavedClosed] = useState(closed);
   const canEdit = preview || Boolean(save);
   const [editing, setEditing] = useState(!record || preview);
-  const consentLabels = { PENDING: "Consent pending", RECORDED: "Consent recorded", DECLINED: "Consent declined", WITHDRAWN: "Consent withdrawn" };
-  const standingLabels = { PREPARATION: "In preparation", READY: "Ready for introduction", INTRODUCED: "Introduced", CLOSED: "Closed" };
-  if (!editing && recordSlot && updatedAt) return <section className={composition.recordBlock} aria-label="Royal introduction record">
-    <h3>{values.name}</h3>
+  const consentLabels = { PENDING: "Awaiting confirmation", RECORDED: "Participation confirmed", DECLINED: "Participation declined", WITHDRAWN: "Consent withdrawn" };
+  const standingLabels = { PREPARATION: "Particulars in preparation", READY: "Ready to introduce", INTRODUCED: "Introduction made", CLOSED: "Relationship record closed" };
+  if (!editing && recordSlot && updatedAt) return <section className={composition.recordBlock} aria-label="Institutional introduction record">
+    <h3>{values.name}{values.title && <> · {values.title}</>}</h3>
     {message && <p className={composition.confirmation} role="status">{message}</p>}
     <p>{standingLabels[values.standing]} · {consentLabels[values.consent]}</p>
     <p>{{ PREPARATION: "Confirm consent and representative details.", READY: "Coordinate the introduction when the participants are ready.",
@@ -89,7 +89,7 @@ export function RoyalIntroductionEditor({ slot, record, save, preview, onReturn,
           ? <textarea maxLength={maximum} value={values[key]} onChange={event => setValues({ ...values, [key]: event.target.value })} />
           : <input required={key === "name"} maxLength={maximum} value={values[key]} onChange={event => setValues({ ...values, [key]: event.target.value })} />}
       </label>)}
-      <label>Participation confirmation
+      <label>Participation consent
         <select value={values.consent} onChange={event => {
           const consent = INTRODUCTION_CONSENTS.find(value => value === event.target.value);
           if (consent) setValues({ ...values, consent });
@@ -97,7 +97,7 @@ export function RoyalIntroductionEditor({ slot, record, save, preview, onReturn,
           {INTRODUCTION_CONSENTS.map(value => <option key={value} value={value}>{consentLabels[value]}</option>)}
         </select>
       </label>
-      <label>Introduction progress
+      <label>Relationship progress
         <select value={values.standing} onChange={event => {
           const standing = INTRODUCTION_STANDINGS.find(value => value === event.target.value);
           if (standing) setValues({ ...values, standing });

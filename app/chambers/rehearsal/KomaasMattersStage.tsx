@@ -119,7 +119,7 @@ export function KomaasMattersStage({
       <div className={composition.actions} role="group" aria-label="Matter group">
         <button type="button" aria-pressed={diamond}
           onClick={() => { const first = entries.find(item => item.kind === "ASSET_GROUP"); if (first) select(first.id); }}>Commercial coordination</button>
-        <button type="button" aria-pressed={!diamond} onClick={() => select("royal-01")}>Royal introductions</button>
+        <button type="button" aria-pressed={!diamond} onClick={() => select("royal-01")}>Institutional introductions</button>
       </div>
     </header>
 
@@ -143,8 +143,9 @@ export function KomaasMattersStage({
           {diamond ? "COMMERCIAL COORDINATION" : "INSTITUTIONAL COORDINATION"}
         </p>
         <h3>{entry.name}</h3>
+        {entry.title && <p>{entry.title}</p>}
         <p>{entry.qualification}</p>
-        <p><strong>Next action</strong> · {entry.coordinationAction}</p>
+        <p><strong>{entry.actionHeading ?? "Recorded milestone"}</strong> · {entry.coordinationAction}</p>
         </div>
 
         {diamond && <div className={styles.switcher}><KomaasLoeDialog organization={entry.name} /></div>}

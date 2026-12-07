@@ -1,6 +1,7 @@
 "use client";
 import { matterForDisplayEntry, parseNomination, type KomaasLoeMatter, type NominationInput } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import { komaasLoePassage } from "@/domains/institutions/french-ward/commercial/loe/komaasLoePassage";
+import composition from "./relationship-workspace.module.css";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RelationshipDialog } from "./RelationshipDialog";
@@ -33,6 +34,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
     router.refresh();
     return result;
   }
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [selectedId, onSelect] = useState(KOMAAS_NETWORK_ENTRIES[0].id);
   const [introductions, setIntroductions] = useState(royalIntroductions);
   const canonical = loeMatters ?? [];
@@ -43,7 +45,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   const entries: KomaasNetworkEntry[] = [
     ...KOMAAS_NETWORK_ENTRIES.filter(item => item.kind !== "ASSET_GROUP" || byEntry.has(item.id) ||
       !dynamicNames.has(normalized(item.name))).map(item => introductions[item.id] ? {
-      ...item, name: introductions[item.id].details.name,
+      ...item, name: introductions[item.id].details.name, title: introductions[item.id].details.title,
       territory: introductions[item.id].details.jurisdiction || item.territory,
     } : item),
     ...(loeMatters ?? []).filter(matter => matter.displayEntryId.startsWith("member:")).map(matter => ({
@@ -53,7 +55,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       product: null, loeStatus: "NOT_ISSUED" as const, evidence: "Canonical coordination member record",
     })),
     ...Object.values(introductions).filter(record => !KOMAAS_NETWORK_ENTRIES.some(item => item.id === record.slot)).map(record => ({
-      id: record.slot, kind: "ROYAL_INTRODUCTION" as const, name: record.details.name,
+      id: record.slot, kind: "ROYAL_INTRODUCTION" as const, name: record.details.name, title: record.details.title,
       territory: record.details.jurisdiction, sourcePosture: "Introduction preparation register",
       qualification: record.details.standing === "CLOSED" ? "Closed" : "Preparation record",
       coordinationAction: "Open the saved introduction", proposedCarats: null,
@@ -76,13 +78,26 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   const relationships = entries.map(item => {
     const matter = byEntry.get(item.id);
     const introduction = introductions[item.id];
+    if (nominationPreview) return { ...item, qualification: "Administrative preview",
+      currentLoeLabel: undefined, actionHeading: "Administrative preview" as const,
+      recordParticulars: item.kind === "ROYAL_INTRODUCTION" && !introduction,
+      coordinationAction: "Open in Matters to review the presentation." };
     if (introduction) return { ...item,
+      actionHeading: introduction.details.standing === "PREPARATION" && saveRoyalIntroduction
+        ? "Your next action" as const : introduction.details.standing === "READY" || introduction.details.standing === "PREPARATION"
+          ? "Awaiting another participant" as const : "Recorded milestone" as const,
       qualification: { PREPARATION: "In preparation", READY: "Ready for introduction", INTRODUCED: "Introduced", CLOSED: "Closed" }[introduction.details.standing],
-      coordinationAction: { PREPARATION: "Confirm representative details and consent", READY: "Coordinate the introduction", INTRODUCED: "Review the continuing relationship record", CLOSED: "View the closed record" }[introduction.details.standing],
+      coordinationAction: { PREPARATION: saveRoyalIntroduction ? "Open in Matters to edit particulars and record consent." : "Await the coordinator’s particulars and consent record.", READY: "Await the participants’ introduction. Open in Matters to inspect the record.", INTRODUCED: "Open in Matters to review the continuing relationship.", CLOSED: "Open in Matters to view the closed record." }[introduction.details.standing],
+    };
+    if (!matter && item.kind === "ROYAL_INTRODUCTION") return { ...item,
+      recordParticulars: Boolean(saveRoyalIntroduction),
+      actionHeading: saveRoyalIntroduction ? "Your next action" as const : "Awaiting another participant" as const,
+      coordinationAction: saveRoyalIntroduction ? "Record particulars in Matters." : "Await the coordinator’s record of particulars and consent.",
     };
     if (!matter) return item.kind === "ASSET_GROUP" ? { ...item, currentLoeLabel: preparationByEntry.has(item.id) ? "Awaiting admission" : "Introduction unresolved",
+      actionHeading: !preparationByEntry.has(item.id) && saveCommercial ? "Your next action" as const : "Awaiting another participant" as const,
       coordinationAction: preparationByEntry.has(item.id) ? "French-Ward must review the preparation" :
-        "Chamber coordinator must prepare the commercial introduction" } : item;
+        saveCommercial ? "Open in Matters and prepare the commercial introduction." : "Await the coordinator’s commercial introduction." } : item;
     const passage = komaasLoePassage(matter);
     const latest = matter.receipts?.[0];
     const standing = passage === "received" ? "Submission received"
@@ -91,10 +106,12 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       : passage === "recipient" ? "Invitation issued" : passage === "review" ? "Awaiting French-Ward review" : passage === "nominate" ? "Ready for nomination" : "Nomination unavailable";
     return { ...item, name: matter.displayName, qualification: "Admitted for coordination · Commercial qualification separate",
       currentLoeLabel: standing,
+      actionHeading: passage === "nominate" ? "Your next action" as const :
+        passage === "recipient" || passage === "review" ? "Awaiting another participant" as const : "Recorded milestone" as const,
       coordinationAction: {
-        received: "Inspect the recorded receipt", recipient: "Designated recipient must submit the expression",
-        review: "French-Ward must review and authorize issuance", nominate: "Chamber coordinator must submit the nomination",
-        inactive: "Chamber coordinator must inspect the recorded standing before further action",
+        received: "Open Matters to inspect recorded receipts.", recipient: "Designated recipient must submit the expression",
+        review: "French-Ward must review and authorize issuance", nominate: "Open Matters and prepare the LOE nomination.",
+        inactive: "Open Matters to inspect the standing and any recorded receipts.",
       }[passage],
     };
   });
@@ -116,10 +133,16 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   return <div className={styles.rehearsalRoot}><SharedChamberShell
     identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
-    stageByPlace={{home:<KomaasHomeStage entries={relationships} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
+    directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
+      <h2>Chamber Voice</h2>
+      <strong>{entry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
+      <p>{entry.coordinationAction}</p>
+      <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>
+    </section>}
+    stageByPlace={{home:<KomaasHomeStage welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={relationships} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
       network:<KomaasNetworkStage entries={relationships} selectedId={entry.id} onSelect={onSelect} creation={openMatter => <>
-        {saveCommercial && <CommercialPreparationDialog save={saveCommercial} />}
-        {(saveIntroduction || nominationPreview) && <RelationshipDialog title="New Royal Introduction">
+        {(saveCommercial || nominationPreview) && <CommercialPreparationDialog save={nominationPreview ? undefined : saveCommercial} preview={nominationPreview} />}
+        {(saveIntroduction || nominationPreview) && <RelationshipDialog title="New Institutional Introduction">
           {close => <RoyalIntroductionEditor slot={null} save={saveIntroduction} preview={nominationPreview}
             onReturn={close} onOpen={id => { close(); openMatter(id); }} />}
         </RelationshipDialog>}
@@ -130,7 +153,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
         presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}
         commercialAction={preparationByEntry.has(entry.id)
           ? <a href={"/chambers/komaas/institutions?record=" + encodeURIComponent(preparationByEntry.get(entry.id)!)}>Inspect preparation</a>
-          : entry.kind === "ASSET_GROUP" && !selectedMatter && saveCommercial
+          : entry.kind === "ASSET_GROUP" && !selectedMatter && saveCommercial && !nominationPreview
             ? <CommercialPreparationDialog name={entry.name} save={saveCommercial} /> : undefined}
         nominator={nominator}
         royalIntroduction={introductions[entry.id]} saveRoyalIntroduction={saveIntroduction}/>
