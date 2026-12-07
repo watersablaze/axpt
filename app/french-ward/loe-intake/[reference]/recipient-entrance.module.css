@@ -1,0 +1,10 @@
+.entrance { display: grid; gap: .85rem; max-width: 32rem; padding: clamp(1rem, 4vw, 2rem);
+  border-radius: .75rem; background: #f5f2e9; color: #17251f; border: 1px solid #a7b1a9; }
+.entrance h2, .entrance p { margin: 0; color: inherit; }
+.entrance label { font-weight: 650; }
+.entrance input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .65rem;
+  border: 1px solid #66796b; border-radius: .4rem; background: #fff; color: #17251f; }
+.entrance button { justify-self: start; min-height: 2.75rem; padding: .65rem 1rem;
+  border: 1px solid #174637; border-radius: .4rem; background: #174637; color: #fff; font-weight: 650; }
+.entrance button:disabled { opacity: .65; }
+.entrance :focus-visible { outline: 2px solid #086a59; outline-offset: 3px; }

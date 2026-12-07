@@ -11,6 +11,7 @@ import {
   loeParticipationStatement,
   LOE_NON_BINDING_DECLARATION,
 } from "./loeEthicalDeclaration";
+import { validateLoeParticulars } from "@/domains/institutions/french-ward/commercial/loe/validateLoeParticulars";
 import styles from "./loe-intake.module.css";
 
 type Choice = Readonly<{
@@ -103,17 +104,18 @@ const sections: readonly {
       },
       {
         key: "classification",
-        label: "Type of diamonds",
+        label: "Resource or service classification",
         required: true,
         options: choices([
           ["ROUGH", "Natural rough diamonds"],
           ["POLISHED", "Natural polished diamonds"],
           ["LAB_GROWN", "Laboratory-grown diamonds"],
+          ["OTHER_NATURAL_RESOURCE", "Other natural resource"],
           ["TO_CONFIRM", "To be confirmed"],
           ["SERVICES_ONLY", "Services only"],
         ]),
       },
-      { key: "quantity", label: "Quantity available (carats), if known" },
+      { key: "quantity", label: "Quantity available, if known (carats for diamonds)" },
       { key: "origin", label: "Country of origin, if known" },
       { key: "location", label: "Current location of resources" },
       {
@@ -152,7 +154,7 @@ const sections: readonly {
           ["LICENCE", "Mining or trading licence"],
           ["OWNERSHIP", "Ownership documents"],
           ["CUSTODY", "Custody / SKR documents"],
-          ["CERTIFICATES", "Diamond certificates"],
+          ["CERTIFICATES", "Resource certificates or assays"],
           ["EXPORT", "Export documents"],
           ["PREPARING", "Documents in preparation"],
           ["TO_CONFIRM", "Document availability to be confirmed"],
@@ -202,14 +204,16 @@ type Props = Readonly<{
   context: LoePresentationContext;
   values: Record<string, string>;
   onChange: (value: Record<string, string>) => void;
+  recipientEmail?: string;
   protectedSubmit?: (particulars: Record<string, string>) => Promise<void>;
 }>;
 
 export function LoeIntakeForm({
-  context, values, onChange, protectedSubmit,
+  context, values, onChange, protectedSubmit, recipientEmail,
 }: Props) {
   const [submitting, setSubmitting] = useState(false);
-  const [submissionFailed, setSubmissionFailed] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [reopenRequired, setReopenRequired] = useState(false);
   const [active, setActive] = useState(0);
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [companionOpen, setCompanionOpen] = useState(false);
@@ -222,6 +226,7 @@ export function LoeIntakeForm({
   }
 
   function read(key: string) {
+    if (key === "email" && recipientEmail) return recipientEmail;
     return values[key] ??
       (key === "legalName" ? context.organization : "");
   }
@@ -311,7 +316,7 @@ export function LoeIntakeForm({
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 
     if (field.key === "quantity")
-      return Number.isFinite(Number(text)) && Number(text) > 0;
+      return /^\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text)) && Number(text) > 0;
 
     if (field.options) {
       const selected = field.multiple
@@ -346,6 +351,11 @@ export function LoeIntakeForm({
   const affirmed = affirmations.every(
     key => read(key) === "true"
   );
+
+  const payload = { ...values, legalName: read("legalName"), email: read("email") };
+  const validation = validateLoeParticulars(payload);
+  const ready = complete && affirmed && validation.ok;
+  const fieldLabels = new Map(sections.flatMap(section => section.fields.map(field => [field.key, field.label] as const)));
 
   const completion = [
     ...sectionCompletion,
@@ -592,6 +602,7 @@ export function LoeIntakeForm({
                   value={read(field.key)}
                   aria-required={required(field)}
                   type={field.key === "email" ? "email" : "text"}
+                  readOnly={field.key === "email" && Boolean(recipientEmail)}
                   inputMode={field.key === "quantity" ? "decimal" : undefined}
                   onChange={e => update(field.key, e.target.value)}
                 />
@@ -732,24 +743,32 @@ export function LoeIntakeForm({
         </label>
 
         <p role="status">
-          {complete && affirmed
-            ? "Preview particulars complete · Not submitted"
-            : "Required particulars or affirmations remain outstanding."}
+          {!protectedSubmit ? "Preview · Sample particulars only" :
+            submitting ? "Submitting…" : ready ? "Ready to submit" : "Review the required particulars and affirmations."}
         </p>
 
-        <button type="button" disabled={!protectedSubmit || !complete || !affirmed || submitting}
+        {protectedSubmit && complete && affirmed && !validation.ok && <ul aria-label="Particulars to review">
+          {validation.issues.map(issue => <li key={issue.field + issue.code}>
+            Review {fieldLabels.get(issue.field) ?? "the institutional affirmations"}.
+          </li>)}
+        </ul>}
+        {protectedSubmit && <button className={styles.submitLoe} type="button"
+          disabled={!ready || submitting || reopenRequired}
           onClick={async () => {
-            if (!protectedSubmit || !complete || !affirmed || submitting) return;
-            setSubmitting(true); setSubmissionFailed(false);
-            try { await protectedSubmit({ ...values, legalName: read("legalName") }); }
-            catch { setSubmissionFailed(true); }
-            finally { setSubmitting(false); }
+            if (!ready || submitting || reopenRequired) return;
+            setSubmitting(true);
+            setSubmissionError(null);
+            try { await protectedSubmit(payload); }
+            catch (error) {
+              const message = error instanceof Error ? error.message : "Contact your reviewer before trying again.";
+              setReopenRequired(!message.startsWith("Review the particulars"));
+              setSubmissionError(message);
+            } finally { setSubmitting(false); }
           }}>
-          Submit Letter of Expression
-        </button>
-        <small>
-          {submissionFailed ? "Submission could not be confirmed." : protectedSubmit ? "A receipt appears after submission is confirmed." : "Submission is unavailable in this preview."}
-        </small>
+          {submitting ? "Submitting…" : "Submit Letter of Expression"}
+        </button>}
+        {submissionError && <p role="alert">{submissionError}</p>}
+        {protectedSubmit && !submissionError && <small>A persistent receipt appears after acceptance.</small>}
       </section>
     }
 

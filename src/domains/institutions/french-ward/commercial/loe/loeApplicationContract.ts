@@ -48,6 +48,7 @@ export type KomaasLoeReceipt = Readonly<{
   nomination: LoeMilestone;
   invitation: LoeMilestone | null;
   submission: LoeMilestone | null;
+  nominationState?: string;
   invitationStatus?: "REVOKED" | "EXPIRED";
 }>;
 
@@ -86,8 +87,9 @@ export type KomaasLoeMatter = Readonly<{
   receipts?: readonly KomaasLoeReceipt[];
 }>;
 export type LoeReviewRow = ReturnType<typeof approvalRow> & {
+  nominatorName?: string;
   institutionName?: string;
-  invitation?: { reference: string; status: string };
+  invitation?: { reference: string; status: string; deliveryAccepted?: boolean; canRetry?: boolean };
   submissionReference?: string;
 };
 
@@ -97,3 +99,5 @@ export function matterForDisplayEntry(rows: readonly KomaasLoeMatter[], displayE
   if(matches.length!==1 || !matches[0].memberId || /^(asset|royal)-\d+$/.test(matches[0].memberId)) return null;
   return matches[0];
 }
+
+export const KOMAAS_COMMERCIAL_INTRODUCTION_STREAM = "KOMAAS_COMMERCIAL_INTRODUCTION";

@@ -30,21 +30,40 @@ export async function POST(request: Request, context: { params: Promise<{ refere
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return Response.json({ error: "LOE_SUBMISSION_INVALID" }, { status: 400, headers });
   }
-  const { credential, particulars } = raw as Record<string, unknown>;
+  const { credential, particulars, checkReceipt } = raw as Record<string, unknown>;
   if (!/^LOE-[a-f0-9-]{36}$/i.test(reference) || Object.keys(raw).length !== 2 ||
-      typeof credential !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(credential) || !particulars) {
+      typeof credential !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(credential) || (checkReceipt !== true && !particulars)) {
     return Response.json({ error: "LOE_SUBMISSION_INVALID" }, { status: 400, headers });
+  }
+  const credentialHash = createHash("sha256").update(credential).digest("hex");
+  if (checkReceipt === true) {
+    if (particulars !== undefined) return Response.json({ error: "LOE_SUBMISSION_INVALID" }, { status: 400, headers });
+    const invitation = await prisma.frenchWardLoeInvitation.findFirst({
+      where: { reference, credentialHash, recipientUserId: principal.userId, recipientEmail: principal.email },
+      select: { status: true, frenchWardLoeSubmissionInvitationIdBack: { select: { reference: true } } },
+    });
+    if (!invitation) return Response.json({ error: "LOE_ACCESS_DENIED" }, { status: 403, headers });
+    const persisted = invitation.frenchWardLoeSubmissionInvitationIdBack;
+    if (invitation.status === "CONSUMED" && persisted)
+      return Response.json(persisted, { headers });
+    return Response.json({ error: invitation.status === "ISSUED" && !persisted
+      ? "LOE_RECEIPT_NOT_FOUND" : "LOE_SUBMISSION_NOT_CONFIRMED" }, { status: 409, headers });
   }
   try {
     const receipt = await submitLoeExpressionWithClient({
       client: prisma, sessionId: session.persistedSessionId,
-      reference, credentialHash: createHash("sha256").update(credential).digest("hex"),
+      reference, credentialHash,
       recipientUserId: principal.userId, email: principal.email, rawParticulars: particulars,
     });
     return Response.json(receipt, { status: 201, headers });
   } catch (error) {
-    return Response.json({ error: "LOE_SUBMISSION_NOT_CONFIRMED" }, {
-      status: error instanceof Error && error.message === "LOE_ACCESS_DENIED" ? 403 : 409, headers,
-    });
+    const reason = error instanceof Error ? error.message : "";
+    if (reason === "LOE_PARTICULARS_INVALID" || reason === "LOE_PARTICULARS_MISMATCH") {
+      return Response.json({ error: reason }, { status: 422, headers });
+    }
+    if (reason === "LOE_ACCESS_DENIED") {
+      return Response.json({ error: "LOE_ACCESS_DENIED" }, { status: 403, headers });
+    }
+    return Response.json({ error: "LOE_SUBMISSION_NOT_CONFIRMED" }, { status: 409, headers });
   }
 }

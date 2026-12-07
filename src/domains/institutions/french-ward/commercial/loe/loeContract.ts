@@ -52,6 +52,7 @@ export const LOE_CHOICES = {
     "ROUGH",
     "POLISHED",
     "LAB_GROWN",
+    "OTHER_NATURAL_RESOURCE",
     "TO_CONFIRM",
     "SERVICES_ONLY",
   ],

@@ -1,0 +1,44 @@
+.introductionDesk {
+  color: #15383d;
+  background: #e8f1f0;
+  color-scheme: light;
+  font: .95rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.introductionDesk :is(h2,h3,p,legend,label,strong,span,a) { color: #15383d; }
+.introductionDesk h2 { margin: 0; font: 650 1.45rem/1.2 system-ui, sans-serif; }
+.introductionDesk h3 { margin: 0; font: 650 1rem/1.3 system-ui, sans-serif; }
+.introductionDesk p { margin: .35rem 0; }
+.introductionDesk > :is(p, a, form) { margin: 1rem; }
+.header { display: flex; gap: .75rem 1.2rem; align-items: start; justify-content: space-between; flex-wrap: wrap; padding: 1rem; border-bottom: 1px solid #b2c8c7; }
+.header a { text-decoration: underline; }
+.workspace { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.5fr); }
+.queue,.records { min-width: 0; padding: 1rem; }
+.queue { background: #dce9e9; }
+.queue a { display: grid; gap: .15rem; padding: .55rem .7rem; margin-top: .5rem; border: 1px solid #a0b9b8; border-radius: .3rem; text-decoration: none; }
+.queue a[aria-current] { background: #f5faf9; border-color: #547a7b; box-shadow: inset 3px 0 #24585d; }
+.queue span { font-size: .85rem; }
+.records { background: #f2f8f7; }
+.record + .record { margin-top: 1rem; border-top: 1px solid #afc5c5; padding-top: 1rem; }
+.record h3 { margin-top: 1rem; }
+.introductionForm { display: grid; gap: .8rem; margin-top: 1rem; }
+.introductionForm fieldset { min-width: 0; display: grid; gap: .55rem; margin: 0; border: 1px solid #a0b9b8; padding: .65rem .85rem; border-radius: .3rem; }
+.introductionForm legend { font-weight: 650; padding: 0 .25rem; }
+.introductionForm label { display: grid; gap: .25rem; font-weight: 550; }
+.introductionForm label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: .5rem; }
+.introductionForm :is(input:not([type="checkbox"]),select,textarea) {
+  color: #15383d;
+  background: #fff;
+  border: 1px solid #688e90;
+  padding: .5rem .6rem;
+  border-radius: .3rem;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.introductionForm textarea { min-height: 6rem; resize: vertical; }
+.introductionDesk .primary { justify-self: start; color: white; background: #24585d; border: 1px solid #24585d; padding: .6rem .85rem; border-radius: .3rem; cursor: pointer; font: inherit; }
+.introductionDesk :focus-visible { outline: 2px solid #24585d; outline-offset: 3px; }
+.confirmation,.record [role="alert"] { padding: .65rem; background: #dcece7; border-left: 3px solid #24585d; }
+.record [role="alert"] { background: #f6e9df; border-color: #896040; }
+@media (max-width: 720px) { .workspace { grid-template-columns: 1fr; } }

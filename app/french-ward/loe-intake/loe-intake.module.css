@@ -1255,3 +1255,7 @@
   background-color: #fcfcf6;
 }
 .root :is(input,textarea)::placeholder { color: #52675e; }
+
+.section button.submitLoe { width: fit-content; min-height: 2.75rem; padding: .65rem 1.15rem; border: 1px solid #174637; border-radius: .45rem; background: #174637; color: #fff; font-weight: 700; }
+.section button.submitLoe:disabled { background: #dadeD8; color: #38453c; border-color: #a7b1a9; }
+.section button.submitLoe:focus-visible { outline: 2px solid #146e56; outline-offset: 3px; }

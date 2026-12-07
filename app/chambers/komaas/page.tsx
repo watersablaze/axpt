@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import { loadCommercialIntroductions, prepareCommercialIntroduction } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
 import {
   hasKomaasLoeScopedAcceptance, loadKomaasLoeAcceptanceTarget, LOE_ACCEPTANCE_VERSION,
 } from "@/domains/institutions/french-ward/commercial/loe/resolveKomaasLoeNominationScope";
@@ -82,6 +84,14 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         userId: currentPrincipal.userId, email: currentPrincipal.email, sessionId: currentSession.persistedSessionId,
       }, input);
     }
+    const commercial = await loadCommercialIntroductions(false);
+    async function saveCommercial(data: FormData) {
+      "use server";
+      const id = await prepareCommercialIntroduction(data);
+      revalidatePath("/chambers/komaas");
+      revalidatePath("/french-ward/home");
+      return id;
+    }
     return <>
       {needsScopedConsent && <section aria-labelledby="loe-acceptance-title" style={{ padding: "1rem" }}>
         <h2 id="loe-acceptance-title">LOE nomination responsibility</h2>
@@ -94,6 +104,9 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       <KomaasChamberClient
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
       royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
+      saveCommercial={commercial?.prepare ? saveCommercial : undefined}
+      pendingCommercial={commercial?.records.filter(record => !record.admitted).map(({id, name}) => ({id, name}))}
+      nominator={principal.displayName?.trim() || "Authenticated Chamber coordinator"}
       saveRoyalIntroduction={canCoordinate ? saveIntroduction : undefined}
       />
     </>;

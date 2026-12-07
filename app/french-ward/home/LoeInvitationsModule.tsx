@@ -5,15 +5,45 @@ import { useRouter } from "next/navigation";
 import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 import styles from "./loe-invitations.module.css";
 
-export function LoeInvitationsModule({ rows, presentationPreview = false, executionEnabled = false }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean; executionEnabled?: boolean }) {
+const stages = [
+  { id: "introductions", label: "Commercial Introductions" },
+  { id: "nominations", label: "Recipient Nominations" },
+  { id: "invitations", label: "Invitation Administration" },
+  { id: "received", label: "Received Expressions" },
+] as const;
+type Stage = typeof stages[number]["id"];
+
+function stageOf(row: LoeReviewRow): Stage {
+  if (row.submissionReference) return "received";
+  return row.invitation ? "invitations" : "nominations";
+}
+
+function standing(row: LoeReviewRow) {
+  if (row.submissionReference) return "Expression received";
+  if (row.reviewPending) return "Review required";
+  if (row.invitation?.status === "ISSUED") return "Awaiting recipient submission";
+  return (row.invitation?.status ?? row.state).toLowerCase().replaceAll("_", " ");
+}
+
+export function LoeInvitationsModule({ rows, presentationPreview = false, executionEnabled = false, pendingAdmissions, canAdmit }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean; executionEnabled?: boolean; pendingAdmissions?: number; canAdmit?: boolean }) {
   const canExecute = executionEnabled && !presentationPreview;
   const router = useRouter();
+  const [stage, setStage] = useState<Stage>("introductions");
+  const counts = {
+    introductions: pendingAdmissions,
+    nominations: rows.filter(row => stageOf(row) === "nominations" && row.reviewPending).length,
+    invitations: rows.filter(row => stageOf(row) === "invitations" && row.invitation?.status === "ISSUED").length,
+    received: rows.filter(row => stageOf(row) === "received").length,
+  };
+  const labels = { introductions: canAdmit ? "awaiting your admission review" : "awaiting admission", nominations: canExecute ? "awaiting your review" : "awaiting French-Ward review", invitations: "awaiting recipient", received: "recorded" };
+  const visible = rows.filter(row => stageOf(row) === stage);
   const [selectedId, setSelectedId] = useState(rows[0]?.id ?? "");
-  const selected = rows.find(row => row.id === selectedId) ?? rows[0];
+  const selected = visible.find(row => row.id === selectedId) ?? visible[0];
+  const actionable = selected?.invitation?.status === "ISSUED" && !selected.submissionReference;
   const inFlight = useRef(new Set<string>());
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [recoveryPending, setRecoveryPending] = useState(false);
-  const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [feedback, setFeedback] = useState<{ id: string; message: string } | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
   async function issue(nominationId: string) {
@@ -30,13 +60,16 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
       if (response.ok) {
         const receipt: { reference: string; delivery: string } = await response.json();
         message = receipt.delivery === "ACCEPTED"
-          ? "Invitation issued and accepted by the email provider. " + receipt.reference
-          : "Invitation issued. Email delivery was not confirmed. " + receipt.reference;
+          ? "Invitation issued. The email provider accepted delivery."
+          : "Invitation issued. Email delivery remains unconfirmed.";
+        setStage("invitations");
+        setSelectedId(nominationId);
         router.refresh();
       }
     } catch {
       // The request may have committed. Refresh to recover the authoritative queue state.
     } finally {
+      setFeedback({ id: nominationId, message });
       setOutcomes(old => ({ ...old, [nominationId]: message }));
       setPending(old => ({ ...old, [nominationId]: false }));
       inFlight.current.delete(nominationId);
@@ -44,11 +77,13 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   }
 
   async function manageInvitation(reference: string, decision: "RETRY_DELIVERY" | "REVOKE_INVITATION") {
-    if (!canExecute || inFlight.current.has("delivery-recovery")) return;
+    if (!canExecute || !actionable || !selected || inFlight.current.has("delivery-recovery")) return;
+    if (decision === "RETRY_DELIVERY" && !selected.invitation?.canRetry) return;
+    const report = (message: string) => setFeedback({ id: selected.id, message });
     if (decision === "REVOKE_INVITATION" && !window.confirm("Revoke this LOE invitation?")) return;
     inFlight.current.add("delivery-recovery");
     setRecoveryPending(true);
-    setRecoveryMessage("");
+    setFeedback(null);
     try {
       const response = await fetch("/api/french-ward/home/actions/review-loe", {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -57,16 +92,18 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
       });
       if (!response.ok) throw new Error("LOE_RECOVERY_NOT_CONFIRMED");
       if (decision === "REVOKE_INVITATION") {
-        setRecoveryMessage("Invitation revoked.");
+        report("Invitation revoked.");
         router.refresh();
         return;
       }
       const receipt: { delivery: string } = await response.json();
-      setRecoveryMessage(receipt.delivery === "ACCEPTED"
+      report(receipt.delivery === "ACCEPTED"
         ? "The email provider accepted the invitation."
         : "Email delivery remains unconfirmed.");
+      router.refresh();
     } catch {
-      setRecoveryMessage("The change could not be confirmed.");
+      report("The change could not be confirmed. Check the updated invitation standing before retrying.");
+      router.refresh();
     } finally {
       inFlight.current.delete("delivery-recovery");
       setRecoveryPending(false);
@@ -74,58 +111,59 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   }
 
   return <section className={styles.root} aria-label="LOE invitations">
-    {presentationPreview && <p className={styles.preview}>Administrator preview · Example nomination</p>}
-    {!presentationPreview && <p className={styles.preview}>{canExecute ? "Execution ready" : "Read-only · Native LOE execution disabled"}</p>}
-    <div className={styles.workspace}>
-      <section className={styles.queue} aria-label="Nomination queue">
-        <h2>Nomination queue</h2>
-        {rows.length ? <ul>{rows.map(row => <li key={row.id}>
+    <p className={styles.preview}>{presentationPreview ? "Administrator preview · Example nomination" : canExecute ? "Execution ready" : "Read-only · Native LOE execution disabled"}</p>
+    <nav className={styles.stages} aria-label="LOE working sequence">
+      {stages.map(item => <button key={item.id} type="button" aria-pressed={stage === item.id} onClick={() => setStage(item.id)}>{item.label}{counts[item.id] !== undefined && <small> · {counts[item.id]} {labels[item.id]}</small>}</button>)}
+    </nav>
+    {feedback && (selected?.id === feedback.id || (!selected && stage === "invitations")) &&
+      <p className={styles.notice} role="status">{feedback.message}</p>}
+    {stage === "introductions" ? <article className={styles.detail}>
+      <h2>Commercial introductions</h2>
+      <p>Review preparations from the Chamber, resolve institutional identity and record supporting evidence. Admission adds the institution to the coordination directory. The Chamber can then nominate its representative.</p>
+      {!presentationPreview && <a className={styles.primary} href="/french-ward/home?module=loe&desk=admission">Open commercial admission desk</a>}
+    </article> : <div className={styles.workspace}>
+      <section className={styles.queue} aria-label="Record register">
+        <h2>{stages.find(item => item.id === stage)?.label}</h2>
+        {visible.length ? <ul>{visible.map(row => <li key={row.id}>
           <button type="button" aria-pressed={selected?.id === row.id} onClick={() => setSelectedId(row.id)}>
             <strong>{row.institutionName ?? row.recipientName}</strong>
-            <span>{row.reference} · {row.state.replaceAll("_", " ").toLowerCase()}</span>
+            <span>{row.recipientName} · <span className={styles.state}>{standing(row)}</span></span>
           </button>
-        </li>)}</ul> : <p>No nominations recorded.</p>}
+        </li>)}</ul> : <p>{stage === "received" ? "No expressions received yet." : stage === "invitations" ? "No issued invitations to administer." : "No nominations in the register. The Chamber prepares nominations after admission."}</p>}
       </section>
       {selected && <article className={styles.detail}>
-        <p className={styles.reference}>{selected.reference}</p>
         <h2>{selected.institutionName ?? "Institutional nomination"}</h2>
+        <p className={styles.state}>{standing(selected)}</p>
         <dl>
+          {selected.nominatorName && <div><dt>Nominated by</dt><dd>{selected.nominatorName} · Komaas Network</dd></div>}
           <div><dt>Representative</dt><dd>{selected.recipientName}</dd></div>
           <div><dt>Position</dt><dd>{selected.recipientPosition}</dd></div>
           <div><dt>Email</dt><dd>{selected.recipientEmail}</dd></div>
-          <div><dt>Nomination</dt><dd className={styles.state}>{selected.state.replaceAll("_", " ").toLowerCase()}</dd></div>
-          <div><dt>Invitation</dt><dd>{selected.invitation
-            ? <><span className={styles.state}>{selected.invitation.status.toLowerCase()}</span> · {selected.invitation.reference}</>
-            : "Awaiting issuance"}</dd></div>
-          <div><dt>Submission</dt><dd>{selected.submissionReference ? "Received · " + selected.submissionReference : "Awaiting receipt"}</dd></div>
+          {selected.submissionReference && <div><dt>Persistent receipt</dt><dd>{selected.submissionReference}</dd></div>}
         </dl>
-        {selected.reviewPending && canExecute && <button className={styles.primary} type="button"
+        {selected.submissionReference && <p>The institution’s expression has been recorded. The receipt identifies the accepted submission.</p>}
+        {selected.reviewPending && !selected.invitation && canExecute && <button className={styles.primary} type="button"
           disabled={pending[selected.id] || Boolean(outcomes[selected.id])}
           onClick={() => void issue(selected.id)}>
-          {pending[selected.id] ? "Issuing…" : "Approve & issue LOE"}
+          {pending[selected.id] ? "Issuing…" : "Approve and issue LOE"}
         </button>}
-        {selected.reviewPending && presentationPreview && <p className={styles.reference}>Approval and issuance are available to the authorized French-Ward reviewer.</p>}
+        {selected.reviewPending && !canExecute && <p>Awaiting review and issuance by the authorized reviewer when execution is enabled.</p>}
+        {actionable && <section className={styles.management}>
+          <h3>Delivery recovery</h3>
+          <p>{selected.invitation?.deliveryAccepted ? "The email provider accepted delivery. Awaiting recipient submission."
+            : "Delivery has not been confirmed. The recipient can submit while the invitation is active."}</p>
+          {canExecute && selected.invitation && <div className={styles.controls}>
+            {selected.invitation.canRetry && <button type="button" disabled={recoveryPending} onClick={() => void manageInvitation(selected.invitation!.reference, "RETRY_DELIVERY")}>Retry delivery</button>}
+            <button type="button" disabled={recoveryPending} onClick={() => void manageInvitation(selected.invitation!.reference, "REVOKE_INVITATION")}>Revoke invitation</button>
+          </div>}
+        </section>}
+        <details className={styles.references}><summary>Record references</summary>
+          <dl>
+            <div><dt>Nomination</dt><dd>{selected.reference}</dd></div>
+            {selected.invitation && <div><dt>Invitation</dt><dd>{selected.invitation.reference}</dd></div>}
+          </dl>
+        </details>
       </article>}
-    </div>
-    {selected && outcomes[selected.id] && <p className={styles.notice} role="status">{outcomes[selected.id]}</p>}
-    {canExecute && <section className={styles.management}>
-      <h2>Delivery recovery and revocation</h2>
-      <form onSubmit={event => {
-        event.preventDefault();
-        const reference = new FormData(event.currentTarget).get("reference");
-        const submitter = (event.nativeEvent as SubmitEvent).submitter;
-        const decision = submitter instanceof HTMLButtonElement && submitter.value === "REVOKE_INVITATION"
-          ? "REVOKE_INVITATION" : "RETRY_DELIVERY";
-        if (typeof reference === "string") void manageInvitation(reference.trim(), decision);
-      }}>
-        <label htmlFor="loe-recovery-reference">Issued invitation reference</label>
-        <div className={styles.controls}>
-          <input key={selected?.id ?? ""} id="loe-recovery-reference" name="reference" defaultValue={selected?.invitation?.reference} required />
-          <button type="submit" disabled={recoveryPending}>Retry delivery</button>
-          <button type="submit" value="REVOKE_INVITATION" disabled={recoveryPending}>Revoke invitation</button>
-        </div>
-        {recoveryMessage && <p role="status">{recoveryMessage}</p>}
-      </form>
-    </section>}
+    </div>}
   </section>;
 }

@@ -43,25 +43,51 @@ export async function loadFrenchWardLoeWorkspaceWithClient(params: {
       reference: true,
       memberId: true,
       recipientName: true,
+      nominatorUser: { select: { displayName: true } },
       recipientEmail: true,
       recipientPosition: true,
       state: true,
       member: { select: { institutionParty: { select: { displayName: true } } } },
       frenchWardLoeInvitationNominationIdBack: {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1,
-        select: { reference: true, status: true, expiresAt: true },
+        select: {
+          reference: true, status: true, expiresAt: true, issuedByUserId: true, consumedAt: true, revokedAt: true,
+          frenchWardLoeEventInvitationIdBack: {
+            where: { kind: "INVITATION_DELIVERY", metadata: { path: ["status"], equals: "ACCEPTED" } },
+            take: 1,
+            select: { id: true },
+          },
+        },
       },
       acceptedSubmission: { select: { reference: true } },
     },
   });
 
-  return nominations.map((nomination: Prisma.FrenchWardLoeNominationGetPayload<{ include: { member: { include: { institutionParty: true } }; frenchWardLoeInvitationNominationIdBack: true; acceptedSubmission: true } }>) => {
+  type WorkspaceNomination = Prisma.FrenchWardLoeNominationGetPayload<{
+    include: {
+      member: { include: { institutionParty: true } };
+      frenchWardLoeInvitationNominationIdBack: {
+        include: { frenchWardLoeEventInvitationIdBack: { select: { id: true } } };
+      };
+      acceptedSubmission: true;
+      nominatorUser: { select: { displayName: true } };
+    };
+  }>;
+  return nominations.map((nomination: WorkspaceNomination) => {
     const invitation = nomination.frenchWardLoeInvitationNominationIdBack[0];
+    const deliveryAccepted = Boolean(invitation?.frenchWardLoeEventInvitationIdBack.length);
     return {
       ...approvalRow(nomination),
+      nominatorName: nomination.nominatorUser.displayName?.trim() || "Authenticated Chamber coordinator",
       institutionName: nomination.member.institutionParty.displayName,
       invitation: invitation ? {
         reference: invitation.reference,
+        deliveryAccepted,
+        canRetry: !deliveryAccepted && invitation.issuedByUserId === userId &&
+          invitation.status === "ISSUED" && invitation.expiresAt > now &&
+          invitation.revokedAt === null && invitation.consumedAt === null &&
+          nomination.state === "AUTHORIZED" && !nomination.acceptedSubmission &&
+          process.env.FW_LOE_EMAIL_DELIVERY_ENABLED === "true" && Boolean(process.env.RESEND_API_KEY),
         status: invitation.status === "ISSUED" && invitation.expiresAt <= now ? "EXPIRED" : invitation.status,
       } : undefined,
       submissionReference: nomination.acceptedSubmission?.reference,

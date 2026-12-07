@@ -5,6 +5,7 @@ import { LoeInvitationsModule } from "./LoeInvitationsModule";
 import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
 
 import {
+  type ReactNode,
   useMemo,
   useState,
 } from "react";
@@ -24,8 +25,11 @@ import { BulletinBoard } from "./BulletinBoard";
 import refinement from "./home-refinement.module.css";
 
 type Props = {
+  commercialAdmission?: ReactNode;
   loePresentationPreview?: boolean;
   loeExecutionEnabled?: boolean;
+  pendingAdmissions?: number;
+  canAdmit?: boolean;
   loeRows?: readonly LoeReviewRow[] | null;
   home: FrenchWardHomeProjection;
   actions: FrenchWardHomeActionPosture;
@@ -128,10 +132,13 @@ function humanize(value: string) {
 }
 
 export default function HomeWorkspaceShell({
+  commercialAdmission,
   home,
   actions,
   initialModule = "home",
   loeRows = null,
+  pendingAdmissions,
+  canAdmit,
   loeExecutionEnabled = false,
   loePresentationPreview = false,
   initialBulletinPostId,
@@ -628,7 +635,9 @@ export default function HomeWorkspaceShell({
             </button>
           </header>
 
-          {activeModule === "loe" && loeRows !== null ? <LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} /> : null}
+          {activeModule === "loe" && loeRows !== null
+            ? commercialAdmission ?? <LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} pendingAdmissions={pendingAdmissions} canAdmit={canAdmit} />
+            : null}
 
           {activeModule === "bulletin" && bulletinPosts !== null ? (
             <BulletinBoard

@@ -19142,3 +19142,69 @@ strong {
   margin-inline:0;
   padding-inline:clamp(.9rem,2.5vw,1.6rem);
 }
+
+/* Keep the register palette on the entire LOE center, including an empty queue. */
+.workspace .center:has(.centerInner[data-fw-module="loe"]),
+.workspace .center .centerInner[data-fw-module="loe"],
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  background: #e7f0f2;
+  color: #173442;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead :is(h1,p,.micro) {
+  color: #173442;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  opacity: 1;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  border-color: #b9ccd2;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead .awarenessToggle {
+  background: #d6e6eb;
+  color: #173442;
+  border-color: #7897a4;
+}
+
+/* The French-Ward shell retains the dark rails around the light LOE desk. */
+.workspace .center:has(.centerInner[data-fw-module="loe"]),
+.workspace .center .centerInner[data-fw-module="loe"] {
+  color: #15383d;
+  background: #e8f1f0;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead {
+  background: #dce9e9;
+  box-shadow: none;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead :is(h1, p, button, span, strong) {
+  color: #15383d !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none;
+  opacity: 1;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead h1 {
+  font: 650 clamp(1.4rem, 3vw, 2.2rem)/1.12 system-ui, sans-serif;
+  letter-spacing: -.03em;
+  text-transform: none;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead .awarenessToggle {
+  background: #f5faf9;
+  border-color: #57797c;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead .awarenessToggle:hover {
+  background: #cfe1df;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > .centerHead .awarenessToggle:focus-visible {
+  outline: 2px solid #24585d;
+  outline-offset: 3px;
+}
+.workspace .center .centerInner[data-fw-module="loe"] > :not(.centerHead) :is(h2, h3, h4) {
+  color: #15383d !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none;
+  opacity: 1;
+}
+.workspace:has(.centerInner[data-fw-module="loe"]) .liveLinksToggle {
+  background: #10262e;
+  color: #d9ecef;
+  border-color: #648287;
+}
