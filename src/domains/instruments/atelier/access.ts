@@ -1,5 +1,7 @@
+import { invitationSender, sealCorrespondence } from "./correspondenceTransport";
+export { invitationSender } from "./correspondenceTransport";
 import { readNativePayload } from "./nativeContent";
-import { createHash, createCipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
 import { prisma as accessClient } from "@/infrastructure/db/prisma";
 import { atelierPrisma as prisma } from "./db";
@@ -94,12 +96,6 @@ export async function renewReviewer(id: string, number: number, grantId: string,
   });
 }
 
-export function invitationSender() {
-  if (!process.env.RESEND_API_KEY?.trim()) return undefined;
-  return [process.env.FRENCH_WARD_EMAIL_FROM, process.env.DSI_FROM_EMAIL, process.env.RESEND_FROM_EMAIL]
-    .find(value => value?.trim())?.trim();
-}
-
 export async function invitationReadiness() {
   const transport = Boolean(invitationSender());
   const encryption = Boolean(process.env.LOG_SECRET?.trim());
@@ -140,17 +136,6 @@ export async function prepareInvitation(id: string, number: number, grantId: str
       signature: "AXPT Institutional Correspondence",
     },
   };
-}
-
-function sealCorrespondence(mail: { subject: string; text: string; html: string; from: string; to: string; replyTo: string }, deliveryKey: string) {
-  const secret = process.env.LOG_SECRET;
-  if (!secret?.trim()) throw new Error("Correspondence record encryption is unavailable");
-  const key = Buffer.from(hkdfSync("sha256", secret, "", "axpt-atelier-correspondence-v2", 32));
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(Buffer.from(deliveryKey));
-  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(mail), "utf8"), cipher.final()]);
-  return { version: 2, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64") };
 }
 
 export type DispatchStage = "confirmation" | "draft" | "authorization" | "transport-config" | "encryption" | "claim" | "grant-recheck" | "provider" | "outcome";

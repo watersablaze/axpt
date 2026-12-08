@@ -1,0 +1,9 @@
+.composer { margin-top: 1rem; border-top: 1px solid #3b5366; padding-top: .7rem; }
+.composer form, .composer label { display: grid; gap: .5rem; }
+.composer form { gap: .85rem; margin-top: .65rem; }
+.composer textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; padding: .55rem; background: #fff8e9; color: #20382e; font: inherit; }
+.composer button { width: fit-content; border: 1px solid #b79a5c; border-radius: 4px; padding: .5rem .8rem; background: #214838; color: #fff8e9; font: inherit; }
+.composer button:disabled { opacity: .6; }
+.composer iframe { width: 100%; height: 34rem; border: 1px solid #b79a5c; background: #fff8e9; }
+.composer .confirm { display: flex; align-items: start; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }

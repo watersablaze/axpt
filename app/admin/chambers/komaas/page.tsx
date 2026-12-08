@@ -1,3 +1,6 @@
+import { InvitationComposer } from "./InvitationComposer";
+import { chamberDeliveryStanding, chamberInvitationUnexpired } from "@/domains/instruments/access/dispatchKomaasInvitation";
+import { invitationSender } from "@/domains/instruments/atelier/correspondenceTransport";
 import Link from "next/link";
 import { prisma } from "@/infrastructure/db/prisma";
 import {
@@ -34,7 +37,18 @@ export default async function KomaasAdminPage() {
       : state.reason === "INVITATION_EXPIRED" ? "Expired"
       : state.reason === "NO_ACTIVE_INVITATION" ? "Eligible to prepare"
       : "Participation unavailable";
-    return { ...person, standing, canManage: enabled, invitationId: state.invitationId };
+    const lastInvitation = state.invitationId ? null : await prisma.domainEvent.findFirst({
+      where: { streamType: KOMAAS_FOUNDATIONAL.streamType, streamId: target.id, eventType: KOMAAS_FOUNDATIONAL.invited },
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }], select: { id: true },
+    });
+    const invitationId = state.invitationId ?? lastInvitation?.id;
+    const correspondence = invitationId ? {
+      invitationId, recipient: user.email,
+      standing: await chamberDeliveryStanding(invitationId),
+      eligible: state.stage !== "DENIED" && enabled && Boolean(invitationSender() && process.env.LOG_SECRET?.trim()) &&
+        await chamberInvitationUnexpired(prisma, invitationId, now),
+    } : undefined;
+    return { ...person, standing, canManage: enabled, invitationId, correspondence };
   }));
 
   const review = [
@@ -55,12 +69,13 @@ export default async function KomaasAdminPage() {
     </nav>
     <section id="participation" className={styles.panel}>
       <h2>Foundational participation</h2>
-      <p>Prepare and record access here. Entrance links are distributed separately.</p>
+      <p>Prepare and record access here. Compose correspondence for a recorded invitation, or copy its entrance link.</p>
       <ul className={styles.participants}>
         {participants.map(person => <li key={person.key}>
           <h3>{person.name}</h3>
           <ParticipationControls key={person.standing + (person.invitationId ?? "")} person={person.key}
             standing={person.standing} canManage={person.canManage} />
+          {person.correspondence && <InvitationComposer key={person.correspondence.invitationId} person={person.key} {...person.correspondence} />}
         </li>)}
       </ul>
     </section>
