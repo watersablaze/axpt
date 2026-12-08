@@ -8,7 +8,7 @@ import {
 import type { ChamberDelivery } from "@/domains/instruments/access/dispatchKomaasInvitation";
 import styles from "./invitation-composer.module.css";
 
-const labels = { subject: "Subject", salutation: "Salutation", message: "Message", closing: "Closing" };
+const labels = { subject: "Subject", salutation: "Salutation", message: "Message", closing: "Closing", signature: "Signature" };
 const standings: Record<ChamberDelivery, string> = {
   NOT_SENT: "No correspondence recorded",
   IN_PROGRESS: "Dispatch claimed. If this persists, reconcile the recorded attempt before any further dispatch.",
@@ -65,7 +65,7 @@ export function InvitationComposer({ person, invitationId, recipient, standing, 
     {canCompose && open && <form onSubmit={event => { event.preventDefault(); void send(); }}>
       <p>To <strong>{recipient}</strong></p>
       {(Object.keys(labels) as (keyof typeof labels)[]).map(key => <label key={key}>{labels[key]}
-        <textarea rows={key === "message" ? 5 : 1} maxLength={chamberDraftFields[key]} value={draft[key]}
+        <textarea rows={key === "message" ? 5 : key === "signature" ? 3 : 1} maxLength={chamberDraftFields[key]} value={draft[key]}
           required disabled={sending} onChange={event => {
             setDraft({ ...draft, [key]: event.target.value });
             setConfirmed(false);
