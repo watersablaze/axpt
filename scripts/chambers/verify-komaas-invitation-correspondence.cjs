@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createDecipheriv, hkdfSync } = require("node:crypto");
 const fs = require("node:fs");
 const ts = require("typescript");
 
@@ -19,7 +20,19 @@ const transport = load(root + "atelier/correspondenceTransport.ts");
 process.env.LOG_SECRET = "synthetic-test-key";
 process.env.RESEND_API_KEY = "synthetic-unused";
 process.env.FRENCH_WARD_EMAIL_FROM = "fixture@example.invalid";
-const draft = template.defaultChamberDraft("komana");
+assert.equal(template.defaultChamberDraft("komana").signature, "AXPT Executive Coordination");
+assert.equal(template.defaultChamberDraft("jamal").signature, "AXPT Executive Coordination");
+const draft = { ...template.defaultChamberDraft("komana"), signature: 'Example & Partners\n<Executive> "Office"' };
+for (const signature of [" ", "x".repeat(301)]) {
+  assert.throws(() => template.parseChamberDraft({ ...draft, signature }));
+}
+const preview = template.renderChamberInvitation(draft);
+assert.match(preview.html, /Example &amp; Partners<br>&lt;Executive&gt; &quot;Office&quot;/);
+assert.ok(preview.text.includes(draft.closing + "\n" + draft.signature));
+for (const format of [preview.text, preview.html]) {
+  assert.match(format, /Institutional partnership · Komaas Group of Companies and French-Ward, Inc\./);
+  assert.match(format, /Powered by /);
+}
 assert.throws(() => template.renderChamberInvitation({ ...draft, subject: "Header\nInjection" }));
 assert.match(template.renderChamberInvitation({ ...draft, message: "<script>fixture</script>" }).html, /&lt;script&gt;/);
 assert.match(template.renderChamberInvitation(draft).text, /https:\/\/www.axpt.io\/login\?next=%2Fchambers%2Fkomaas/);
@@ -56,7 +69,17 @@ const subject = load(root + "access/dispatchKomaasInvitation.ts", {
     sends++;
     assert.equal(mail.to, "participant@example.invalid");
     assert.match(options.idempotencyKey, /^komaas-invitation-/);
-    assert.equal([...events.values()].some(event => event.eventType === "IN_PROGRESS"), true);
+    const claim = events.get(options.idempotencyKey);
+    assert.equal(claim.eventType, "IN_PROGRESS");
+    const { iv, tag, ciphertext } = claim.payload.sealed;
+    const key = Buffer.from(hkdfSync("sha256", process.env.LOG_SECRET, "", "axpt-komaas-correspondence-v1", 32));
+    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"));
+    decipher.setAAD(Buffer.from(options.idempotencyKey));
+    decipher.setAuthTag(Buffer.from(tag, "base64"));
+    const stored = JSON.parse(Buffer.concat([decipher.update(Buffer.from(ciphertext, "base64")), decipher.final()]).toString("utf8"));
+    assert.deepEqual(stored, mail);
+    assert.equal(mail.html, preview.html);
+    assert.equal(mail.text, preview.text);
     if (fail) throw Error("synthetic indeterminate result");
     return { data: { id: "synthetic-provider" } };
   } } } },
