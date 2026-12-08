@@ -41,3 +41,5 @@
 @media(max-width:760px){.summary{grid-template-columns:1fr;}.entry{grid-template-columns:22px minmax(0,1fr)}.entryEnd{grid-column:2;justify-items:start}.intro{padding:20px}.directoryHeading h3{font-size:19px}}
 
 .loeState { color:#365f58; background:#ecf4f0; border:1px solid #c8dcd3; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:650; }
+
+.intro { padding: clamp(.8rem,2vw,1.25rem); min-height: 0; } .creation { display:flex; flex-wrap:wrap; gap:.85rem; align-items:start; margin-top:1rem; } .openMatters { margin:.4rem 0 .85rem; }

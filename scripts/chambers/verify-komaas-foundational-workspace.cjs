@@ -81,7 +81,17 @@ const invite={id:'invitation-1',eventType:K.invited,streamId:id,occurredAt:new D
       }
     }
   };
+  const scopeVersion = 'fixture-consent-version';
+  const scopeEvent = 'FIXTURE_NOMINATION_ACCEPTED';
+  let target;
   const acknowledge=loadCommand({
+    '../../institutions/french-ward/commercial/loe/resolveKomaasLoeNominationScope': {
+      LOE_ACCEPTANCE_VERSION: scopeVersion,
+      LOE_ACCEPTANCE_EVENT: scopeEvent,
+      loadKomaasLoeAcceptanceTarget: async () => target,
+      hasKomaasLoeScopedAcceptance: async () => timeline.some(event => event.eventType === scopeEvent),
+      loeAcceptancePayload: scope => ({bindingId: scope.id, authorityId: scope.nominationAuthorityId}),
+    },
     '@/infrastructure/db/prisma':{prisma:{$transaction:async fn=>fn(tx)}},
     '@/domains/auth/getPrincipal':{getPrincipal:async()=>({userId:id,email,sessionId:'persisted-session'})},
     '@/lib/auth/session':{getSessionFromCookie:async()=>({userId:id,persistedSessionId:'persisted-session'})},
@@ -107,5 +117,15 @@ const invite={id:'invitation-1',eventType:K.invited,streamId:id,occurredAt:new D
   await assert.rejects(acknowledge(firstInvite.id,pin),/FOUNDATIONAL_ORIENTATION_STALE/);
   assert.equal(writes,1);
   console.log('PASS_CURRENT_DOCUMENT_ACKNOWLEDGEMENT_IDEMPOTENT');
+  target={requiresIndividualAcceptance:true, invitationId:changed.id, agreementSha256:changedDigest,
+    id:'binding', nominationAuthorityId:'authority'};
+  const scoped={bindingId:'binding', authorityId:'authority', version:scopeVersion};
+  await assert.rejects(acknowledge(changed.id,changedDigest,{...scoped,authorityId:'other'}),/FOUNDATIONAL_ORIENTATION_STALE/);
+  assert.equal(writes,1);
+  await acknowledge(changed.id,changedDigest,scoped);
+  await acknowledge(changed.id,changedDigest,scoped);
+  assert.equal(writes,2);
+  assert.equal(timeline.filter(event=>event.eventType===scopeEvent).length,1);
+  console.log('PASS_SCOPED_NOMINATION_CONSENT_BOUND_AND_IDEMPOTENT');
 
 })().catch(e=>{console.error(e);process.exitCode=1});

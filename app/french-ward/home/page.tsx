@@ -1,3 +1,5 @@
+import { loadCommercialIntroductions } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
+import { CommercialAdmissionDesk } from "../../chambers/komaas/institutions/CommercialAdmissionDesk";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -42,9 +44,13 @@ export default async function FrenchWardHomePage({
     post?: string;
     passageRehearsal?: string;
     chambersReview?: string;
+    desk?: string;
+    record?: string;
+    result?: string;
   }>;
 }) {
   const resolvedSearchParams = await searchParams;
+  const requestedLoe = resolvedSearchParams?.module === "loe";
   const presentationPreview = resolvedSearchParams?.chambersReview === "1";
   const principal = presentationPreview
     ? await requireChambersAdministrator()
@@ -61,7 +67,11 @@ export default async function FrenchWardHomePage({
 
     const returnPath = requestedPost
       ? `/french-ward/home?module=bulletin&post=${encodeURIComponent(requestedPost)}`
-      : "/french-ward/home";
+      : requestedLoe
+        ? resolvedSearchParams?.desk === "admission"
+          ? "/french-ward/home?module=loe&desk=admission"
+          : "/french-ward/home?module=loe"
+        : "/french-ward/home";
 
     redirect(`/login?next=${encodeURIComponent(returnPath)}`);
   }
@@ -245,6 +255,20 @@ export default async function FrenchWardHomePage({
             },
     });
 
+  const loeRows = presentationPreview ? [{
+    id: "preview-nomination",
+    reference: "LOE-NOM-PREVIEW",
+    memberId: "preview-institution",
+    recipientName: "Example authorized representative",
+    recipientEmail: "representative@example.invalid",
+    recipientPosition: "Institutional representative",
+    state: "NOMINATED",
+    reviewPending: true,
+  }] : await loadFrenchWardLoeWorkspaceWithClient({ client: prisma, userId: principal.userId });
+  const introductions = !presentationPreview && loeRows !== null ? await loadCommercialIntroductions(false) : null;
+  const showAdmission = requestedLoe && resolvedSearchParams?.desk === "admission"
+    && !presentationPreview && loeRows !== null;
+
   return (
     <>
     {presentationPreview && <aside className={previewStyles.previewBar}>
@@ -254,16 +278,12 @@ export default async function FrenchWardHomePage({
     <HomeWorkspaceShell
       loePresentationPreview={presentationPreview}
       loeExecutionEnabled={!presentationPreview && isLoeRuntimeEnabled()}
-      loeRows={presentationPreview ? [{
-        id: "preview-nomination",
-        reference: "LOE-NOM-PREVIEW",
-        memberId: "preview-institution",
-        recipientName: "Example authorized representative",
-        recipientEmail: "representative@example.invalid",
-        recipientPosition: "Institutional representative",
-        state: "NOMINATED",
-        reviewPending: true,
-      }] : await loadFrenchWardLoeWorkspaceWithClient({client: prisma, userId: principal.userId})}
+      key={showAdmission ? "admission" : requestedLoe ? "loe" : "home"}
+      loeRows={loeRows}
+      pendingAdmissions={introductions?.records.filter(record => !record.admitted).length}
+      canAdmit={introductions?.register ?? false}
+      commercialAdmission={showAdmission
+        ? <CommercialAdmissionDesk query={resolvedSearchParams ?? {}} embedded /> : undefined}
       home={home}
       passageRehearsal={
         process.env.NODE_ENV === "development" &&
@@ -274,7 +294,7 @@ export default async function FrenchWardHomePage({
       actions={presentationPreview ? {
         governing: false, sendLoi: false, registerBuyerTransaction: false, promoteIntakeToOpportunity: false,
       } : actions}
-      initialModule={presentationPreview ? "loe" : initialModule}
+      initialModule={presentationPreview || (requestedLoe && loeRows !== null) ? "loe" : initialModule}
       initialBulletinPostId={
         initialModule === "bulletin" &&
         typeof resolvedSearchParams?.post === "string" &&

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { KOMAAS_FOUNDATIONAL, resolveKomaasFoundationalParticipation } from "./komaasFoundationalParticipation";
 import {
-  isRoyalIntroductionSlot, parseRoyalIntroduction, ROYAL_INTRODUCTION_SLOTS, KOMAAS_ROYAL_INTRODUCTION_STREAM,
+  isRoyalIntroductionSlot, parseRoyalIntroduction, KOMAAS_ROYAL_INTRODUCTION_STREAM,
   type RoyalIntroductionRecord, type RoyalIntroductionSlot, type RoyalIntroductionSave,
 } from "./komaasRoyalIntroductionContract";
 
@@ -29,12 +29,18 @@ async function latest(client: Client, slot: RoyalIntroductionSlot) {
 export async function readRoyalIntroductions(client: Client, userId: string, email: string) {
   if (!await canCoordinateRoyalIntroductions(client, userId, email)) throw Error("ROYAL_INTRODUCTION_DENIED");
   const records: Record<string, RoyalIntroductionRecord> = {};
-  await Promise.all(ROYAL_INTRODUCTION_SLOTS.map(async slot => {
-    const row = await latest(client, slot);
-    if (row) records[slot] = {
-      revision: row.id, updatedAt: row.occurredAt.toISOString(), details: parseRoyalIntroduction(row.payload),
-    };
-  }));
+  const prefix = KOMAAS_FOUNDATIONAL.reference + ":";
+  const rows = await client.domainEvent.findMany({
+    where: { streamType, eventType, streamId: { startsWith: prefix } },
+    distinct: ["streamId"],
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    select: { streamId: true, id: true, occurredAt: true, payload: true },
+  });
+  for (const row of rows) {
+    const slot = row.streamId.slice(prefix.length);
+    if (!isRoyalIntroductionSlot(slot) || records[slot]) continue;
+    records[slot] = { slot, revision: row.id, updatedAt: row.occurredAt.toISOString(), details: parseRoyalIntroduction(row.payload) };
+  }
   return records;
 }
 
@@ -44,9 +50,11 @@ export async function persistRoyalIntroduction(
 ): Promise<RoyalIntroductionRecord> {
   const komana = KOMAAS_FOUNDATIONAL.recipients.komana;
   if (actor.userId !== komana.id || actor.email !== komana.email) throw Error("ROYAL_INTRODUCTION_DENIED");
-  if (!input || !isRoyalIntroductionSlot(input.slot) ||
+  if (!input || (input.slot !== null && !isRoyalIntroductionSlot(input.slot)) ||
+      (input.slot === null && input.revision !== null) ||
       (input.revision !== null && typeof input.revision !== "string")) throw Error("ROYAL_INTRODUCTION_INVALID");
-  const { slot, revision } = input;
+  const { revision } = input;
+  const slot = input.slot ?? "royal-" + randomUUID();
   const details = parseRoyalIntroduction(input.details);
   return client.$transaction(async (tx: import("@axpt/source-authority-join").Prisma.TransactionClient) => {
     // Foundational revocation and acknowledgment also serialize on this User row.
@@ -62,12 +70,13 @@ export async function persistRoyalIntroduction(
     }
     const previous = await latest(tx, slot);
     if ((previous?.id ?? null) !== revision) throw Error("ROYAL_INTRODUCTION_STALE");
+    if (previous && parseRoyalIntroduction(previous.payload).standing === "CLOSED") throw Error("ROYAL_INTRODUCTION_CLOSED");
     const occurredAt = new Date(Math.max(now.getTime(), (previous?.occurredAt.getTime() ?? 0) + 1));
     const row = await tx.domainEvent.create({ data: {
       id: randomUUID(), streamType, streamId: streamId(slot), eventType, occurredAt,
       payload: details, processedAt: occurredAt,
       metadata: { actorUserId: actor.userId, previousRevision: revision },
     }, select: { id: true, occurredAt: true } });
-    return { revision: row.id, updatedAt: row.occurredAt.toISOString(), details };
+    return { slot, revision: row.id, updatedAt: row.occurredAt.toISOString(), details };
   }, { isolationLevel: "Serializable" });
 }

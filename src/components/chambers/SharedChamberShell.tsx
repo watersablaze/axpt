@@ -36,6 +36,7 @@ export type ChamberShellProps = Readonly<{
   /** Visual context only. Never authorizes an operation. */
   visualEnvironment?: "institutional" | "operations";
   rehearsalNotice?: string;
+  directoryCompanion?: (navigate: (key: string) => void) => ReactNode;
 }>;
 
 const ChamberNavigationContext =
@@ -47,7 +48,7 @@ export function useChamberNavigation() {
 
 export function SharedChamberShell({
   identity, places, stageByPlace, contextByPlace, inspectorPlaces = [], matterLabel,
-  visualEnvironment = "institutional", rehearsalNotice,
+  visualEnvironment = "institutional", rehearsalNotice, directoryCompanion,
 }: ChamberShellProps) {
   const [selectedKey, setSelectedKey] = useState(places[0]?.key ?? "");
   const [contextOpen, setContextOpen] = useState(false);
@@ -118,6 +119,7 @@ export function SharedChamberShell({
               </button>
             ))}
           </nav>
+          {directoryCompanion?.(selectPlace)}
           <div className={styles.directoryFooter}>
             <span className={styles.eyebrow}>Institutional boundary</span>
             <p>Relationships do not confer access or governing authority.</p>

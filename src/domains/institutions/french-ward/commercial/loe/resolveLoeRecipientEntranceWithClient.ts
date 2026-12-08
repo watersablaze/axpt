@@ -20,6 +20,12 @@ type RecipientEntranceInput = {
   grantId?: string;
 };
 
+export class LoeEntranceStatusError extends Error {
+  constructor(readonly reason: "expired" | "revoked" | "invalid") {
+    super("LOE_ACCESS_DENIED");
+  }
+}
+
 /** Server-owned identity and credential proof; reused by entrance and locked submission. */
 export async function resolveLoeRecipientEntranceWithClient(input: RecipientEntranceInput) {
   assertLoeRuntimeEnabled();
@@ -41,15 +47,20 @@ export async function resolveLoeRecipientEntranceWithClient(input: RecipientEntr
 
   const lineage = await client.frenchWardLoeInvitation.findUnique({
     where: { reference, recipientUserId, recipientEmail: email, credentialHash },
-    select: { id: true, nominationId: true, requestId: true, grantId: true },
+    select: { id: true, nominationId: true, requestId: true, grantId: true, status: true, revokedAt: true, expiresAt: true },
   });
-  if (!lineage ||
-      (input.invitationId !== undefined && input.invitationId !== lineage.id) ||
+  if (!lineage) throw new LoeEntranceStatusError("invalid");
+  if ((input.invitationId !== undefined && input.invitationId !== lineage.id) ||
       (input.nominationId !== undefined && input.nominationId !== lineage.nominationId) ||
       (input.requestId !== undefined && input.requestId !== lineage.requestId) ||
       (input.grantId !== undefined && input.grantId !== lineage.grantId)) {
     throw new Error("LOE_ACCESS_DENIED");
   }
+
+  // The active session, recipient identity and exact credential were checked above.
+  if (lineage.revokedAt || lineage.status === "REVOKED") throw new LoeEntranceStatusError("revoked");
+  if (lineage.status === "EXPIRED" ||
+      (lineage.status === "ISSUED" && lineage.expiresAt <= now)) throw new LoeEntranceStatusError("expired");
 
   const invitation = await client.frenchWardLoeInvitation.findFirst(mapLoeRecipientEntranceQuery({
     reference, credentialHash, recipientUserId, email, now,

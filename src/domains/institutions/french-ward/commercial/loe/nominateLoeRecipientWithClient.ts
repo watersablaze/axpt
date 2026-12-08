@@ -41,7 +41,7 @@ export async function nominateLoeRecipientWithClient(params: {
   raw: unknown;
   userId: string;
   sessionId: string;
-}): Promise<{ reference: string }> {
+}): Promise<{ reference: string; state: string }> {
   assertLoeRuntimeEnabled();
   const { client, raw, userId, sessionId } = params;
   const input = parseNomination(raw);
@@ -96,20 +96,20 @@ export async function nominateLoeRecipientWithClient(params: {
     });
     const disposition = resolveLoePriorNominationDisposition(prior, input, now);
     if (disposition.kind === "BLOCK") throw new Error(disposition.reason);
-    if (disposition.kind === "REUSE") return { reference: disposition.reference };
+    if (disposition.kind === "REUSE") return { reference: disposition.reference, state: prior.find(row => row.reference === disposition.reference)!.state };
     const data = nominationCreateData(input, {
       id: member.id, bindingId: member.bindingId, instrumentId: member.instrumentId,
       state: member.state, effectiveAt: member.effectiveAt?.getTime() ?? null,
       revokedAt: member.revokedAt?.getTime() ?? null,
     }, { actorUserId: userId, bindingId: scope.id, instrumentId: scope.instrumentId,
       purpose: NOMINATION_PURPOSE, now: now.getTime() }, "LOE-NOM-" + randomUUID());
-    const nomination = await tx.frenchWardLoeNomination.create({ data, select: { id: true, reference: true } });
+    const nomination = await tx.frenchWardLoeNomination.create({ data, select: { id: true, reference: true, state: true } });
     await tx.frenchWardLoeEvent.create({ data: {
       nominationId: nomination.id, actorUserId: userId, kind: "NOMINATED",
       eventKey: "LOE_NOMINATED:" + nomination.id, metadata: { memberId: member.id, authorityId: scope.nominationAuthorityId },
       occurredAt: now,
     } });
-    return { reference: nomination.reference };
+    return { reference: nomination.reference, state: nomination.state };
   });
 }
 
