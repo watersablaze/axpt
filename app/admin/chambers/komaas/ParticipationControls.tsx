@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "../chambers.module.css";
 
-const entrance = "/login?next=%2Fchambers%2Fkomaas";
+import { chamberEntrancePath } from "@/domains/instruments/access/komaasInvitationEmail";
 
 export function ParticipationControls({ person, standing, canManage }: {
   person: "komana" | "jamal";
@@ -32,7 +32,7 @@ export function ParticipationControls({ person, standing, canManage }: {
       });
       if (!response.ok) throw new Error("PARTICIPATION_NOT_CONFIRMED");
       setPrepared(false);
-      setMessage(action === "INVITE" ? "Invitation recorded. Distribution remains manual." : "Access revoked.");
+      setMessage(action === "INVITE" ? "Invitation recorded. You can now compose correspondence." : "Access revoked.");
       router.refresh();
     } catch {
       setMessage("The change could not be confirmed. Refresh before retrying.");
@@ -57,10 +57,10 @@ export function ParticipationControls({ person, standing, canManage }: {
       </>}
       {active && <button type="button" onClick={async () => {
         try {
-          await navigator.clipboard.writeText(new URL(entrance, window.location.origin).href);
+          await navigator.clipboard.writeText(new URL(chamberEntrancePath, window.location.origin).href);
           setMessage("Entrance link copied.");
         } catch {
-          setMessage(new URL(entrance, window.location.origin).href);
+          setMessage(new URL(chamberEntrancePath, window.location.origin).href);
         }
       }}>Copy entrance link</button>}
       {active && canManage && <button type="button" disabled={busy} onClick={() => void record("REVOKE")} className={styles.revoke}>Revoke access</button>}
