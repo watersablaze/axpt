@@ -13,7 +13,7 @@ test("pins are unique, ordered, and must name an immutable revision", () => {
   assert.throws(() => orderRoomLibrary([{ ...b, publication: { ...b.publication, revisionDigest: "" } }]));
 });
 test("only authorized exact entries contribute recipient-facing fields", async () => {
-  const checked: unknown[] = [];
+  const checked = [];
   const result = await projectRoomLibrary(async () => "reviewer", async () => [a, b], async (pin, recipient) => {
     assert.equal(recipient, "reviewer");
     checked.push(pin);
