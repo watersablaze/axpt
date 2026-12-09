@@ -1,3 +1,4 @@
+import { currentRoomTov, tovResource } from "./releasedPublication";
 import { createHash } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
 import { prisma } from "@/infrastructure/db/prisma";
@@ -118,4 +119,29 @@ export async function closeReviewRoom(reference: string) {
     UPDATE "StudioRoomManifest" SET state = 'CLOSED' WHERE "roomId" = ${room.roomId} AND state = 'OPEN'
   `;
   if (changed !== 1) throw new Error("Room changed");
+}
+
+
+export async function establishTovAccess(actor: Principal, email: string, days: number) {
+  const expiresAt = expiry(days);
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, email: true } });
+  if (!currentRoomTov() || !user || user.email !== email) throw new Error("Exact TOV revision and existing reviewer required");
+  const latest = await prisma.institutionalAccessGrant.findFirst({
+    where: { ...tovResource, recipientUserId: user.id }, orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+  });
+  if (latest && !latest.revokedAt && latest.expiresAt > new Date()) throw new Error("Active TOV revision access already exists");
+  const id = "tov-04-" + createHash("sha256").update(JSON.stringify([user.id, latest?.id])).digest("hex");
+  await prisma.institutionalAccessRequest.upsert({
+    where: { id }, update: {},
+    create: {
+      id, ...tovResource, requesterEmail: email, requesterName: user.displayName || email,
+      institutionalAffiliation: "Institutional reviewer", requesterCapacity: "Designated reviewer",
+      purpose: "Exact Transaction Overview revision 04 review",
+      events: { create: { type: "REQUESTED", actorUserId: actor.userId } },
+    },
+  });
+  await decideInstitutionalAccessWithClient({
+    client: prisma, actor, requestId: id, decision: "APPROVED", recipientUserId: user.id, expiresAt,
+    reason: "Independent institutional access to Transaction Overview revision 04", expectedResource: tovResource,
+  });
 }

@@ -1,13 +1,11 @@
+import { withSourceAuthorityJoinGraph } from "@/infrastructure/db/sourceAuthorityJoinGraph";
+import { loadSourceAuthorityPresentationWithClient } from "../source-authority/presentation/loadSourceAuthorityPresentationWithClient";
+import { TOV_PUBLICATION } from "@/domains/institutions/french-ward/tovPublication";
 import { createHash } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
 import { prisma } from "@/infrastructure/db/prisma";
-import { withSourceAuthorityJoinGraph } from "@/infrastructure/db/sourceAuthorityJoinGraph";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 import { projectFrenchWardInstitutionalProfile } from "@/domains/institutions/french-ward/projectFrenchWardInstitutionalProfile";
-import { loadRepresentativeCommercialPaper } from "../representative-program/commercial-utility-pack/commercial-papers/loadRepresentativeCommercialPaper";
-import { loadRepresentativeSupportingDocumentWithClient } from "../representative-program/commercial-utility-pack/supporting-documents/loadRepresentativeSupportingDocumentWithClient";
-import { loadRepresentativeCommercialUtilityPackInstitutionalResourceWithClient } from "../representative-program/commercial-utility-pack/application/loadRepresentativeCommercialUtilityPackInstitutionalResourceWithClient";
-import { resolveRepresentativeCommercialUtilityPackConsumptionWithClient } from "../representative-program/commercial-utility-pack/application/resolveRepresentativeCommercialUtilityPackConsumptionWithClient";
 import type { AuthorizedPublication } from "./projectRoomLibrary";
 
 function stable(value: unknown): unknown {
@@ -23,55 +21,63 @@ function stable(value: unknown): unknown {
 export const roomProjectionDigest = (value: unknown) => createHash("sha256")
   .update(JSON.stringify(stable(value))).digest("hex");
 
-const supportingReferences = new Set(["FW-BAF-TRUST-2026-001", "FW-BAF-RESELLER-2026-001", "FW-BAF-SCREENING-2026-001"]);
+export function currentRoomProfile() {
+  const profile = projectFrenchWardInstitutionalProfile();
+  return profile.reference === "FW-PROFILE-2026-001" && profile.version === 3 && profile.status === "CURRENT" ? profile : null;
+}
 
-export async function resolveRoomRelease(
-  releaseId: string,
-  digest: string,
-  viewer: Pick<Principal, "userId" | "email">,
-): Promise<AuthorizedPublication | null> {
-  const release = await prisma.commercialUtilityPackResourceRelease.findFirst({
-    where: { id: releaseId, state: "RELEASED", canView: true },
-    select: { resourceId: true, module: true, resourceType: true },
-  });
-  if (!release) return null;
-  if (release.resourceId === "FW-PROFILE-2026-001" && release.module === "REPRESENTATION" &&
-      release.resourceType === "STRUCTURED_CONTENT") {
-    const profile = projectFrenchWardInstitutionalProfile();
-    if (profile.reference !== release.resourceId || profile.version !== 3 || profile.status !== "CURRENT" ||
-        roomProjectionDigest(profile) !== digest) return null;
-    const access = await resolveInstitutionalAccessWithClient({
-      client: prisma, identity: viewer, scope: "PROFILE_VIEW",
-      action: "VIEW", resourceReference: profile.reference, resourceVersion: profile.version,
-    });
-    return access.allowed ? { title: "French-Ward Institutional Profile", reference: profile.reference,
-      edition: "3", readerPath: "/french-ward/profile" } : null;
-  }
+export async function resolveRoomProfile(digest: string, viewer?: Pick<Principal, "userId" | "email">): Promise<AuthorizedPublication | null> {
+  const profile = currentRoomProfile();
+  if (!profile || roomProjectionDigest(profile) !== digest) return null;
+  if (viewer && !(await resolveInstitutionalAccessWithClient({
+    client: prisma, identity: viewer, scope: "PROFILE_VIEW",
+    action: "VIEW", resourceReference: profile.reference, resourceVersion: profile.version,
+  })).allowed) return null;
+  return { title: "French-Ward Institutional Profile", reference: profile.reference,
+    edition: "3", readerPath: "/french-ward/profile" };
+}
 
-  const input = { client: prisma, userId: viewer.userId, resourceReleaseId: releaseId };
-  const access = await resolveRepresentativeCommercialUtilityPackConsumptionWithClient({ ...input, action: "VIEW" });
-  if (!access.allowed) return null;
-  const readerPath = "/representative/resources/" + releaseId;
-  if (supportingReferences.has(release.resourceId)) {
-    const result = await loadRepresentativeSupportingDocumentWithClient(input);
-    const paper = result?.publication;
-    return paper?.sha256 === digest ? { title: paper.title, reference: paper.reference,
-      edition: String(paper.version), readerPath } : null;
-  }
-  if (release.resourceId === "FW-TOV-2026-001") {
-    const paper = await loadRepresentativeCommercialPaper(input);
-    return paper?.publicationRevision === 4 && paper.publicationHash === digest
-      ? { title: paper.title, reference: paper.reference, edition: "4", readerPath } : null;
-  }
-  if (release.resourceType !== "INSTITUTIONAL_INSTRUMENT") return null;
-  const resource = await loadRepresentativeCommercialUtilityPackInstitutionalResourceWithClient({
-    ...input, client: withSourceAuthorityJoinGraph(prisma),
+
+export const tovReader = "/instruments/publications/fw-tov/revision-04";
+export const tovResource = {
+  scope: "SUPPORTING_DOCUMENT_VIEW", resourceReference: "institutional-publication:FW-TOV-2026-001", resourceVersion: 4,
+} as const;
+
+export function currentRoomTov() {
+  return TOV_PUBLICATION.reference === "FW-TOV-2026-001" && TOV_PUBLICATION.publicationRevision === 4 &&
+    TOV_PUBLICATION.publicationHash === "f03209d6eeeec1baed8689b318bae4896083c50629cfb34fbbc72e2f3a4bc101" &&
+    createHash("sha256").update(TOV_PUBLICATION.html).digest("hex") === TOV_PUBLICATION.publicationHash
+    ? TOV_PUBLICATION : null;
+}
+
+export async function resolveRoomTov(digest: string, viewer?: Pick<Principal, "userId" | "email">): Promise<AuthorizedPublication | null> {
+  const source = currentRoomTov();
+  if (!source || source.publicationHash !== digest) return null;
+  if (viewer && !(await resolveInstitutionalAccessWithClient({
+    client: prisma, identity: viewer, ...tovResource, action: "VIEW",
+  })).allowed) return null;
+  return { title: "Gold Supply & Transaction Overview", reference: source.reference,
+    edition: "4", readerPath: tovReader };
+}
+
+
+export const bafoulaResource = {
+  scope: "SOURCE_AUTHORITY_VIEW", resourceReference: "BAF-SAI-2026-001", resourceVersion: 1,
+} as const;
+
+export async function readInstitutionalBafoula(viewer?: Pick<Principal, "userId" | "email">) {
+  if (viewer && !(await resolveInstitutionalAccessWithClient({
+    client: prisma, identity: viewer, ...bafoulaResource, action: "VIEW",
+  })).allowed) return null;
+  const instrument = await prisma.institutionalInstrument.findUnique({
+    where: { reference: bafoulaResource.resourceReference },
+    select: { id: true, status: true, versions: { where: { number: 1, status: "ISSUED" }, select: { id: true, issuedAt: true } } },
   });
-  if (resource?.kind !== "SOURCE_AUTHORITY") return null;
-  const presentation = resource.presentation;
-  const identity = presentation.identity;
-  return presentation.audience === "REPRESENTATIVE" && identity.instrumentReference === "BAF-SAI-2026-001" &&
-    identity.versionNumber === 1 && roomProjectionDigest(presentation) === digest
-    ? { title: "Bafoula Source Authority", reference: identity.instrumentReference, edition: "1",
-      readerPath: readerPath + "/institutional" } : null;
+  const edition = instrument?.versions[0];
+  if (instrument?.status !== "ISSUED" || !edition?.issuedAt) return null;
+  const publication = await loadSourceAuthorityPresentationWithClient({
+    client: withSourceAuthorityJoinGraph(prisma), instrumentReference: bafoulaResource.resourceReference, audience: "RECIPIENT",
+  });
+  if (publication.identity.instrumentId !== instrument.id || publication.identity.versionNumber !== 1) return null;
+  return { versionId: edition.id, publication, digest: roomProjectionDigest(publication) };
 }

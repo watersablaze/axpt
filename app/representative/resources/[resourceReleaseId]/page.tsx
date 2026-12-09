@@ -1,4 +1,3 @@
-import RoomReturn from "../../../studio-room/[reference]/RoomReturn";
 import reading from "@/components/french-ward/profile/FrenchWardInstitutionalProfileView.module.css";
 import CommercialPaperReview from "../../CommercialPaperReview";
 import { loadRepresentativeCommercialPaper } from "@/domains/instruments/representative-program/commercial-utility-pack/commercial-papers/loadRepresentativeCommercialPaper";
@@ -20,10 +19,9 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export default async function RepresentativeResourcePage({
-  params, searchParams,
+  params,
 }: {
   params: Promise<{ resourceReleaseId: string }>;
-  searchParams: Promise<{ studioRoom?: string }>;
 }) {
   const principal = await getPrincipal();
   const { resourceReleaseId } = await params;
@@ -42,17 +40,15 @@ export default async function RepresentativeResourcePage({
     });
 
   if (!consumption.allowed) notFound();
-  const back = <RoomReturn reference={(await searchParams).studioRoom}
-    readerPath={"/representative/resources/" + resourceReleaseId} principal={principal} />;
   const commercialPaper = await loadRepresentativeCommercialPaper({client: prisma, userId: principal.userId, resourceReleaseId});
-  if (commercialPaper) return <>{back}<CommercialPaperReview paper={commercialPaper} /></>;
+  if (commercialPaper) return <CommercialPaperReview paper={commercialPaper} />;
 
   const supporting=await loadRepresentativeSupportingDocumentWithClient({client:prisma,userId:principal.userId,resourceReleaseId});
   if (supporting) {
     const publication=supporting.publication;
-    return <>{back}<SupportingDocumentView title={publication.title} reference={publication.reference} version={publication.version}
+    return <SupportingDocumentView title={publication.title} reference={publication.reference} version={publication.version}
       note={publication.disclosureNote} backHref="/representative"
-      documentHref={`/api/representative/commercial-utility-packs/resources/${encodeURIComponent(resourceReleaseId)}/supporting-document?mode=inline`} /></>;
+      documentHref={`/api/representative/commercial-utility-packs/resources/${encodeURIComponent(resourceReleaseId)}/supporting-document?mode=inline`} />;
   }
 
   const resource =
@@ -88,7 +84,6 @@ export default async function RepresentativeResourcePage({
             : boundaries.frame
         }
       >
-        {back}
         <nav className={resource.kind === "INSTITUTIONAL_PROFILE" ? reading.readerChrome : undefined} aria-label="Resource navigation">
           <Link href="/representative" className="text-sm text-[#d8c39b] underline underline-offset-4">← Back to Workspace</Link>
         </nav>

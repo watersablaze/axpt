@@ -17,14 +17,17 @@ CREATE TABLE "StudioRoomPublication" (
   "roomId" TEXT NOT NULL REFERENCES "StudioRoomManifest"("roomId") ON DELETE RESTRICT,
   "position" INTEGER NOT NULL CHECK ("position" > 0),
   "versionId" TEXT REFERENCES "InstrumentVersion"("id") ON DELETE RESTRICT,
-  "releaseId" TEXT REFERENCES "CommercialUtilityPackResourceRelease"("id") ON DELETE RESTRICT,
-  "revisionDigest" TEXT,
-  CHECK (("versionId" IS NOT NULL AND "releaseId" IS NULL AND "revisionDigest" IS NULL)
-      OR ("versionId" IS NULL AND "releaseId" IS NOT NULL AND "revisionDigest" IS NOT NULL
-          AND "revisionDigest" ~ '^[a-f0-9]{64}$')),
+  "profileDigest" TEXT,
+  "tovDigest" TEXT,
+  "sourceDigest" TEXT,
+  CHECK (num_nonnulls("versionId", "profileDigest", "tovDigest") = 1),
+  CHECK ("profileDigest" IS NULL OR "profileDigest" ~ '^[a-f0-9]{64}$'),
+  CHECK ("tovDigest" IS NULL OR "tovDigest" ~ '^[a-f0-9]{64}$'),
+  CHECK ("sourceDigest" IS NULL OR ("versionId" IS NOT NULL AND "sourceDigest" ~ '^[a-f0-9]{64}$')),
   UNIQUE ("roomId", "position"),
   UNIQUE ("roomId", "versionId"),
-  UNIQUE ("roomId", "releaseId", "revisionDigest")
+  UNIQUE ("roomId", "profileDigest"),
+  UNIQUE ("roomId", "tovDigest")
 );
 
 CREATE FUNCTION studio_room_pin_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -43,12 +46,6 @@ BEGIN
     IF target_state IS DISTINCT FROM 'ISSUED' THEN
       RAISE EXCEPTION 'Room publication requires an issued edition' USING ERRCODE = '23514';
     END IF;
-  ELSE
-    SELECT state::text INTO target_state FROM "CommercialUtilityPackResourceRelease"
-      WHERE id = NEW."releaseId" FOR SHARE;
-    IF target_state IS DISTINCT FROM 'RELEASED' THEN
-      RAISE EXCEPTION 'Room publication requires a released resource' USING ERRCODE = '23514';
-    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -57,7 +54,7 @@ $$;
 CREATE TRIGGER studio_room_reception_guard BEFORE INSERT OR UPDATE OF "receptionVersionId"
 ON "StudioRoomManifest" FOR EACH ROW EXECUTE FUNCTION studio_room_pin_guard();
 
-CREATE TRIGGER studio_room_publication_guard BEFORE INSERT OR UPDATE OF "versionId", "releaseId", "revisionDigest"
+CREATE TRIGGER studio_room_publication_guard BEFORE INSERT OR UPDATE OF "versionId", "profileDigest", "tovDigest", "sourceDigest"
 ON "StudioRoomPublication" FOR EACH ROW EXECUTE FUNCTION studio_room_pin_guard();
 
 CREATE TABLE "InstrumentEditionArtifact" (

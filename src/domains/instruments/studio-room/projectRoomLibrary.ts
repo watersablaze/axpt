@@ -1,14 +1,15 @@
 export type RoomPublicationPin =
-  | Readonly<{ kind: "instrument-edition"; versionId: string }>
-  | Readonly<{ kind: "canonical-release"; releaseId: string; revisionDigest: string }>;
+  | Readonly<{ kind: "instrument-edition"; versionId: string; sourceDigest?: string }>
+  | Readonly<{ kind: "profile-edition" | "tov-revision"; revisionDigest: string }>;
 
 export type RoomLibraryEntry = Readonly<{ position: number; publication: RoomPublicationPin }>;
 export type AuthorizedPublication = Readonly<{ title: string; reference: string; edition: string; readerPath: string }>;
 
 function key(pin: RoomPublicationPin) {
-  if (pin.kind === "instrument-edition" && /^[a-z0-9]{20,32}$/.test(pin.versionId)) return "edition:" + pin.versionId;
-  if (pin.kind === "canonical-release" && /^[a-z0-9]{20,32}$/.test(pin.releaseId) &&
-    /^[a-f0-9]{64}$/.test(pin.revisionDigest)) return "release:" + pin.releaseId + ":" + pin.revisionDigest;
+  if (pin.kind === "instrument-edition" && /^[a-z0-9]{20,32}$/.test(pin.versionId) &&
+      (pin.sourceDigest === undefined || /^[a-f0-9]{64}$/.test(pin.sourceDigest))) return "edition:" + pin.versionId;
+  if ((pin.kind === "profile-edition" || pin.kind === "tov-revision") &&
+    /^[a-f0-9]{64}$/.test(pin.revisionDigest)) return pin.kind + ":" + pin.revisionDigest;
   throw new Error("Invalid exact publication pin");
 }
 

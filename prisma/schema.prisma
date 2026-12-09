@@ -909,7 +909,6 @@ model CommercialUtilityPackResourceRelease {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  studioRoomPublications StudioRoomPublication[]
 
   @@unique([packageId, module, resourceType, resourceId])
   @@index([packageId, module, state])
@@ -4903,16 +4902,17 @@ model StudioRoomPublication {
   roomId         String
   position       Int
   versionId      String?
-  releaseId      String?
-  revisionDigest String?
+  profileDigest  String?
+  tovDigest      String?
+  sourceDigest   String?
 
   manifest StudioRoomManifest @relation(fields: [roomId], references: [roomId], onDelete: Restrict, onUpdate: NoAction)
   version  InstrumentVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  release  CommercialUtilityPackResourceRelease? @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([roomId, position])
   @@unique([roomId, versionId])
-  @@unique([roomId, releaseId, revisionDigest])
+  @@unique([roomId, profileDigest])
+  @@unique([roomId, tovDigest])
 }
 
 model InstrumentEditionArtifact {

@@ -1,4 +1,4 @@
-import RoomReturn from "../../../studio-room/[reference]/RoomReturn";
+import RoomReturn from "../../../../studio-room/[reference]/RoomReturn";
 import SupportingFiles from "./SupportingFiles";
 import { listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import NativePublication from "./NativePublication";

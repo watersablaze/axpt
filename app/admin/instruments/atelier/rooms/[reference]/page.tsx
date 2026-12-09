@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { establishRoomAccess, listRoomGrants, changeRoomAccess, openReviewRoom, closeReviewRoom } from "@/domains/instruments/studio-room/roomAccess";
+import { establishRoomAccess, listRoomGrants, changeRoomAccess, openReviewRoom, closeReviewRoom, establishTovAccess } from "@/domains/instruments/studio-room/roomAccess";
 import { sendRoomInvitation } from "@/domains/instruments/studio-room/roomInvitation";
 import { prisma } from "@/infrastructure/db/prisma";
 import { notFound, redirect } from "next/navigation";
-import { addRoomEdition, addRoomRelease, establishStudioRoom, findStudioRoom, loadRoomEntries, roomLibrary, roomReference, veteransRoomInventory } from "@/domains/instruments/studio-room/room";
+import { addRoomEdition, pinCanonicalRoomPublication, establishStudioRoom, findStudioRoom, loadRoomEntries, roomLibrary, roomReference, veteransRoomInventory } from "@/domains/instruments/studio-room/room";
 import RoomView from "../../../../../studio-room/[reference]/RoomView";
 import { field, requireAtelierOperator } from "../../operator";
 
@@ -26,17 +26,18 @@ async function curate(reference: string, form: FormData) {
   redirect("/admin/instruments/atelier/rooms/" + reference);
 }
 
-async function curateRelease(reference: string, form: FormData) {
+async function curateCanonical(reference: string, kind: "profile" | "tov" | "bafoula") {
   "use server";
   await requireAtelierOperator();
-  await addRoomRelease(reference, field(form, "releaseId"), field(form, "revisionDigest"), Number(field(form, "position")));
+  await pinCanonicalRoomPublication(reference, kind);
   redirect("/admin/instruments/atelier/rooms/" + reference);
 }
 
-async function manage(reference: string, operation: "grant" | "open" | "close" | "renew" | "revoke", id: string, form: FormData) {
+async function manage(reference: string, operation: "grant" | "grant-tov" | "open" | "close" | "renew" | "revoke", id: string, form: FormData) {
   "use server";
   const actor = await requireAtelierOperator();
   if (operation === "grant") await establishRoomAccess(reference, actor, field(form, "email").toLowerCase(), Number(field(form, "days")));
+  if (operation === "grant-tov") await establishTovAccess(actor, field(form, "email").toLowerCase(), Number(field(form, "days")));
   if (operation === "open") await openReviewRoom(reference);
   if (operation === "close") await closeReviewRoom(reference);
   if (operation === "renew" || operation === "revoke") {
@@ -91,11 +92,14 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
         <label>Library position <input name="position" type="number" min={1} required /></label>
         <button>Save edition pin</button>
       </form>}
-      {room.state === "DRAFT" && <form action={curateRelease.bind(null, reference)}>
-        <label>Canonical release ID <input name="releaseId" required /></label>
-        <label>Revision SHA-256 <input name="revisionDigest" pattern="[a-f0-9]{64}" required /></label>
-        <label>Library position <input name="position" type="number" min={2} required /></label>
-        <button>Save release pin</button>
+      {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "profile")}>
+        <button>Pin French-Ward Profile Edition 03 at position 2</button>
+      </form>}
+      {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "tov")}>
+        <button>Pin Gold Supply &amp; Transaction Overview revision 04 at position 7</button>
+      </form>}
+      {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "bafoula")}>
+        <button>Pin issued Bafoula Source Authority Edition 01 at position 3</button>
       </form>}
       <form>
         <label>Named reviewer <input name="reviewer" type="email" defaultValue={email} maxLength={254} required /></label>
@@ -112,6 +116,11 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
         <label>Existing reviewer email <input name="email" type="email" defaultValue={email} required /></label>
         <label>Access days <input name="days" type="number" min={1} max={30} required /></label>
         <button>Establish Room access</button>
+      </form>}
+      {email && user && <form action={manage.bind(null, reference, "grant-tov", "")}>
+        <input type="hidden" name="email" value={email} />
+        <label>TOV access days <input name="days" type="number" min={1} max={30} required /></label>
+        <button>Authorize {email} for Transaction Overview revision 04</button>
       </form>}
       {room.state === "DRAFT" && <form action={manage.bind(null, reference, "open", "")}><button>Open review Room</button></form>}
       {room.state === "OPEN" && <form action={manage.bind(null, reference, "close", "")}>

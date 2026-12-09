@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { projectRoomLibrary, orderRoomLibrary } from "./projectRoomLibrary.ts";
 const a = { position: 2, publication: { kind: "instrument-edition", versionId: "a".repeat(24) } };
-const b = { position: 1, publication: { kind: "canonical-release", releaseId: "b".repeat(24), revisionDigest: "f".repeat(64) } };
+const b = { position: 1, publication: { kind: "profile-edition", revisionDigest: "f".repeat(64) } };
 test("denied Room access never loads the manifest", async () => {
   assert.equal(await projectRoomLibrary(async () => null, async () => assert.fail(), async () => assert.fail()), null);
 });
@@ -17,7 +17,7 @@ test("only authorized exact entries contribute recipient-facing fields", async (
   const result = await projectRoomLibrary(async () => "reviewer", async () => [a, b], async (pin, recipient) => {
     assert.equal(recipient, "reviewer");
     checked.push(pin);
-    if (pin.kind === "canonical-release") return null;
+    if (pin.kind === "profile-edition") return null;
     return { title: "Document", reference: "FT-1", edition: "01", readerPath: "/instruments/review/fixture/1", privateLocator: "never expose" };
   });
   assert.deepEqual(checked, [b.publication, a.publication]);
