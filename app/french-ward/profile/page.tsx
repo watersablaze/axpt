@@ -7,7 +7,11 @@ import { prisma } from "@/infrastructure/db/prisma";
 import { projectFrenchWardInstitutionalProfile } from "@/domains/institutions/french-ward/projectFrenchWardInstitutionalProfile";
 import { FrenchWardInstitutionalProfileView } from "@/components/french-ward/profile/FrenchWardInstitutionalProfileView";
 import ProfileAccessRequest from "@/components/french-ward/profile/ProfileAccessRequest";
+import VerificationIdentity from "@/components/french-ward/profile/VerificationIdentity";
+import { profileDocumentAvailable, PROFILE_DOCUMENT } from "@/domains/institutions/french-ward/profileSupportingDocument";
 import styles from "./page.module.css";
+
+import { currentAuthorizedProfileDocument } from "@/domains/institutions/french-ward/profileDocumentAuthorityWithClient";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -45,6 +49,7 @@ export default async function PublicFrenchWardProfilePage() {
         {access.allowed ? (
           <>
             <FrenchWardInstitutionalProfileView profile={profile} />
+            {profile.reference === PROFILE_DOCUMENT.profileReference && profile.version === PROFILE_DOCUMENT.profileVersion && <VerificationIdentity available={profileDocumentAvailable() && !!(await currentAuthorizedProfileDocument(prisma).catch(() => null))} />}
             <p className={styles.afterword}>
               For institutional correspondence: <a href="mailto:french-ward@axpt.io">french-ward@axpt.io</a>
             </p>

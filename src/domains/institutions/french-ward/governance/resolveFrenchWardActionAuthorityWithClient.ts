@@ -26,6 +26,12 @@ export const FRENCH_WARD_ACTION = {
 
   PROMOTE_INTAKE_TO_OPPORTUNITY:
     "PROMOTE_INTAKE_TO_OPPORTUNITY",
+
+  APPROVE_PROFILE_DOCUMENT_DISCLOSURE:
+    "APPROVE_PROFILE_DOCUMENT_DISCLOSURE",
+
+  WITHDRAW_PROFILE_DOCUMENT_DISCLOSURE:
+    "WITHDRAW_PROFILE_DOCUMENT_DISCLOSURE",
 } as const;
 
 export type FrenchWardAction =
@@ -65,6 +71,11 @@ export type FrenchWardActionAuthorityDecision =
 const FRENCH_WARD_PROMOTION_GOVERNING_REFERENCE =
   "FW-GOV-002" as const;
 
+// Documentary authority is distinct from commercial promotion authority.
+// The designated institutional principal is bound by stable governing reference,
+// never by display name, title, email, or administrator status.
+const FRENCH_WARD_DOCUMENT_GOVERNING_REFERENCE = "FW-GOV-002" as const;
+
 /**
  * Resolves French-Ward institutional action authority for an already
  * authenticated AXPT User.
@@ -85,6 +96,10 @@ const FRENCH_WARD_PROMOTION_GOVERNING_REFERENCE =
  *   transaction introduction;
  * - External Intake adoption and Intake -> Opportunity promotion are
  *   reserved to FW-GOV-002 and resolved as distinct actions.
+ * - Institutional documentary approval and withdrawal are separately reserved
+ *   to the designated FW-GOV-002 principal. Holder withdrawal is independent
+ *   and is not an exercise of institutional governing standing.
+ *   This resolver alone does not establish documentary evidence or operator entitlement.
  */
 export async function resolveFrenchWardActionAuthorityWithClient(
   params: {
@@ -154,6 +169,22 @@ export async function resolveFrenchWardActionAuthorityWithClient(
       action: params.action,
       reason:
         FRENCH_WARD_ACTION_AUTHORITY_REASON.GOVERNING_STANDING_INACTIVE,
+      standing,
+    };
+  }
+
+  if (
+    (action === FRENCH_WARD_ACTION.APPROVE_PROFILE_DOCUMENT_DISCLOSURE ||
+      action === FRENCH_WARD_ACTION.WITHDRAW_PROFILE_DOCUMENT_DISCLOSURE) &&
+    (standing.reference !== FRENCH_WARD_DOCUMENT_GOVERNING_REFERENCE ||
+      standing.userId !== userId ||
+      !Number.isFinite(standing.recognizedAt.getTime()) ||
+      standing.recognizedAt.getTime() > Date.now())
+  ) {
+    return {
+      allowed: false,
+      action: params.action,
+      reason: FRENCH_WARD_ACTION_AUTHORITY_REASON.ACTION_RESTRICTED,
       standing,
     };
   }
