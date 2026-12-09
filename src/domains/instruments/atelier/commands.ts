@@ -1,5 +1,6 @@
+import { standingScoBaselineDigest, standingScoNativeEdition } from "@/domains/institutions/french-ward/standingScoNativeEdition";
 import { artifactApprovalDigest, listEditionArtifacts, verifyStoredArtifact } from "../studio-room/artifactBindings";
-import { nativeDocumentMatches, readNativePayload } from "./nativeContent";
+import { nativeDocumentMatches, nativePayload, publicationDigest, readNativePayload, type NativePayload } from "./nativeContent";
 import type { Prisma, PrismaClient } from "@axpt/source-authority-join";
 import { recordInstrumentEvidenceWithClient } from "../commands/recordInstrumentEvidenceWithClient";
 import { recordInstrumentAuthorityWithClient } from "../commands/recordInstrumentAuthorityWithClient";
@@ -24,7 +25,7 @@ export const documentEvidence = {
 
 export const serializable = { isolationLevel: "Serializable" as const };
 
-export async function createDocumentaryInstrument(client: PrismaClient, actor: string, reference: string, title: string, origin: string) {
+export async function createDocumentaryInstrument(client: PrismaClient, actor: string, reference: string, title: string, origin: string, nativeBlocks?: NativePayload["blocks"]) {
   if (!/^[A-Z0-9][A-Z0-9-]{2,79}$/.test(reference) || !title || title.length > 191 || !origin || origin.length > 191) {
     throw new Error("Enter a valid reference, title, and institutional origin.");
   }
@@ -42,6 +43,16 @@ export async function createDocumentaryInstrument(client: PrismaClient, actor: s
       { streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: instrument.id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_VERSION_CREATED, payload: { versionId: instrument.versions[0].id, number: 1, actorUserId: actor } },
       { streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: instrument.id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_PARTY_BOUND, payload: { partyId: instrument.parties[0].id, actorUserId: actor } },
     ] });
+    if (nativeBlocks) {
+      const versionId = instrument.versions[0].id;
+      const payload = nativePayload.parse({
+        format: 1, instrumentId: instrument.id, versionId, edition: 1,
+        reference, title, origin, blocks: nativeBlocks, mode: "NATIVE", supportingDocument: null,
+      });
+      await tx.instrumentNativePublication.create({
+        data: { versionId, mode: "NATIVE", profile: "FORMAL", payload, digest: publicationDigest(payload) },
+      });
+    }
     return instrument;
   });
 }
@@ -119,6 +130,14 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       throw new Error("Approved supporting files changed");
     }
     const publication = current.publication;
+    const standingSco = current.instrument.reference === "FW-SCO-2026-001" && number === 1
+      ? standingScoNativeEdition() : null;
+    if (standingSco && (!publication || publication.mode !== "NATIVE" || currentArtifacts.length ||
+      current.instrument.title !== standingSco.title || current.origin.displayName !== standingSco.origin ||
+      JSON.stringify(readNativePayload(publication).blocks) !== JSON.stringify(standingSco.blocks))) {
+      throw new Error("The approved Standing SCO substance is required");
+    }
+
     const now = new Date();
     if (currentArtifacts.length) {
       const sealed = await tx.$executeRaw`
@@ -139,6 +158,7 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
       action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, edition: number,
         ...(publication ? { digest: publication.digest, revision: publication.revision } : {}),
+        ...(standingSco ? { commercialBaselineDigest: standingScoBaselineDigest, commercialContentDigest: standingSco.digest } : {}),
         ...(currentArtifacts.length ? { supportingArtifactDigest: approvedArtifacts, supportingArtifactIds: currentArtifacts.map(item => item.id) } : {}),
         ...(current.document ? { evidenceId: current.document.id, evidenceHash: current.document.contentHash } : {}) }, actorUserId: actor,
       effectiveAt: now,
