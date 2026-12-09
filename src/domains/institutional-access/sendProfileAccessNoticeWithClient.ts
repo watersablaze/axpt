@@ -178,7 +178,7 @@ export async function sendProfileAccessNoticeWithClient(input: NoticeDeliveryInp
 export async function sendInstitutionalAccessNoticeWithClient(
   input: NoticeDeliveryInput,
   resource: {
-    scope: "PROFILE_VIEW" | "SUPPORTING_DOCUMENT_VIEW";
+    scope: "PROFILE_VIEW" | "SUPPORTING_DOCUMENT_VIEW" | "STUDIO_ROOM_VIEW";
     reference: string;
     version: number;
     render: () => { subject: string; text: string; html: string };
@@ -217,12 +217,12 @@ export async function sendInstitutionalAccessNoticeWithClient(
   if (
     !request ||
     request.status !== "APPROVED" ||
-    request.scope !== resource.scope ||
+    String(request.scope) !== resource.scope ||
     request.resourceReference !== resource.reference ||
     request.resourceVersion !== resource.version ||
     !grant ||
     grant.requestId !== request.id ||
-    grant.scope !== resource.scope ||
+    String(grant.scope) !== resource.scope ||
     grant.resourceReference !== resource.reference ||
     grant.resourceVersion !== resource.version ||
     grant.revokedAt ||
@@ -310,7 +310,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
       requestId: request.id,
       recipientUserId: grant.recipientUserId,
       recipientEmail: email,
-      scope: resource.scope,
+      scope: request.scope,
       resourceReference: resource.reference,
       resourceVersion: resource.version,
       issuedAt: { lte: dispatchNow },
@@ -323,7 +323,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
       request: {
         status: "APPROVED",
         requesterEmail: email,
-        scope: resource.scope,
+        scope: request.scope,
         resourceReference: resource.reference,
         resourceVersion: resource.version,
       },

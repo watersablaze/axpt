@@ -1,3 +1,4 @@
+import RoomReturn from "../../../studio-room/[reference]/RoomReturn";
 import SupportingFiles from "./SupportingFiles";
 import { listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import NativePublication from "./NativePublication";
@@ -14,7 +15,7 @@ import DocumentDesk from "./DocumentDesk";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Institutional document review | AXPT", robots: { index: false, follow: false } };
 
-export default async function RecipientReview({ params }: { params: Promise<{ id: string; edition: string }> }) {
+export default async function RecipientReview({ params, searchParams }: { params: Promise<{ id: string; edition: string }>; searchParams: Promise<{ studioRoom?: string }> }) {
   const { id, edition } = await params;
   const number = Number(edition);
   const path = atelierRecipient(id, number);
@@ -27,17 +28,18 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
   if (!access.allowed) notFound();
   const record = await getEdition(prisma, id, number);
   if (!record || !isIssued(record)) notFound();
+  const back = <RoomReturn reference={(await searchParams).studioRoom} readerPath={path} principal={actor} />;
   if (record.instrument.reference === "FWI-26-RP-PO" && record.version.number === 1) {
-    return <ArpOrientation publicationHref={path + "/pdf"} />;
+    return <>{back}<ArpOrientation publicationHref={path + "/pdf"} /></>;
   }
 
   const files = (await listEditionArtifacts(prisma, record.version.id))
     .filter(item => item.sealedAt?.getTime() === record.version.issuedAt?.getTime());
   const supportingFiles = <SupportingFiles files={files} href={artifact => path + "/artifacts/" + artifact} />;
   if (record.publication) {
-    return <NativePublication supportingFiles={supportingFiles} content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} />;
+    return <>{back}<NativePublication supportingFiles={supportingFiles} content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} /></>;
   }
 
-  return <DocumentDesk supportingFiles={supportingFiles} title={record.instrument.title} origin={record.origin.displayName}
-    reference={record.instrument.reference} edition={number} pdfHref={record.document ? path + "/pdf" : undefined} />;
+  return <>{back}<DocumentDesk supportingFiles={supportingFiles} title={record.instrument.title} origin={record.origin.displayName}
+    reference={record.instrument.reference} edition={number} pdfHref={record.document ? path + "/pdf" : undefined} /></>;
 }

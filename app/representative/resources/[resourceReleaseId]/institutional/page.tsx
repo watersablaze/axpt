@@ -1,3 +1,4 @@
+import RoomReturn from "../../../../studio-room/[reference]/RoomReturn";
 import { InstrumentShell } from "@/components/instruments/InstrumentShell";
 import { SourceAuthorityPresentation } from "@/components/instruments/source-authority/SourceAuthorityPresentation";
 import { resolveRepresentativeCommercialUtilityPackConsumptionWithClient } from
@@ -27,8 +28,9 @@ export const runtime =
   "nodejs";
 
 export default async function RepresentativeInstitutionalResourcePage({
-  params,
+  params, searchParams,
 }: {
+  searchParams: Promise<{ studioRoom?: string }>;
   params:
     Promise<{
       resourceReleaseId: string;
@@ -131,6 +133,8 @@ export default async function RepresentativeInstitutionalResourcePage({
         </p>
       </nav>
 
+      <RoomReturn reference={(await searchParams).studioRoom}
+        readerPath={"/representative/resources/" + resourceReleaseId + "/institutional"} principal={principal} />
       <SourceAuthorityPresentation projection={projection} />
 
       <p className="px-6 py-6 text-sm leading-7 text-[#514333]">

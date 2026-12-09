@@ -68,6 +68,7 @@ export default async function Register({ searchParams }: {
   return (
     <main className={styles.workspace}>
       <h1>Instrument Register</h1>
+      <Link href={atelierRegister + "/rooms/FW-SR-VT-001"}>Veterans Trust Studio Room</Link>
       <Link href={atelierRegister + "/standing-sco"}>Review Standing SCO for native establishment</Link>
       <p>Document storage · {storageAvailable ? "Connected" : "Connection could not be verified"}<br />
         Invitation dispatch prerequisites · {readiness.transport && readiness.encryption && readiness.ledger
