@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { establishRoomAccess, listRoomGrants, changeRoomAccess, openReviewRoom } from "@/domains/instruments/studio-room/roomAccess";
+import { establishRoomAccess, listRoomGrants, changeRoomAccess, openReviewRoom, closeReviewRoom } from "@/domains/instruments/studio-room/roomAccess";
 import { sendRoomInvitation } from "@/domains/instruments/studio-room/roomInvitation";
 import { prisma } from "@/infrastructure/db/prisma";
 import { notFound, redirect } from "next/navigation";
@@ -33,11 +33,12 @@ async function curateRelease(reference: string, form: FormData) {
   redirect("/admin/instruments/atelier/rooms/" + reference);
 }
 
-async function manage(reference: string, operation: "grant" | "open" | "renew" | "revoke", id: string, form: FormData) {
+async function manage(reference: string, operation: "grant" | "open" | "close" | "renew" | "revoke", id: string, form: FormData) {
   "use server";
   const actor = await requireAtelierOperator();
   if (operation === "grant") await establishRoomAccess(reference, actor, field(form, "email").toLowerCase(), Number(field(form, "days")));
   if (operation === "open") await openReviewRoom(reference);
+  if (operation === "close") await closeReviewRoom(reference);
   if (operation === "renew" || operation === "revoke") {
     await changeRoomAccess(reference, id, actor, operation, field(form, operation === "renew" ? "days" : "reason"));
   }
@@ -78,6 +79,10 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
     loadRoomEntries(room.roomId),
     listRoomGrants(room.roomId),
   ]);
+  const deliveries = grants.length ? await prisma.profileAccessNoticeDelivery.findMany({
+    where: { grantId: { in: grants.map(grant => grant.id) } },
+    select: { id: true, grantId: true, attemptedAt: true, status: true }, orderBy: { attemptedAt: "desc" },
+  }) : [];
   return <>
     <section aria-label="Room administration">
       <h2>Administrator preview · {room.state}</h2>
@@ -109,9 +114,15 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
         <button>Establish Room access</button>
       </form>}
       {room.state === "DRAFT" && <form action={manage.bind(null, reference, "open", "")}><button>Open review Room</button></form>}
+      {room.state === "OPEN" && <form action={manage.bind(null, reference, "close", "")}>
+        <label><input required type="checkbox" /> Confirm Room closure</label><button>Close Room</button>
+      </form>}
       {grants.map(grant => <article key={grant.id}>
         <h3>{grant.recipientEmail}</h3>
         <p>{grant.revokedAt ? "Revoked" : "Expires " + grant.expiresAt.toISOString()}</p>
+        {deliveries.filter(item => item.grantId === grant.id).map(item => <p key={item.id}>
+          Correspondence · {item.status} · {item.attemptedAt.toISOString()}
+        </p>)}
         {!grant.revokedAt && <>
           <form action={manage.bind(null, reference, "renew", grant.id)}>
             <label>New duration in days <input name="days" type="number" min={1} max={30} required /></label><button>Renew Room access</button>

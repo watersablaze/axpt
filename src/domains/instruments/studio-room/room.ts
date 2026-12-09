@@ -1,3 +1,4 @@
+import { listEditionArtifacts } from "./artifactBindings";
 import { resolveRoomRelease } from "./releasedPublication";
 import type { Principal } from "@/domains/auth/types";
 import { createOperationalRoomInTransaction } from "@/domains/communications/operational-rooms/createOperationalRoomWithClient";
@@ -16,6 +17,19 @@ export const veteransRoomInventory = [
 ] as const;
 const veteransRoom = "FW-SR-VT-001";
 const releasedPositions = new Set([2, 3, 4, 5, 6, 7]);
+const veteransArtifacts: Readonly<Record<string, readonly string[]>> = {
+  "FW-MALI-DVR-001": [
+    "384e970ae780f3ff4b55a3977e89848697e33fb6a13fcfbb6d6fa3054c62f737",
+    "a74d117c5afea006032ef7ef4323487ed7d3c74ce998b24986420801d968cdef",
+    "4364cf08edd7ab86e86a9654b851799a353b1ef6bb95df3cec7cdf0c6f40f2de",
+    "e2e251377c56ca52a0aafc095c674109ef4e550ca8c7065122fda9ca06d0bf09",
+  ],
+  "FW-MALI-RF-001": ["47956613d97bb76cc708079c4b3e970eaa0e668196a43878a48290a981dc7bbb"],
+  "FW-MALI-POP-001": [
+    "2ac615cd4de1ffd5d38fc67eff38243e90961b0711b36b36dee159947c839325",
+    "4539e95f6b36f4e4898d5b819a68d0713b56678b9cc066558c1928e163f3d52a",
+  ],
+};
 export const roomPath = (reference: string) => "/studio-room/" + reference;
 
 export type StudioRoom = {
@@ -127,6 +141,14 @@ export async function addRoomEdition(reference: string, versionId: string, posit
   if (reference === veteransRoom && (releasedPositions.has(position) ||
       edition.instrument.reference !== veteransRoomInventory[position - 1] || edition.version.number !== 1)) {
     throw new Error("Edition does not match the Veterans Trust inventory");
+  }
+  const expected = reference === veteransRoom ? veteransArtifacts[edition.instrument.reference] : undefined;
+  if (expected) {
+    const files = await listEditionArtifacts(db, edition.version.id);
+    if (files.length !== expected.length || !files.every(file => expected.includes(file.sha256) &&
+      file.sealedAt?.getTime() === edition.version.issuedAt?.getTime())) {
+      throw new Error("Sealed files do not match the Veterans Trust inventory");
+    }
   }
   await db.$transaction(async tx => {
     const [current] = await tx.$queryRaw<{ state: string }[]>`

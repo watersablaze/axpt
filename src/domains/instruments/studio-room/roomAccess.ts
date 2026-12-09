@@ -5,7 +5,7 @@ import { decideInstitutionalAccessWithClient } from "@/domains/institutional-acc
 import { revokeInstitutionalAccessWithClient } from "@/domains/institutional-access/consumeInstitutionalAccessWithClient";
 import { atelierPrisma as db } from "../atelier/db";
 import { serializable } from "../atelier/commands";
-import { findStudioRoom, loadRoomEntries, roomLibrary, veteransRoomInventory } from "./room";
+import { findStudioRoom, loadRoomEntries, veteransRoomInventory } from "./room";
 
 const scope = "STUDIO_ROOM_VIEW" as const;
 const resourceRef = (roomId: string) => "studio-room:" + roomId;
@@ -33,11 +33,6 @@ export async function establishRoomAccess(reference: string, actor: Principal, e
   const room = await findStudioRoom(reference);
   const user = email && await prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, email: true } });
   if (!room || room.state === "CLOSED" || !user || user.email !== email) throw new Error("An existing exact recipient is required");
-  const library = await roomLibrary(room, { userId: user.id, email }, true);
-  const ready = reference === "FW-SR-VT-001"
-    ? veteransRoomInventory.every(item => library?.some(publication => publication.reference === item))
-    : Boolean(library?.length);
-  if (!room.receptionVersionId || !ready) throw new Error("The designated reviewer lacks a required publication authorization");
   const latest = (await listRoomGrants(room.roomId)).find(grant => grant.recipientUserId === user.id);
   if (latest && !latest.revokedAt && latest.expiresAt > new Date()) throw new Error("Active Room access already exists");
   const requestId = "studio-room-" + createHash("sha256").update(JSON.stringify([room.roomId, user.id, latest?.id])).digest("hex");
@@ -68,14 +63,13 @@ export async function establishRoomAccess(reference: string, actor: Principal, e
 export async function openReviewRoom(reference: string) {
   const room = await findStudioRoom(reference);
   if (!room || room.state !== "DRAFT" || !room.receptionVersionId) throw new Error("Draft Room with issued reception required");
-  const pins = JSON.stringify(await loadRoomEntries(room.roomId));
-  const grants = (await listRoomGrants(room.roomId)).filter(grant => !grant.revokedAt && grant.expiresAt > new Date());
-  if (!grants.length) throw new Error("Designated reviewer access is required");
-  for (const grant of grants) {
-    const library = await roomLibrary(room, { userId: grant.recipientUserId, email: grant.recipientEmail }, true);
-    if (reference === "FW-SR-VT-001" && !veteransRoomInventory.every(item => library?.some(publication => publication.reference === item))) {
-      throw new Error("The designated reviewer lacks a required publication authorization");
-    }
+  const entries = await loadRoomEntries(room.roomId);
+  const pins = JSON.stringify(entries);
+  if (reference === "FW-SR-VT-001" && entries.length !== veteransRoomInventory.length) {
+    throw new Error("All twelve inventory positions must be pinned");
+  }
+  if (!(await listRoomGrants(room.roomId)).some(grant => !grant.revokedAt && grant.expiresAt > new Date())) {
+    throw new Error("Designated reviewer access is required");
   }
   await db.$transaction(async tx => {
     const [current] = await tx.$queryRaw<{ state: string; receptionVersionId: string | null }[]>`
@@ -114,4 +108,14 @@ export async function changeRoomAccess(reference: string, id: string, actor: Pri
       metadata: { previousExpiry: grant.expiresAt.toISOString(), expiresAt: expiresAt.toISOString() },
     } });
   }, serializable);
+}
+
+
+export async function closeReviewRoom(reference: string) {
+  const room = await findStudioRoom(reference);
+  if (!room || room.state !== "OPEN") throw new Error("Open Room required");
+  const changed = await db.$executeRaw`
+    UPDATE "StudioRoomManifest" SET state = 'CLOSED' WHERE "roomId" = ${room.roomId} AND state = 'OPEN'
+  `;
+  if (changed !== 1) throw new Error("Room changed");
 }

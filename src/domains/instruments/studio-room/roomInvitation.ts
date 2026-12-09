@@ -4,7 +4,7 @@ import { sendInstitutionalAccessNoticeWithClient } from "@/domains/institutional
 import { resend } from "@/infrastructure/email/client";
 import { renderInvitation, validateInvitation, type InvitationDraft } from "../atelier/correspondence";
 import { invitationSender, sealCorrespondence } from "../atelier/correspondenceTransport";
-import { findStudioRoom, hasRoomGrant, roomPath } from "./room";
+import { findStudioRoom, hasRoomGrant, roomLibrary, roomPath, veteransRoomInventory } from "./room";
 import { listRoomGrants } from "./roomAccess";
 
 export async function sendRoomInvitation(reference: string, id: string, actor: Principal, deliveryKey: string, draft: InvitationDraft) {
@@ -15,6 +15,12 @@ export async function sendRoomInvitation(reference: string, id: string, actor: P
   if (!room || !grant || !from || grant.revokedAt || grant.expiresAt <= new Date() ||
       !await hasRoomGrant(room, { userId: grant.recipientUserId, email: grant.recipientEmail })) {
     throw new Error("Active Room access and correspondence configuration required");
+  }
+  if (reference === "FW-SR-VT-001") {
+    const library = await roomLibrary(room, { userId: grant.recipientUserId, email: grant.recipientEmail });
+    if (!veteransRoomInventory.every(item => library?.some(publication => publication.reference === item))) {
+      throw new Error("The Veterans Trust invitation requires a complete eligible library");
+    }
   }
   const mail = renderInvitation(draft, {
     title: room.title, reference: room.reference, number: 1,
