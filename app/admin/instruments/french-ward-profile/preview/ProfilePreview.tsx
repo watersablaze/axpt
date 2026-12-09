@@ -47,7 +47,7 @@ export default function ProfilePreview({reference, version}: {reference: string;
             <button type="button" aria-pressed={!mobile} onClick={() => setMobile(false)}>Desktop</button>
             <button type="button" aria-pressed={mobile} onClick={() => setMobile(true)}>Mobile</button>
           </div>
-          <button ref={enterButton} type="button" className={styles.primary} onClick={() => void enter()}>View full screen as recipient ↗</button>
+          <button ref={enterButton} type="button" className={styles.primary} onClick={() => void enter()}>View full screen · admin review ↗</button>
         </div>
       </header>}
     <div className={[styles.stage, !expanded && mobile ? styles.mobile : ""].join(" ")}>
