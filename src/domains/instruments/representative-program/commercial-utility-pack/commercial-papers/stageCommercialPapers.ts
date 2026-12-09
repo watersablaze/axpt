@@ -15,6 +15,9 @@ export async function stageCommercialPapers(input: {
       input.keys.some(key => !papers.some(paper => paper.key === key)))
     throw new Error("[CUP_COMMERCIAL_PAPER_INPUT_INVALID]");
   const selected = papers.filter(paper => input.keys.includes(paper.key));
+  if (selected.some(paper => paper.key === "STANDING_SOFT_CORPORATE_OFFER")) {
+    throw new Error("[CUP_USE_AMENDED_STANDING_SCO_NATIVE_EDITION]");
+  }
   if (selected.some(paper => input.expectedContentHashes[paper.key] !== paper.contentHash ||
       (paper.publicationHash !== null && input.expectedPublicationHashes?.[paper.key] !== paper.publicationHash)))
     throw new Error("[CUP_COMMERCIAL_PAPER_REVIEW_CHANGED]");

@@ -140,7 +140,7 @@ export async function revokeInstitutionalAccessWithClient(params: {
   grantId: string;
   reason: string;
   /** Optional server-owned scope restriction for a consumer interface. */
-  expectedScope?: InstitutionalAccessScope;
+  expectedScope?: InstitutionalAccessScope | "STUDIO_ROOM_VIEW";
 }) {
   if (
     !params.actor.userId ||
@@ -188,7 +188,7 @@ export async function revokeInstitutionalAccessWithClient(params: {
     if (!grant) throw new Error("INSTITUTIONAL_ACCESS_GRANT_NOT_FOUND");
     // LOE revocation requires its own action competence and invitation coordination.
     if (String(grant.scope) === "LOE_INTAKE_ACCESS") throw new InstitutionalAccessDeniedError();
-    if (params.expectedScope && grant.scope !== params.expectedScope) {
+    if (params.expectedScope && String(grant.scope) !== params.expectedScope) {
       throw new Error("ACCESS_GRANT_SCOPE_MISMATCH");
     }
 

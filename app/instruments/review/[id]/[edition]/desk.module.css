@@ -46,3 +46,20 @@
 .desk[data-embedded="true"] .sidebar nav { margin-top:0; }
 [data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar nav,
 [data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar[data-has-pdf="false"] { display:none; }
+
+.supportingFiles {
+  margin-block-start: 2.5rem;
+  border-block-start: 1px solid currentColor;
+}
+
+.supportingFiles figure {
+  margin: 1.25rem 0;
+}
+
+.supportingFiles img,
+.supportingFiles video {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 36rem;
+  margin-block-start: 0.5rem;
+}

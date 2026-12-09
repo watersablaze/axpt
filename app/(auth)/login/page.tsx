@@ -30,7 +30,7 @@ function getSafeDestination() {
     (
       requested.startsWith('/admin') ||
       requested.startsWith('/representative') ||
-      atelierRecipientPattern.test(requested) ||
+      atelierRecipientPattern.test(requested) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requested) ||
       /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requested) ||
       [
         '/french-ward/profile',
@@ -203,7 +203,7 @@ export default function LoginPage() {
       // Preserve explicitly validated buyer-document return paths for every
       // authenticated audience. The dossier/page enforces recipient authorization.
       const destination =
-        atelierRecipientPattern.test(requestedDestination)
+        (atelierRecipientPattern.test(requestedDestination) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requestedDestination))
           ? requestedDestination
           :
         /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requestedPath)

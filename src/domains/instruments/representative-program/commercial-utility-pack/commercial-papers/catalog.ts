@@ -72,6 +72,9 @@ export function assertCommercialPaperReleasePin(resource: {
   const paper = findCommercialPaper(resource.resourceId);
   const marked = !!resource.metadata && typeof resource.metadata === "object" && "commercialPaper" in resource.metadata;
   if (!paper && !marked) return;
+  if (paper?.key === "STANDING_SOFT_CORPORATE_OFFER") {
+    throw new Error("[CUP_USE_AMENDED_STANDING_SCO_NATIVE_EDITION]");
+  }
   if (!paper || resource.module !== "DOCUMENTS" || resource.resourceType !== "STRUCTURED_CONTENT" ||
       !commercialPaperPinMatches(resource.metadata, paper))
     throw new Error("[CUP_RESOURCE_RELEASE_COMMERCIAL_PAPER_CHANGED]");
