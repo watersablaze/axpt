@@ -1,3 +1,4 @@
+import { artifactApprovalDigest, listEditionArtifacts, verifyStoredArtifact } from "../studio-room/artifactBindings";
 import { nativeDocumentMatches, readNativePayload } from "./nativeContent";
 import type { Prisma, PrismaClient } from "@axpt/source-authority-join";
 import { recordInstrumentEvidenceWithClient } from "../commands/recordInstrumentEvidenceWithClient";
@@ -91,12 +92,16 @@ export async function admitEdition(client: PrismaClient, id: string, number: num
   }, serializable);
 }
 
-export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number, approvedDocumentHash: string) {
+export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number, approvedDocumentHash: string, approvedArtifacts = "") {
   if (!basis || basis.length > 500) throw new Error("Institutional authorization reference required");
   const edition = await getEdition(client, id, number);
   if (!edition || !isEditableEdition(edition) || !readyToIssue(edition)) throw new Error("Edition content is incomplete");
   if (edition.document && (!edition.document.uri || !edition.document.contentHash ||
     !(await readDocument(edition.document.uri, edition.document.contentHash)))) throw new Error("Admitted PDF is unavailable");
+
+  const artifacts = await listEditionArtifacts(client, edition.version.id);
+  if (artifactApprovalDigest(artifacts) !== approvedArtifacts) throw new Error("Review the exact supporting files");
+  for (const artifact of artifacts) await verifyStoredArtifact(artifact);
 
   await client.$transaction(async tx => {
     const current = await getEdition(tx, id, number);
@@ -108,8 +113,20 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       (current.publication?.digest ?? "") !== approvedDigest ||
       (current.publication?.revision ?? 0) !== approvedRevision ||
       !readyToIssue(current)) throw new Error("Exact approved draft required");
+    await tx.$queryRaw`SELECT id FROM "InstrumentVersion" WHERE id = ${current.version.id} FOR UPDATE`;
+    const currentArtifacts = await listEditionArtifacts(tx, current.version.id);
+    if (artifactApprovalDigest(currentArtifacts) !== approvedArtifacts || currentArtifacts.some(item => item.sealedAt)) {
+      throw new Error("Approved supporting files changed");
+    }
     const publication = current.publication;
     const now = new Date();
+    if (currentArtifacts.length) {
+      const sealed = await tx.$executeRaw`
+        UPDATE "InstrumentEditionArtifact" SET "sealedAt" = ${now}
+        WHERE "versionId" = ${current.version.id} AND "sealedAt" IS NULL
+      `;
+      if (sealed !== currentArtifacts.length) throw new Error("Approved supporting files changed");
+    }
     if (publication) {
       const sealed = await tx.instrumentNativePublication.updateMany({
         where: { versionId: current.version.id, digest: approvedDigest, revision: approvedRevision, sealedAt: null },
@@ -122,6 +139,7 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
       action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, edition: number,
         ...(publication ? { digest: publication.digest, revision: publication.revision } : {}),
+        ...(currentArtifacts.length ? { supportingArtifactDigest: approvedArtifacts, supportingArtifactIds: currentArtifacts.map(item => item.id) } : {}),
         ...(current.document ? { evidenceId: current.document.id, evidenceHash: current.document.contentHash } : {}) }, actorUserId: actor,
       effectiveAt: now,
     });

@@ -1,45 +1,16 @@
-import { get } from "@vercel/blob";
+import { readPrivateEditionArtifact } from "@/domains/instruments/studio-room/artifactStorage";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 import { editionResource, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { atelierRecipient, atelierRecipientPattern } from "@/domains/instruments/atelier/paths";
-import { maxEditionArtifactBytes, respondEditionArtifact, type EditionArtifact } from "@/domains/instruments/studio-room/editionArtifact";
+import { respondEditionArtifact, type EditionArtifact } from "@/domains/instruments/studio-room/editionArtifact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 function deny(status: number) {
   return new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
-}
-
-async function readPrivate(artifact: EditionArtifact) {
-  const result = await get(artifact.storageKey, { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200) throw new Error("Edition artifact unavailable");
-  if (result.blob.contentType !== artifact.mediaType || result.blob.size !== artifact.byteLength ||
-    artifact.byteLength > maxEditionArtifactBytes) {
-    await result.stream.cancel();
-    throw new Error("Edition artifact metadata mismatch");
-  }
-  const bytes = new Uint8Array(artifact.byteLength);
-  const reader = result.stream.getReader();
-  let offset = 0;
-  try {
-    for (;;) {
-      const segment = await reader.read();
-      if (segment.done) break;
-      if (offset + segment.value.byteLength > bytes.length) {
-        await reader.cancel();
-        throw new Error("Edition artifact exceeds recorded size");
-      }
-      bytes.set(segment.value, offset);
-      offset += segment.value.byteLength;
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  if (offset !== bytes.length) throw new Error("Edition artifact is incomplete");
-  return bytes;
 }
 
 export async function GET(request: Request, { params }: {
@@ -66,7 +37,7 @@ export async function GET(request: Request, { params }: {
           AND "versionId" = ${current.version.id} AND "sealedAt" = ${current.version.issuedAt}
       `;
       return record ?? null;
-    }, readPrivate);
+    }, readPrivateEditionArtifact);
   } catch {
     return deny(503);
   }

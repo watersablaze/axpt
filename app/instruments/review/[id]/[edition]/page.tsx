@@ -1,3 +1,5 @@
+import SupportingFiles from "./SupportingFiles";
+import { listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import NativePublication from "./NativePublication";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { notFound, redirect } from "next/navigation";
@@ -29,10 +31,13 @@ export default async function RecipientReview({ params }: { params: Promise<{ id
     return <ArpOrientation publicationHref={path + "/pdf"} />;
   }
 
+  const files = (await listEditionArtifacts(prisma, record.version.id))
+    .filter(item => item.sealedAt?.getTime() === record.version.issuedAt?.getTime());
+  const supportingFiles = <SupportingFiles files={files} href={artifact => path + "/artifacts/" + artifact} />;
   if (record.publication) {
-    return <NativePublication content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} />;
+    return <NativePublication supportingFiles={supportingFiles} content={readNativePayload(record.publication)} profile={record.publication.profile} pdfHref={path + "/pdf"} />;
   }
 
-  return <DocumentDesk title={record.instrument.title} origin={record.origin.displayName}
+  return <DocumentDesk supportingFiles={supportingFiles} title={record.instrument.title} origin={record.origin.displayName}
     reference={record.instrument.reference} edition={number} pdfHref={record.document ? path + "/pdf" : undefined} />;
 }
