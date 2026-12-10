@@ -14,7 +14,10 @@ export default async function ProfileDocumentPreview() {
   if (!isAdmin(principal)) notFound();
   const profile = projectFrenchWardInstitutionalProfile();
   return <main className={styles.document}>
-    <FrenchWardInstitutionalProfileView profile={profile} />
-    <VerificationIdentity available={false} />
+    <FrenchWardInstitutionalProfileView
+      profile={profile}
+      mode="workspace"
+      verification={<VerificationIdentity available={false} />}
+    />
   </main>;
 }
