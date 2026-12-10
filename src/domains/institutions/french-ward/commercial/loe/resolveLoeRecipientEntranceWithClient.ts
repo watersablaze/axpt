@@ -1,5 +1,6 @@
 import { assertLoeRuntimeEnabled } from "./loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
+import { FW_DIRECT_LOE_REFERENCE_PREFIX } from "./resolveFrenchWardDirectLoeScope";
 import { buildLoeDeclarationSnapshot } from "./loeDeclarationSnapshot";
 
 type RecipientEntranceClient = Pick<
@@ -77,7 +78,8 @@ export async function resolveLoeRecipientEntranceWithClient(input: RecipientEntr
       invitation.grant.expiresAt?.getTime() !== invitation.expiresAt.getTime()) {
     throw new Error("LOE_ACCESS_DENIED");
   }
-  const declaration = buildLoeDeclarationSnapshot("the Komaas–French-Ward partnership");
+  const direct = invitation.nomination.reference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX);
+  const declaration = buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership");
   const { digest } = require("./loeDigest.cjs") as { digest(value: unknown): string };
   if (digest(invitation.declarationSnapshot) !== invitation.declarationDigest ||
       digest(declaration) !== invitation.declarationDigest) throw new Error("LOE_ACCESS_DENIED");
@@ -113,7 +115,7 @@ export function mapLoeRecipientEntranceQuery(input: Readonly<{
   const select = {id:true,reference:true,nominationId:true,requestId:true,grantId:true,recipientUserId:true,recipientEmail:true,
     issuedByUserId:true,governingOfficerId:true,issuedAt:true,expiresAt:true,declarationVersion:true,declarationSnapshot:true,declarationDigest:true,
     request:{select:{decidedByUserId:true,decidedAt:true,institutionalAffiliation:true}},grant:{select:{issuedByUserId:true,issuedAt:true,expiresAt:true}},
-    nomination:{select:{reviewedByUserId:true,reviewedAt:true}}
+    nomination:{select:{reference:true,reviewedByUserId:true,reviewedAt:true}}
   } satisfies Prisma.FrenchWardLoeInvitationSelect;
   return {where,select};
 }
