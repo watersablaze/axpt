@@ -88,9 +88,16 @@ function form(values) {
   console.log("PASS return paths, safe correspondence preview, and fresh preparation-to-admission persistence contracts (synthetic delegates)");
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
+const transport = load("src/domains/instruments/atelier/correspondenceTransport.ts");
+const custody = load(dir + "loeCorrespondenceCustody.ts", {
+  "../../../../instruments/atelier/correspondenceTransport": transport,
+  "./loeCorrespondence": mail,
+});
+
 async function verifyDeliveryRecovery() {
   process.env.FW_LOE_EMAIL_DELIVERY_ENABLED = "true";
   process.env.RESEND_API_KEY = "fixture-only";
+  process.env.LOG_SECRET = "synthetic-key-for-regression";
   const prefix = "@/domains/institutions/french-ward/commercial/loe/";
   const receipt = { reference: "LOE-aabbccdd-1234-1234-1234-0123456789ab", invitationId: "invitation",
     nominationId: "nomination", recipientEmail: "recipient@example.invalid", credential: "fixture-private" };
@@ -102,11 +109,12 @@ async function verifyDeliveryRecovery() {
   } };
   const { POST } = load("app/api/french-ward/home/actions/review-loe/route.ts", {
     [prefix + "loeCorrespondence"]: mail,
+    [prefix + "loeCorrespondenceCustody"]: custody,
     [prefix + "loeRuntimeBoundary"]: { isLoeRuntimeEnabled: () => true },
     [prefix + "loeApplicationContract"]: { parseReviewIntent: value => value },
     [prefix + "reviewAndIssueLoeInvitationWithClient"]: {
       reviewAndIssueLoeInvitationWithClient: async ({ correspondence }) => {
-        issued = { metadata: { correspondence } };
+        issued = { metadata: { sealedCorrespondence: custody.sealLoeDraft(correspondence, receipt.invitationId) } };
         return receipt;
       },
     },
@@ -135,6 +143,18 @@ async function verifyDeliveryRecovery() {
   assert.equal((await post(retry)).status, 200);
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[1], calls[0]);
+  const secret = process.env.LOG_SECRET;
+  assert.equal(JSON.stringify(issued).includes(draft.signature), false);
+  assert.throws(() => custody.recoverLoeDraft(issued.metadata, "different-invitation"));
+  assert.deepEqual(custody.recoverLoeDraft({ correspondence: draft }, receipt.invitationId), draft);
+  assert.equal(custody.recoverLoeDraft({}, receipt.invitationId), undefined);
+  assert.throws(() => custody.recoverLoeDraft({ sealedCorrespondence: {}, correspondence: draft }, receipt.invitationId));
+  process.env.LOG_SECRET = "wrong-key";
+  assert.equal((await (await post(retry)).json()).delivery, "UNKNOWN");
+  delete process.env.LOG_SECRET;
+  assert.equal((await post({ ...request, confirmed: true })).status, 503);
+  assert.equal((await post(retry)).status, 503);
+  process.env.LOG_SECRET = secret;
   issued = null;
   assert.equal((await (await post(retry)).json()).delivery, "UNKNOWN");
   assert.equal(calls.length, 2);

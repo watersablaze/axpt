@@ -1,3 +1,4 @@
+import { recoverLoeDraft, requireLoeCorrespondenceKey } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondenceCustody";
 import { parseLoeDraft, loeCorrespondence, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { randomUUID } from "node:crypto";
@@ -68,6 +69,9 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "LOE_DELIVERY_UNAVAILABLE" }, { status: 503, headers });
   }
 
+  try { requireLoeCorrespondenceKey(); }
+  catch { return Response.json({ error: "LOE_DELIVERY_UNAVAILABLE" }, { status: 503, headers }); }
+
   const receipt = await (retry
     ? recoverLoeInvitationDeliveryWithClient({ ...actor, reference })
     : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent, correspondence })
@@ -86,10 +90,7 @@ export async function POST(request: Request): Promise<Response> {
         where: { eventKey: "LOE_ISSUED:" + receipt.invitationId }, select: { metadata: true },
       });
       if (!issued) throw Error("LOE_ISSUANCE_EVENT_MISSING");
-      const metadata = issued.metadata;
-      if (metadata && typeof metadata === "object" && !Array.isArray(metadata) && "correspondence" in metadata) {
-        correspondence = parseLoeDraft(metadata.correspondence);
-      }
+      correspondence = recoverLoeDraft(issued.metadata, receipt.invitationId);
     }
     const mail = correspondence ? loeCorrespondence(correspondence, { url, credential: receipt.credential }) : {
       subject: "French-Ward Letter of Expression invitation",
