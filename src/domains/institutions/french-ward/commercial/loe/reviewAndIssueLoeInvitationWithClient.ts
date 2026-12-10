@@ -1,3 +1,4 @@
+import type { InvitationDraft } from "./loeCorrespondence";
 import { FW_DIRECT_LOE_REFERENCE_PREFIX, directLoeEventKey, resolveFrenchWardDirectLoeScope, directLoeMemberScope } from "./resolveFrenchWardDirectLoeScope";
 import { createHash, randomUUID } from "node:crypto";
 import { deriveLoeInvitationCredential } from "./loeInvitationCredential";
@@ -8,6 +9,7 @@ import { assertLoeRuntimeEnabled, acquireLoeRowLocksInTransaction, runLoeOwnedTr
 export async function reviewAndIssueLoeInvitationWithClient(params: {
   client: PrismaClient;
   raw: unknown;
+  correspondence?: InvitationDraft;
   userId: string;
   sessionId: string;
 }): Promise<{
@@ -66,6 +68,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
     nominationId: nomination.id, issuerUserId: userId, governingReference,
     state: nomination.state, existingInvitationCount: 0,
   }, access, {
+    correspondence: params.correspondence,
     invitationId, reference: "LOE-" + invitationId, governingOfficerId: officerId,
     credentialHash: createHash("sha256").update(credential).digest("hex"),
     declarationSnapshot: { ...declarationSnapshot, paragraphs: [...declarationSnapshot.paragraphs] },
@@ -129,6 +132,7 @@ import type { LoeAccessMappingInput } from "../../../../institutional-access/man
  * Declaration snapshot/digest and credential hash must come from canonical producers.
  * This function neither establishes authority nor persists data. */
 export function mapLoeIssuance(input: IssueInput, access: LoeAccessMappingInput, detail: Readonly<{
+  correspondence?: InvitationDraft;
   invitationId:string; reference:string; governingOfficerId:string; credentialHash:string;
   declarationSnapshot:Prisma.InputJsonObject; declarationDigest:string; eventKey:string;
 }>) {
@@ -145,7 +149,7 @@ export function mapLoeIssuance(input: IssueInput, access: LoeAccessMappingInput,
     status:"PREPARED",issuedAt:null,expiresAt:access.expiresAt,createdAt:access.now} satisfies Prisma.FrenchWardLoeInvitationUncheckedCreateInput;
   const issueWhere = {id:detail.invitationId,nominationId:input.nominationId,requestId:access.requestId,grantId:access.grantId,status:"PREPARED",issuedAt:null,revokedAt:null,consumedAt:null,expiresAt:{gt:access.now}} satisfies Prisma.FrenchWardLoeInvitationWhereInput;
   const issueData = {status:"ISSUED",issuedAt:access.now} satisfies Prisma.FrenchWardLoeInvitationUncheckedUpdateManyInput;
-  const event = {invitationId:detail.invitationId,nominationId:input.nominationId,actorUserId:input.issuerUserId,kind:"ISSUED",eventKey:detail.eventKey,metadata:{requestId:access.requestId,grantId:access.grantId},occurredAt:access.now} satisfies Prisma.FrenchWardLoeEventUncheckedCreateInput;
+  const event = {invitationId:detail.invitationId,nominationId:input.nominationId,actorUserId:input.issuerUserId,kind:"ISSUED",eventKey:detail.eventKey,metadata:{requestId:access.requestId,grantId:access.grantId,...(detail.correspondence ? {correspondence:detail.correspondence} : {})},occurredAt:access.now} satisfies Prisma.FrenchWardLoeEventUncheckedCreateInput;
   return {approvalWhere,approvalData,invitation,issueWhere,issueData,event};
 }
 

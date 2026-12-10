@@ -49,6 +49,8 @@ export default async function FrenchWardHomePage({
     desk?: string;
     record?: string;
     result?: string;
+    institution?: string;
+    review?: string;
   }>;
 }) {
   const resolvedSearchParams = await searchParams;
@@ -287,9 +289,10 @@ export default async function FrenchWardHomePage({
     <HomeWorkspaceShell
       loePresentationPreview={presentationPreview}
       loeExecutionEnabled={!presentationPreview && isLoeRuntimeEnabled()}
-      key={showAdmission ? "admission" : requestedLoe ? "loe" : "home"}
+      key={showAdmission ? "admission" : requestedLoe ? "loe:" + (resolvedSearchParams?.review ?? "") : "home"}
       loeRows={loeRows}
-      directLoeOrigination={origin ? <DirectLoeOrigination members={originMembers.map(
+      loeReviewReference={resolvedSearchParams?.review}
+      directLoeOrigination={origin ? <DirectLoeOrigination canPrepareNew={Boolean(introductions?.directPrepare)} selectedInstitution={resolvedSearchParams?.institution} members={originMembers.map(
         (member: { id: string; institutionParty: { displayName: string } }) =>
           ({ id: member.id, name: member.institutionParty.displayName }),
       )} /> : undefined}

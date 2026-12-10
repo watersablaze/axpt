@@ -43,3 +43,18 @@
 .references dl,.queue > p,.management p { margin-top: .5rem; }
 .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
 @media (max-width: 720px) { .workspace { grid-template-columns: 1fr; } }
+
+.creation { padding: clamp(1rem, 3vw, 2rem); background: #edf6f5; color: #15383d; }
+.creation summary { cursor: pointer; display: inline-block; padding: .65rem 1rem; border-radius: .3rem; }
+.creation .controls { margin-block: 1rem; }
+.creation .controls a { display: inline-block; padding: .55rem .8rem; border-radius: .3rem; }
+.creation form, .creation fieldset, .correspondence { display: grid; gap: .8rem; min-width: 0; }
+.creation fieldset { border: 1px solid #789698; padding: 1rem; margin: 0; }
+.creation label, .correspondence label { display: grid; gap: .35rem; }
+.creation :is(input,select), .correspondence :is(input, textarea) { box-sizing: border-box; min-width: 0; width: 100%; padding: .55rem; background: #fff; color: #15383d; border: 1px solid #658488; border-radius: .25rem; font: inherit; }
+.root :is(input,select,textarea):focus-visible { outline: 2px solid #24585d; outline-offset: 2px; }
+.root .stages small { color: #365b5c; }
+.correspondence > label { margin-top: .75rem; }
+.correspondence > button { margin-block: .8rem; }
+.mailPreview { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; color: #15383d; padding: 1rem; font: inherit; }
+.correspondence .confirmIssue { display: flex; align-items: baseline; margin-block: .8rem; }

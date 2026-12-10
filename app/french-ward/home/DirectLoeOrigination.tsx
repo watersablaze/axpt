@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import styles from "./loe-invitations.module.css";
 import { useRouter } from "next/navigation";
 
-export function DirectLoeOrigination({ members }: { members: readonly { id: string; name: string }[] }) {
+export function DirectLoeOrigination({ members, canPrepareNew, selectedInstitution }: { members: readonly { id: string; name: string }[]; canPrepareNew: boolean; selectedInstitution?: string }) {
   const router = useRouter();
+  const selected = members.find(member => member.id === selectedInstitution);
+  const [existing, setExisting] = useState(Boolean(selected));
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   async function originate(event: FormEvent<HTMLFormElement>) {
@@ -18,20 +21,26 @@ export function DirectLoeOrigination({ members }: { members: readonly { id: stri
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields),
       });
       if (!response.ok) throw Error();
-      setStatus("Origination recorded. Open Recipient Nominations for review and issuance.");
-      router.refresh();
+      const { reference } = await response.json();
+      router.push("/french-ward/home?module=loe&review=" + encodeURIComponent(reference));
     } catch {
       setStatus("Origination could not be confirmed. Check institution admission, recipient identity, and existing nominations.");
     } finally { setPending(false); }
   }
-  return <details>
-    <summary>Originate French-Ward LOE</summary>
-    <p>This records the request for review. Issuance is a separate action.</p>
-    <p><a href="/french-ward/home?module=loe&amp;desk=admission">Open commercial admission desk</a></p>
-    {members.length > 0 && <form onSubmit={originate}>
+  return <section className={`${styles.root} ${styles.creation}`} aria-labelledby="create-loe">
+    <h2 id="create-loe">Letters of Expression</h2>
+    <p>Institutional admission → Origination → Review → Issuance → Recipient submission → Received expression</p>
+    <details open={Boolean(selected)}>
+      <summary className={styles.primary}>Create LOE</summary>
+      <div className={styles.controls}>
+        {canPrepareNew && <a className={styles.primary} href="/french-ward/home?module=loe&amp;desk=admission&amp;prepare=1">Create a new institutional relationship</a>}
+        <button type="button" aria-pressed={existing} onClick={() => setExisting(true)}>Select an existing admitted institution</button>
+      </div>
+      {existing && !members.length && <p>No admitted institutions are available. Start with a new institutional relationship.</p>}
+      {existing && members.length > 0 && <form onSubmit={originate}>
       <fieldset disabled={pending}>
         <legend>Institution and recipient</legend>
-        <label>Admitted institution <select name="memberId" defaultValue="" required>
+        <label>Admitted institution <select name="memberId" defaultValue={selected?.id ?? ""} required>
           <option value="" disabled>Select institution</option>
           {members.map(member => <option value={member.id} key={member.id}>{member.name}</option>)}
         </select></label>
@@ -42,5 +51,6 @@ export function DirectLoeOrigination({ members }: { members: readonly { id: stri
       </fieldset>
     </form>}
     <p role="status">{status}</p>
-  </details>;
+    </details>
+  </section>;
 }
