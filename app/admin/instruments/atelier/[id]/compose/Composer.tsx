@@ -146,7 +146,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
   const [presentation, setPresentation] = useState(profile);
   const [bulk, setBulk] = useState("");
   const [advanced, setAdvanced] = useState("");
-  const [importReview, setImportReview] = useState<{ blocks: Block[]; format: "TEXT" | "JSON" }>();
+  const [importReview, setImportReview] = useState<{ blocks: Block[]; format: "TEXT" | "JSON"; replaceAll: boolean }>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -234,12 +234,12 @@ export default function Composer({ initial, mode, profile, revision, action, edi
     setNotice(`Element moved to position ${target + 1}.`);
   }
 
-  function reviewImport(input: string, format: "TEXT" | "JSON") {
+  function reviewImport(input: string, format: "TEXT" | "JSON", replaceAll = false) {
     setImportReview(undefined);
     try {
       if (new TextEncoder().encode(input).length > 192 * 1024) throw new Error();
       const parsed = nativeBlocks.parse(format === "JSON" ? JSON.parse(input) : importFormattedText(input));
-      if (entries.length + parsed.length > 200) {
+      if ((replaceAll ? 0 : entries.length) + parsed.length > 200) {
         setError("An edition can contain up to 200 elements.");
         return;
       }
@@ -248,7 +248,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
         return;
       }
       setError("");
-      setImportReview({ blocks: parsed, format });
+      setImportReview({ blocks: parsed, format, replaceAll });
     } catch {
       setError(format === "JSON" ? "Use a valid JSON array of editorial elements." : "Check the formatted text and element length limits.");
     }
@@ -388,19 +388,50 @@ export default function Composer({ initial, mode, profile, revision, action, edi
             <details className={styles.editorPanel}>
               <summary>Advanced JSON import</summary>
               <label>JSON array of content elements <textarea rows={6} value={advanced} onChange={event => { setAdvanced(event.target.value); setImportReview(undefined); }} /></label>
-              <button type="button" onClick={() => reviewImport(advanced, "JSON")}>Review JSON import</button>
+              <div className={styles.editorActions}>
+                <button type="button" onClick={() => reviewImport(advanced, "JSON")}>
+                  Review JSON import
+                </button>
+                <button type="button" onClick={() => reviewImport(advanced, "JSON", true)}>
+                  Review replacement
+                </button>
+              </div>
             </details>
             {importReview && (
               <fieldset className={styles.editorPanel}>
-                <legend>Confirm import</legend>
-                <p>{importReview.blocks.length} elements will be inserted {position === "end" ? "at the end of the draft" : `before element ${entries.findIndex(entry => String(entry.id) === position) + 1}`}.</p>
+                <legend>{importReview.replaceAll
+                  ? "Replace composition"
+                  : "Confirm import"}</legend>
+                {importReview.replaceAll ? (
+                  <p role="alert">
+                    Replace all {entries.length} current elements with{" "}
+                    {importReview.blocks.length} imported elements.
+                    The saved revision remains unchanged until you save.
+                  </p>
+                ) : (
+                  <p>{importReview.blocks.length} elements will be inserted {position === "end" ? "at the end of the draft" : `before element ${entries.findIndex(entry => String(entry.id) === position) + 1}`}.</p>
+                )}
                 <p>{importReview.blocks.slice(0, 3).map(labelFor).join(" · ")}</p>
                 <div className={styles.editorActions}>
-                  <button type="button" disabled={entries.length + importReview.blocks.length > 200} onClick={() => {
-                    insert(importReview.blocks);
+                  <button type="button" disabled={(importReview.replaceAll ? 0 : entries.length) + importReview.blocks.length > 200} onClick={() => {
+                    if (importReview.replaceAll) {
+                      const next = importReview.blocks.map(block => ({
+                        id: nextId.current++, block
+                      }));
+                      setEntries(next);
+                      setCollapsed([]);
+                      setPosition("end");
+                      show(next[0]?.id, next);
+                      setError("");
+                      setNotice(`${next.length} elements replaced. Save draft to persist.`);
+                    } else {
+                      insert(importReview.blocks);
+                    }
                     if (importReview.format === "JSON") setAdvanced(""); else setBulk("");
                     setImportReview(undefined);
-                  }}>Confirm import</button>
+                  }}>{importReview.replaceAll
+                    ? "Confirm replacement"
+                    : "Confirm import"}</button>
                   <button type="button" onClick={() => setImportReview(undefined)}>Cancel</button>
                 </div>
               </fieldset>
