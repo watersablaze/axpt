@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { loadCommercialIntroductions, prepareCommercialIntroduction } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
 import {
@@ -93,6 +94,7 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       return id;
     }
     return <>
+      {commercial?.review && <p><Link href="/french-ward/home?module=loe">Open French-Ward LOE workspace</Link></p>}
       {needsScopedConsent && <section aria-labelledby="loe-acceptance-title" style={{ padding: "1rem" }}>
         <h2 id="loe-acceptance-title">LOE nomination responsibility</h2>
         {orientationQuery.orientation === "refresh-required" && <p role="alert">The acceptance terms changed. Review and confirm again.</p>}

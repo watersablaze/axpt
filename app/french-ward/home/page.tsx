@@ -1,3 +1,5 @@
+import { DirectLoeOrigination } from "./DirectLoeOrigination";
+import { directLoeMemberScope, resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
 import { loadCommercialIntroductions } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
 import { CommercialAdmissionDesk } from "../../chambers/komaas/institutions/CommercialAdmissionDesk";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
@@ -266,6 +268,13 @@ export default async function FrenchWardHomePage({
     reviewPending: true,
   }] : await loadFrenchWardLoeWorkspaceWithClient({ client: prisma, userId: principal.userId });
   const introductions = !presentationPreview && loeRows !== null ? await loadCommercialIntroductions(false) : null;
+  const origin = !presentationPreview && loeRows !== null && isLoeRuntimeEnabled()
+    ? await resolveFrenchWardDirectLoeScope(prisma, principal.userId, now) : null;
+  const originMembers = origin ? await prisma.institutionalCoordinationMember.findMany({
+    where: directLoeMemberScope(origin, now),
+    select: { id: true, institutionParty: { select: { displayName: true } } },
+    orderBy: { institutionParty: { displayName: "asc" } },
+  }) : [];
   const showAdmission = requestedLoe && resolvedSearchParams?.desk === "admission"
     && !presentationPreview && loeRows !== null;
 
@@ -280,6 +289,10 @@ export default async function FrenchWardHomePage({
       loeExecutionEnabled={!presentationPreview && isLoeRuntimeEnabled()}
       key={showAdmission ? "admission" : requestedLoe ? "loe" : "home"}
       loeRows={loeRows}
+      directLoeOrigination={origin ? <DirectLoeOrigination members={originMembers.map(
+        (member: { id: string; institutionParty: { displayName: string } }) =>
+          ({ id: member.id, name: member.institutionParty.displayName }),
+      )} /> : undefined}
       pendingAdmissions={introductions?.records.filter(record => !record.admitted).length}
       canAdmit={introductions?.register ?? false}
       commercialAdmission={showAdmission

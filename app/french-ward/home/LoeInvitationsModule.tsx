@@ -135,7 +135,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
         <h2>{selected.institutionName ?? "Institutional nomination"}</h2>
         <p className={styles.state}>{standing(selected)}</p>
         <dl>
-          {selected.nominatorName && <div><dt>Nominated by</dt><dd>{selected.nominatorName} · Komaas Network</dd></div>}
+          {selected.nominatorName && <div><dt>{selected.directOrigination ? "Originated by" : "Nominated by"}</dt><dd>{selected.nominatorName} · {selected.directOrigination ? "French-Ward" : "Komaas Network"}</dd></div>}
           <div><dt>Representative</dt><dd>{selected.recipientName}</dd></div>
           <div><dt>Position</dt><dd>{selected.recipientPosition}</dd></div>
           <div><dt>Email</dt><dd>{selected.recipientEmail}</dd></div>
