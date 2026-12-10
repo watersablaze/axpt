@@ -30,6 +30,7 @@ type Props = {
   loeExecutionEnabled?: boolean;
   pendingAdmissions?: number;
   canAdmit?: boolean;
+  directLoeOrigination?: React.ReactNode;
   loeRows?: readonly LoeReviewRow[] | null;
   home: FrenchWardHomeProjection;
   actions: FrenchWardHomeActionPosture;
@@ -137,6 +138,7 @@ export default function HomeWorkspaceShell({
   actions,
   initialModule = "home",
   loeRows = null,
+  directLoeOrigination,
   pendingAdmissions,
   canAdmit,
   loeExecutionEnabled = false,
@@ -636,7 +638,7 @@ export default function HomeWorkspaceShell({
           </header>
 
           {activeModule === "loe" && loeRows !== null
-            ? commercialAdmission ?? <LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} pendingAdmissions={pendingAdmissions} canAdmit={canAdmit} />
+            ? commercialAdmission ?? <>{directLoeOrigination}<LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} pendingAdmissions={pendingAdmissions} canAdmit={canAdmit} /></>
             : null}
 
           {activeModule === "bulletin" && bulletinPosts !== null ? (

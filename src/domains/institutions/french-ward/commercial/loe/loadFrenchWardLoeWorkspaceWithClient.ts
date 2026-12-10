@@ -1,3 +1,4 @@
+import { FW_DIRECT_LOE_REFERENCE_PREFIX } from "./resolveFrenchWardDirectLoeScope";
 import type { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@axpt/source-authority-join";
 import {
@@ -78,6 +79,7 @@ export async function loadFrenchWardLoeWorkspaceWithClient(params: {
     const deliveryAccepted = Boolean(invitation?.frenchWardLoeEventInvitationIdBack.length);
     return {
       ...approvalRow(nomination),
+      directOrigination: nomination.reference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX),
       nominatorName: nomination.nominatorUser.displayName?.trim() || "Authenticated Chamber coordinator",
       institutionName: nomination.member.institutionParty.displayName,
       invitation: invitation ? {

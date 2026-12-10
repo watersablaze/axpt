@@ -1,3 +1,4 @@
+import { resolveFrenchWardDirectLoeScope, directLoeMemberScope, directLoeEventKey, FW_DIRECT_LOE_REFERENCE_PREFIX } from "./resolveFrenchWardDirectLoeScope";
 import { randomUUID } from "node:crypto";
 import { resolveKomaasLoeNominationScope } from "./resolveKomaasLoeNominationScope";
 import { assertLoeRuntimeEnabled, acquireLoeRowLocksInTransaction, runLoeOwnedTransaction, planLoeRowLocks, type LoeLockTarget } from "./loeRuntimeBoundary";
@@ -42,22 +43,47 @@ export async function nominateLoeRecipientWithClient(params: {
   userId: string;
   sessionId: string;
 }): Promise<{ reference: string; state: string }> {
+  return recordLoeOrigination(params, "KOMAAS");
+}
+
+export async function originateFrenchWardLoeWithClient(params: Parameters<typeof nominateLoeRecipientWithClient>[0]) {
+  return recordLoeOrigination(params, "FRENCH_WARD");
+}
+
+async function recordLoeOrigination(params: Parameters<typeof nominateLoeRecipientWithClient>[0], channel: "KOMAAS" | "FRENCH_WARD") {
   assertLoeRuntimeEnabled();
+  const direct = channel === "FRENCH_WARD";
   const { client, raw, userId, sessionId } = params;
   const input = parseNomination(raw);
   return runLoeOwnedTransaction(client, async tx => {
     // Use the canonical generated transaction client, not the narrower
     // external PrismaClient type. Resolve within the serializable boundary.
-    const scope = await resolveKomaasLoeNominationScope(tx, userId, new Date());
+    const fwScope = direct ? await resolveFrenchWardDirectLoeScope(tx, userId, new Date()) : null;
+    const komaScope = direct ? null : await resolveKomaasLoeNominationScope(tx, userId, new Date());
+    const scope = fwScope ?? komaScope;
     if (!scope) throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+    const recipients = fwScope ? await tx.user.findMany({
+      where: { email: { equals: input.recipientEmail, mode: "insensitive" } },
+      select: { id: true, email: true }, take: 2,
+    }) : [];
+    const recipient = recipients[0];
+    if (fwScope && (recipients.length !== 1 || recipient.email !== input.recipientEmail)) {
+      throw new Error("LOE_CANONICAL_RECIPIENT_MISMATCH");
+    }
     await acquireLoeRowLocksInTransaction(tx, [
       { table: "User", id: userId },
       { table: "Session", id: sessionId },
       { table: "InstitutionalInstrument", id: scope.instrumentId },
-      { table: "InstrumentAuthority", id: scope.bindingAuthorityId },
       { table: "InstrumentAuthority", id: scope.nominationAuthorityId },
       { table: "InstitutionalCoordinationBinding", id: scope.id },
       { table: "InstitutionalCoordinationMember", id: input.memberId },
+      ...(komaScope ? [{ table: "InstrumentAuthority" as const, id: komaScope.bindingAuthorityId }] : []),
+      ...(fwScope ? [
+        { table: "User" as const, id: recipient.id },
+        { table: "FrenchWardGoverningOfficer" as const, id: fwScope.officerId },
+        { table: "InstrumentParty" as const, id: fwScope.holderPartyId },
+        { table: "InstrumentEvidence" as const, id: fwScope.evidenceId },
+      ] : []),
     ]);
     const now = new Date();
     const session = await tx.session.findFirst({
@@ -66,16 +92,27 @@ export async function nominateLoeRecipientWithClient(params: {
       select: { id: true },
     });
     if (!session) throw new Error("LOE_NOMINATION_SESSION_UNQUALIFIED");
-    const current = await resolveKomaasLoeNominationScope(tx, userId, now);
-    if (!current || current.id !== scope.id || current.instrumentId !== scope.instrumentId ||
-        current.bindingAuthorityId !== scope.bindingAuthorityId ||
-        current.nominationAuthorityId !== scope.nominationAuthorityId) {
-      throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+    if (fwScope) {
+      const current = await resolveFrenchWardDirectLoeScope(tx, userId, now);
+      if (!current || Object.keys(fwScope).some(key => current[key as keyof typeof current] !== fwScope[key as keyof typeof fwScope])) {
+        throw new Error("LOE_ORIGINATION_LINEAGE_UNQUALIFIED");
+      }
+      const account = await tx.user.findUnique({ where: { id: recipient.id }, select: { email: true } });
+      if (account?.email !== input.recipientEmail) throw new Error("LOE_CANONICAL_RECIPIENT_MISMATCH");
+    } else {
+      const current = await resolveKomaasLoeNominationScope(tx, userId, now);
+      if (!current || current.id !== scope.id || current.instrumentId !== scope.instrumentId ||
+          current.bindingAuthorityId !== komaScope?.bindingAuthorityId ||
+          current.nominationAuthorityId !== scope.nominationAuthorityId) {
+        throw new Error("LOE_NOMINATION_LINEAGE_UNQUALIFIED");
+      }
     }
     const member = await tx.institutionalCoordinationMember.findFirst({
-      where: { ...nominationAuthorityCandidateQuery({
-        userId, memberId: input.memberId, bindingId: scope.id, instrumentId: scope.instrumentId, now,
-      }), evidence: { is: { instrumentId: scope.instrumentId } } },
+      where: direct ? { id: input.memberId, ...directLoeMemberScope(scope, now) } : {
+        ...nominationAuthorityCandidateQuery({
+          userId, memberId: input.memberId, bindingId: scope.id, instrumentId: scope.instrumentId, now,
+        }), evidence: { is: { instrumentId: scope.instrumentId } },
+      },
     });
     if (!member) throw new Error("LOE_NOMINATION_MEMBER_UNQUALIFIED");
 
@@ -96,17 +133,28 @@ export async function nominateLoeRecipientWithClient(params: {
     });
     const disposition = resolveLoePriorNominationDisposition(prior, input, now);
     if (disposition.kind === "BLOCK") throw new Error(disposition.reason);
-    if (disposition.kind === "REUSE") return { reference: disposition.reference, state: prior.find(row => row.reference === disposition.reference)!.state };
-    const data = nominationCreateData(input, {
+    if (disposition.kind === "REUSE") {
+      if (direct || disposition.reference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX)) {
+        throw new Error("LOE_ORIGINATION_ALREADY_OPEN");
+      }
+      return { reference: disposition.reference, state: prior.find(row => row.reference === disposition.reference)!.state };
+    }
+    const ctx = { actorUserId: userId, bindingId: scope.id, instrumentId: scope.instrumentId,
+      purpose: direct ? "French-Ward institutional expression of interest." : NOMINATION_PURPOSE, now: now.getTime() };
+    const qualified = {
       id: member.id, bindingId: member.bindingId, instrumentId: member.instrumentId,
       state: member.state, effectiveAt: member.effectiveAt?.getTime() ?? null,
       revokedAt: member.revokedAt?.getTime() ?? null,
-    }, { actorUserId: userId, bindingId: scope.id, instrumentId: scope.instrumentId,
-      purpose: NOMINATION_PURPOSE, now: now.getTime() }, "LOE-NOM-" + randomUUID());
+    };
+    const data = direct
+      ? { ...prepareNomination(input, qualified, ctx), reference: FW_DIRECT_LOE_REFERENCE_PREFIX + randomUUID(), createdAt: now }
+      : nominationCreateData(input, qualified, ctx, "LOE-NOM-" + randomUUID());
     const nomination = await tx.frenchWardLoeNomination.create({ data, select: { id: true, reference: true, state: true } });
     await tx.frenchWardLoeEvent.create({ data: {
       nominationId: nomination.id, actorUserId: userId, kind: "NOMINATED",
-      eventKey: "LOE_NOMINATED:" + nomination.id, metadata: { memberId: member.id, authorityId: scope.nominationAuthorityId },
+      eventKey: direct ? directLoeEventKey(nomination.id) : "LOE_NOMINATED:" + nomination.id,
+      metadata: direct ? { channel, memberId: member.id, authorityId: scope.nominationAuthorityId, recipientUserId: recipient.id }
+        : { memberId: member.id, authorityId: scope.nominationAuthorityId },
       occurredAt: now,
     } });
     return { reference: nomination.reference, state: nomination.state };

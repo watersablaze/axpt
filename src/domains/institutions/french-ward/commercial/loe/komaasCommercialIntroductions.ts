@@ -11,6 +11,8 @@ import { KOMAAS_COMMERCIAL_INTRODUCTION_STREAM } from "./loeApplicationContract"
 import { KOMAAS_FOUNDATIONAL } from "../../../../instruments/access/komaasFoundationalParticipation";
 import { FRENCH_WARD_ACTION, resolveFrenchWardActionAuthorityWithClient } from "../../governance/resolveFrenchWardActionAuthorityWithClient";
 
+import { resolveFrenchWardDirectLoeScope } from "./resolveFrenchWardDirectLoeScope";
+
 const streamType = KOMAAS_COMMERCIAL_INTRODUCTION_STREAM;
 const prepared = "KOMAAS_COMMERCIAL_INTRODUCTION_PREPARED";
 const admitted = "KOMAAS_COMMERCIAL_INTRODUCTION_ADMITTED";
@@ -73,7 +75,9 @@ async function access(client: Client, user: Actor) {
     client, userId: user.userId, action: FRENCH_WARD_ACTION.REVIEW_LOE_NOMINATION,
   })).allowed;
   const register = review && await canRegisterCoordination(client, user.userId, binding.instrumentId);
-  return prepare || review ? { binding, prepare, review, register } : null;
+  const direct = register ? await resolveFrenchWardDirectLoeScope(client, user.userId, now) : null;
+  const directPrepare = direct?.id === binding.id;
+  return prepare || review ? { binding, prepare, review, register, directPrepare } : null;
 }
 
 export async function loadCommercialIntroductions(required?: true): Promise<NonNullable<Awaited<ReturnType<typeof readCommercialIntroductions>>>>;
@@ -104,7 +108,7 @@ async function readCommercialIntroductions() {
     orderBy: [{ displayName: "asc" }, { id: "asc" }],
     select: { id: true, displayName: true },
   }) : [];
-  return { prepare: standing.prepare, review: standing.review, register: Boolean(standing.register), parties,
+  return { prepare: standing.prepare, directPrepare: standing.directPrepare, review: standing.review, register: Boolean(standing.register), parties,
     records: rows.flatMap((row: Row) => {
     const payload = row.payload;
     if (row.eventType !== prepared || !payload || typeof payload !== "object" || Array.isArray(payload) ||
@@ -135,14 +139,14 @@ async function execute<T>(work: (tx: Client, user: Actor, standing: NonNullable<
   }, { isolationLevel: "Serializable" });
 }
 
-export async function prepareCommercialIntroduction(data: FormData) {
+export async function prepareCommercialIntroduction(data: FormData, direct = false) {
   const name = field(data, "name", 200);
   const jurisdiction = field(data, "jurisdiction", 120);
   const context = field(data, "context", 3000);
   const representativeName = optionalField(data, "representativeName", 160);
   const representativeCapacity = optionalField(data, "representativeCapacity", 160);
   return execute(async (tx, user, standing) => {
-    if (!standing.prepare) notFound();
+    if (direct ? !standing.directPrepare : !standing.prepare) notFound();
     const now = new Date();
     const record = await tx.domainEvent.create({ data: {
       id: randomUUID(), streamType, streamId: standing.binding.id, eventType: prepared, eventVersion: 1,

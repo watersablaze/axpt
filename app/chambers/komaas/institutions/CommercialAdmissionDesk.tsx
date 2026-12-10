@@ -17,14 +17,14 @@ export async function CommercialAdmissionDesk({ query, embedded = false }: {
   const recordPrefix = base + (embedded ? "&record=" : "?record=");
   const workspace = await loadCommercialIntroductions();
   if (embedded && !workspace.review) notFound();
-  const preparing = !embedded && workspace.prepare && query.prepare === "1";
+  const preparing = (embedded ? workspace.directPrepare : workspace.prepare) && query.prepare === "1";
   const selected = workspace.records.find(record => record.id === query.record)
     ?? (workspace.review && !preparing ? workspace.records.find(record => !record.admitted) ?? workspace.records[0] : undefined);
   async function prepare(data: FormData) {
     "use server";
-    const id = await prepareCommercialIntroduction(data);
+    const id = await prepareCommercialIntroduction(data, embedded);
     revalidatePath("/chambers/komaas/institutions");
-    redirect("/chambers/komaas/institutions?record=" + encodeURIComponent(id));
+    redirect(recordPrefix + encodeURIComponent(id));
   }
   async function admit(data: FormData) {
     "use server";
@@ -51,13 +51,13 @@ export async function CommercialAdmissionDesk({ query, embedded = false }: {
       <div><h2>Commercial institution introductions</h2><p>Review the preparation, resolve institutional identity and record the evidence supporting admission to the coordination directory.</p></div>
       <Link href={!embedded && workspace.prepare ? "/chambers/komaas" : "/french-ward/home?module=loe"}>{!embedded && workspace.prepare ? "Return to Chamber" : "Return to LOE desk"}</Link>
     </header>
-    {workspace.prepare && !preparing && <Link className={composition.primary} href="/chambers/komaas/institutions?prepare=1">New commercial introduction</Link>}
+    {(embedded ? workspace.directPrepare : workspace.prepare) && !preparing && <Link className={composition.primary} href={base + (embedded ? "&prepare=1" : "?prepare=1")}>New commercial introduction</Link>}
     {preparing && <form className={styles.introductionForm} action={prepare}>
       <h2>Prepare a commercial introduction</h2>
       <CommercialPreparationFields />
       <div className={composition.actions}>
         <button className={composition.primary} type="submit">Save for French-Ward review</button>
-        <Link href="/chambers/komaas/institutions">Return to register</Link>
+        <Link href={base}>Return to register</Link>
       </div>
     </form>}
     {!preparing && !workspace.records.length && <p>No introductions recorded.</p>}

@@ -1,3 +1,4 @@
+import { FW_DIRECT_LOE_REFERENCE_PREFIX, directLoeEventKey, resolveFrenchWardDirectLoeScope, directLoeMemberScope } from "./resolveFrenchWardDirectLoeScope";
 import { createHash, randomUUID } from "node:crypto";
 import { deriveLoeInvitationCredential } from "./loeInvitationCredential";
 import { parseReviewIntent } from "./loeApplicationContract";
@@ -35,7 +36,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   const nomination = await client.frenchWardLoeNomination.findFirst({
     where: { id: intent.nominationId, ...issuanceNominationScope(bindingReference, now) },
     select: {
-      id: true, state: true, recipientEmail: true, recipientName: true, recipientPosition: true,
+      id: true, reference: true, state: true, recipientEmail: true, recipientName: true, recipientPosition: true,
       purpose: true, member: { select: { institutionParty: { select: { displayName: true } } } },
     },
   });
@@ -47,18 +48,19 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   if (recipients.length !== 1 || recipients[0].email !== nomination.recipientEmail) {
     throw new Error("LOE_CANONICAL_RECIPIENT_MISMATCH");
   }
+  const direct = nomination.reference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX);
   const access: LoeAccessMappingInput = {
     requestId: randomUUID(), grantId: randomUUID(), recipientUserId: recipients[0].id,
     recipientEmail: nomination.recipientEmail, nominationEmail: nomination.recipientEmail,
     recipientName: nomination.recipientName, recipientPosition: nomination.recipientPosition,
     institutionalAffiliation: nomination.member.institutionParty.displayName,
     purpose: nomination.purpose, issuerUserId: userId,
-    decisionReason: "French-Ward governing approval of the LOE nomination",
+    decisionReason: direct ? "French-Ward governing approval of its direct LOE origination" : "French-Ward governing approval of the LOE nomination",
     now, expiresAt: new Date(now.getTime() + lifetime * 1000),
   };
   const invitationId = randomUUID();
   const credential = deriveLoeInvitationCredential(invitationId);
-  const declarationSnapshot = buildLoeDeclarationSnapshot("the Komaas–French-Ward partnership");
+  const declarationSnapshot = buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership");
   const { digest } = require("./loeDigest.cjs") as { digest(value: unknown): string };
   const receipt = await ownLoeIssuance(client, {
     nominationId: nomination.id, issuerUserId: userId, governingReference,
@@ -68,7 +70,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
     credentialHash: createHash("sha256").update(credential).digest("hex"),
     declarationSnapshot: { ...declarationSnapshot, paragraphs: [...declarationSnapshot.paragraphs] },
     declarationDigest: digest(declarationSnapshot), eventKey: "LOE_ISSUED:" + invitationId,
-  }, sessionId, bindingReference);
+  }, sessionId, bindingReference, nomination.reference);
   return {
     ...receipt, credential, invitationId, nominationId: nomination.id,
     recipientEmail: access.recipientEmail,
@@ -173,12 +175,15 @@ import { resolveLoeActorAuthorityWithClient } from "./resolveLoeActorAuthorityWi
 /** Private source binding. Inputs are candidate internal mappings, never HTTP fields.
  * The exact session, entitlement, recipient provisioning and relationship revalidation
  * producer is still missing. The canonical resolver must deny until qualified. */
-async function ownLoeIssuance(client:PrismaClient, input:IssueInput, access:LoeAccessMappingInput, detail:Parameters<typeof mapLoeIssuance>[2], sessionId:string, bindingReference:string) {
+async function ownLoeIssuance(client:PrismaClient, input:IssueInput, access:LoeAccessMappingInput, detail:Parameters<typeof mapLoeIssuance>[2], sessionId:string, bindingReference:string, nominationReference:string) {
   assertLoeRuntimeEnabled();
   return await runLoeOwnedTransaction(client,async tx=>{
     const sendAuthorityId = process.env.FW_LOE_SEND_AUTHORITY_ID ?? "";
     if (!sendAuthorityId) throw new Error("LOE_ACTION_ENTITLEMENT_UNQUALIFIED");
-    await acquireLoeRowLocksInTransaction(tx,[{table:"InstrumentAuthority",id:sendAuthorityId},{table:"User",id:input.issuerUserId},{table:"User",id:access.recipientUserId},{table:"Session",id:sessionId},{table:"FrenchWardGoverningOfficer",id:detail.governingOfficerId},{table:"FrenchWardLoeNomination",id:input.nominationId}]);
+    const direct = nominationReference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX);
+    const authorityId = direct ? process.env.FW_LOE_ORIGINATE_AUTHORITY_ID : undefined;
+    if (direct && !authorityId) throw new Error("LOE_ORIGINATION_LINEAGE_UNQUALIFIED");
+    await acquireLoeRowLocksInTransaction(tx,[...(authorityId ? [{table:"InstrumentAuthority" as const,id:authorityId}] : []),{table:"InstrumentAuthority",id:sendAuthorityId},{table:"User",id:input.issuerUserId},{table:"User",id:access.recipientUserId},{table:"Session",id:sessionId},{table:"FrenchWardGoverningOfficer",id:detail.governingOfficerId},{table:"FrenchWardLoeNomination",id:input.nominationId}]);
     const now=new Date();
     const session = await tx.session.findFirst({
       where: { id: sessionId, userId: input.issuerUserId, status: "active",
@@ -204,6 +209,23 @@ async function ownLoeIssuance(client:PrismaClient, input:IssueInput, access:LoeA
     }
     const count=await tx.frenchWardLoeInvitation.count({where:{nominationId:input.nominationId}});
     if(!nomination||nomination.recipientEmail!==access.recipientEmail||nomination.recipientEmail!==access.nominationEmail||nomination.recipientName!==access.recipientName||nomination.recipientPosition!==access.recipientPosition||nomination.purpose!==access.purpose) throw new Error("LOE_ISSUANCE_LINEAGE_MISMATCH");
+    if (nomination.reference !== nominationReference) throw new Error("LOE_ISSUANCE_LINEAGE_MISMATCH");
+    if (direct) {
+      const scope = await resolveFrenchWardDirectLoeScope(tx, input.issuerUserId, now);
+      const event = await tx.frenchWardLoeEvent.findUnique({
+        where: { eventKey: directLoeEventKey(nomination.id) },
+        select: { nominationId: true, actorUserId: true, kind: true, metadata: true },
+      });
+      const recorded = event?.metadata;
+      if (!scope || scope.nominationAuthorityId !== authorityId || nomination.nominatorUserId !== input.issuerUserId ||
+          event?.nominationId !== nomination.id || event.actorUserId !== input.issuerUserId || event.kind !== "NOMINATED" ||
+          !recorded || typeof recorded !== "object" || Array.isArray(recorded) ||
+          recorded.channel !== "FRENCH_WARD" || recorded.memberId !== nomination.memberId ||
+          recorded.authorityId !== authorityId || recorded.recipientUserId !== access.recipientUserId ||
+          !await tx.institutionalCoordinationMember.findFirst({
+            where: { id: nomination.memberId, ...directLoeMemberScope(scope, now) }, select: { id: true },
+          })) throw new Error("LOE_ORIGINATION_LINEAGE_UNQUALIFIED");
+    }
     const current={...input,state:nomination.state,existingInvitationCount:count};
     planLoeIssueOrder(current);
     await resolveLoeActorAuthorityWithClient({client:tx,action:"REVIEW_LOE_NOMINATION",userId:input.issuerUserId,sessionId,nominationId:nomination.id,now});

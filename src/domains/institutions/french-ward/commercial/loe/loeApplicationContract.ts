@@ -87,6 +87,7 @@ export type KomaasLoeMatter = Readonly<{
   receipts?: readonly KomaasLoeReceipt[];
 }>;
 export type LoeReviewRow = ReturnType<typeof approvalRow> & {
+  directOrigination?: boolean;
   nominatorName?: string;
   institutionName?: string;
   invitation?: { reference: string; status: string; deliveryAccepted?: boolean; canRetry?: boolean };
