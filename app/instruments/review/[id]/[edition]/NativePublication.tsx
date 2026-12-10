@@ -6,18 +6,48 @@ export default function NativePublication({ content, profile, pdfHref, previewBa
   content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string; embedded?: boolean;
 }) {
   const pdf = content.supportingDocument && pdfHref;
+  const instrumental = content.reference === "FW-CR-2026-001";
   return (
     <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
-      profile={profile} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded}
+      profile={profile} instrumental={instrumental} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded}
       contents={content.blocks.flatMap((block, index) => block.type === "section" ? [{ id: "section-" + index, title: block.text }] : [])}>
       {content.blocks.map((block, index) => {
         const rendered = (() => {
           switch (block.type) {
-            case "section": return <h2 id={"section-" + index} key={index}>{block.text}</h2>;
+            case "section": {
+              const indexed = instrumental
+                ? block.text.match(/^(\d+)\s*\/\s*(.+)$/u)
+                : null;
+
+              return indexed ? (
+                <h2 id={"section-" + index} key={index}
+                  className={native.instrumentSection}>
+                  <span className={native.instrumentIndex}>
+                    {indexed[1]}
+                  </span>
+                  <span>{indexed[2]}</span>
+                </h2>
+              ) : (
+                <h2 id={"section-" + index} key={index}>
+                  {block.text}
+                </h2>
+              );
+            }
             case "subsection": return <h3 key={index}>{block.text}</h3>;
-            case "paragraph": return <p key={index}>{block.text}</p>;
+            case "paragraph": return instrumental &&
+              (
+                block.text.startsWith("Internal review signature:") ||
+                block.text.startsWith("Authorized signature:")
+              ) ? (
+                <p className={native.approvalField} key={index}>
+                  {block.text}
+                </p>
+              ) : <p key={index}>{block.text}</p>;
             case "byline": return <p className={native.byline} key={index}>{block.text}</p>;
-            case "declaration": return <blockquote key={index}>{block.text}</blockquote>;
+            case "declaration": return instrumental ? (
+              <div className={native.instrumentNotice}
+                role="note" key={index}>{block.text}</div>
+            ) : <blockquote key={index}>{block.text}</blockquote>;
             case "list": {
               const List = block.ordered ? "ol" : "ul";
               return <List key={index}>{block.items.map((item, i) => <li key={i}>{item}</li>)}</List>;
