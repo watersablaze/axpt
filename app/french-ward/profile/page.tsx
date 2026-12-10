@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
@@ -34,32 +33,30 @@ export default async function PublicFrenchWardProfilePage() {
       })
     : { allowed: false } as const;
 
+  if (access.allowed) {
+    const verification = profile.reference === PROFILE_DOCUMENT.profileReference
+      && profile.version === PROFILE_DOCUMENT.profileVersion
+      ? <VerificationIdentity available={profileDocumentAvailable() && !!(await currentAuthorizedProfileDocument(prisma).catch(() => null))} />
+      : undefined;
+
+    return (
+      <main>
+        <FrenchWardInstitutionalProfileView
+          profile={profile}
+          mode="workspace"
+          verification={verification}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className={styles.page}>
-      {access.allowed && (
-        <header className={styles.topBar}>
-          <Link href="/french-ward" className={styles.brand}>FRENCH-WARD</Link>
-          <nav aria-label="Profile navigation">
-            <Link href="/french-ward">Corporate home</Link>
-            <Link href="/french-ward/transaction-intake">Commercial intake</Link>
-          </nav>
-        </header>
-      )}
       <div className={styles.documentFrame}>
-        {access.allowed ? (
-          <>
-            <FrenchWardInstitutionalProfileView profile={profile} />
-            {profile.reference === PROFILE_DOCUMENT.profileReference && profile.version === PROFILE_DOCUMENT.profileVersion && <VerificationIdentity available={profileDocumentAvailable() && !!(await currentAuthorizedProfileDocument(prisma).catch(() => null))} />}
-            <p className={styles.afterword}>
-              For institutional correspondence: <a href="mailto:french-ward@axpt.io">french-ward@axpt.io</a>
-            </p>
-          </>
-        ) : (
-          <ProfileAccessRequest
-            initialName={principal?.displayName ?? ""}
-            initialEmail={principal?.email ?? ""}
-          />
-        )}
+        <ProfileAccessRequest
+          initialName={principal?.displayName ?? ""}
+          initialEmail={principal?.email ?? ""}
+        />
       </div>
     </main>
   );

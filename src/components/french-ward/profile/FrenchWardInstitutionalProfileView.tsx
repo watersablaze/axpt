@@ -1,5 +1,8 @@
 /* PROFILE-C6D — consolidated publication structure; substantive source arrays unchanged. */
-import styles from "./FrenchWardInstitutionalProfileView.module.css";
+import type { ReactNode } from "react";
+import ProfileWorkspace from "./ProfileWorkspace";
+import publicationStyles from "./FrenchWardInstitutionalProfileView.module.css";
+import workspaceStyles from "./ProfileWorkspace.module.css";
 
 /**
  * FW-PROFILE-VIS-1.2
@@ -40,9 +43,12 @@ type Props = {
   profile: FrenchWardProfileContent;
   packageReference?: string;
   downloadHref?: string;
-};
+} & (
+  | { mode?: "publication"; verification?: never }
+  | { mode: "workspace"; verification?: ReactNode }
+);
 
-function ProfileSectionMark({ id }: { id: string }) {
+function ProfileSectionMark({ id, styles }: { id: string; styles: typeof publicationStyles }) {
   const shapes: Record<string, React.ReactNode> = {
     "fw-source-heading": <><path d="M3 17h7l4-5h7M3 7h7l4 5h7"/><circle cx="14" cy="12" r="1.4"/></>,
     "fw-commercial-practice-heading": <><path d="M3 5v14h18M7 14l4-4 4 3 5-7"/><circle cx="20" cy="6" r="1.4"/></>,
@@ -53,15 +59,16 @@ function ProfileSectionMark({ id }: { id: string }) {
   return <span className={styles.c6cSectionMark} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="square" strokeLinejoin="miter">{shapes[id] ?? <path d="M4 12h16"/>}</svg></span>;
 }
 
-function FolioHeading({ number, title, note, id }: {
+function FolioHeading({ number, title, note, id, styles }: {
   number: string;
   title: string;
   note: string;
   id: string;
+  styles: typeof publicationStyles;
 }) {
   return (
     <header className={styles.folioHeading}>
-      <span className={styles.c6cSectionCoordinate}><span className={styles.folioNumber}>{number}</span><ProfileSectionMark id={id} /></span>
+      <span className={styles.c6cSectionCoordinate}><span className={styles.folioNumber}>{number}</span><ProfileSectionMark id={id} styles={styles} /></span>
       <div className={styles.folioIdentity}><h2 id={id}>{title}</h2><p>{note}</p></div>
     </header>
   );
@@ -71,141 +78,23 @@ export function FrenchWardInstitutionalProfileView({
   profile,
   packageReference,
   downloadHref,
+  mode = "publication",
+  verification,
 }: Props) {
   const diligence = profile.counterpartyDueDiligence.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(sentence => sentence.trim()) ?? [];
   const appointmentStatement = "French-Ward is appointed as the worldwide exclusive reseller channel for Coopérative de Bafoula under the applicable governing instruments.";
   const sourceLead = profile.establishedSourceRelationships?.[0] ?? "";
-  return (
-    <article id="fw-profile-top" className={styles.publication}>
-      <header className={styles.cover}>
-        <div className={styles.masthead}>
-          <span>{profile.legalName}</span>
-          <span className={styles.c6e1DocumentIdentity}><strong>Edition {String(profile.version).padStart(2, "0")}</strong><small>{profile.reference}</small></span>
-        </div>
-
-        <div className={styles.identity}>
-          <h1>Custodianship &amp;<br />Commercial Practice</h1>
-          <p className={styles.classification}>
-            {profile.classification}
-          </p>
-          <p className={styles.description}>
-            {profile.publicDescription}
-          </p>
-        </div>
-
-        <div className={styles.coverRecord}>
-          <span className={styles.practiceInscription}><i aria-hidden="true" />Source · Stewardship · Commercial passage</span>
-          <span>French-Ward / Institutional Record</span>
-        </div>
-      </header>
-
-      <nav className={styles.readingIndex} aria-label="Profile sections">
-        <a href="#fw-profile-entry">Overview</a>
-        {profile.establishedSourceRelationships?.length ? <a href="#fw-source-heading">Source relationships</a> : null}
-        <a href="#fw-commercial-practice-heading">Commercial practice</a>
-        <a href="#fw-engagement-heading">Working with French-Ward</a>
-        <a href="#fw-corporate-coordinates">Corporate record</a>
-      </nav>
-
-      <section id="fw-profile-entry" className={styles.entryBridge} aria-label="About this profile">
-        <div className={styles.bridgeIndex}>
-          <span>French-Ward / At a glance</span>
-          <span>{profile.reference}</span>
-        </div>
-        <div className={styles.bridgeRule} aria-hidden="true" />
-        <div className={styles.scopeComposition}>
-          <div className={styles.scopeIdentity}>
-            <span className={styles.scopeCoordinate}>OUR PRACTICE</span>
-            <h2 className={styles.bridgeTitle}>About this profile</h2>
-          </div>
-          <p className={styles.bridgeBoundary}>
-            An introduction to French-Ward’s leadership, source relationships, and approach to responsible international commerce.
-          </p>
-        </div>
-      </section>
-
-      <details className={styles.c6cLeadershipDisclosure}>
-        <summary><span className={styles.c6cLeadershipSummaryMark} aria-hidden="true">FW</span><span className={styles.c6cLeadershipSummaryText}><strong>Institutional Leadership</strong><small>Officers and responsibilities</small></span><span className={styles.c6cLeadershipChevron} aria-hidden="true" /></summary>
-        <div className={styles.c6cLeadershipBody}>
-        <section className={styles.leadershipSection} aria-labelledby="fw-leadership-heading">
-          <div className={styles.c6cLeadershipHeader}>
-              <span className={styles.c6cLeadershipMark} aria-hidden="true">FW</span>
-              <div><h2 id="fw-leadership-heading">Institutional Leadership</h2><p>Officers and responsibilities</p></div>
-            </div>
-          <div className={styles.officerRegister}>
-            {profile.leadership.map((officer, index) => (
-              <div className={styles.officerDrawer} key={officer.name}>
-                <span className={styles.leadershipNode} aria-hidden="true" />
-                <span className={styles.officerInsignia} aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                    {index === 0 ? (
-                      <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.4 4.6-4.6 2.4 2.4-4.6z" /></>
-                    ) : index === 1 ? (
-                      <><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8" /></>
-                    ) : (
-                      <><path d="M12 3v17M5 7h14M6 7l-3 6h6L6 7Zm12 0-3 6h6l-3-6ZM8 21h8" /></>
-                    )}
-                  </svg>
-                </span>
-                <div className={styles.officerIdentity}>
-                  <h3>{officer.name}</h3>
-                  <p className={styles.officerTitle}>{officer.title}</p>
-                </div>
-                <p className={styles.officerResponsibility}>{officer.responsibility}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-        </div>
-      </details>
-
-      <div className={styles.paper}>
-        <div className={styles.narrative}>
-          <div className={styles.orientationAxis}>
-            <span className={styles.narrativeCoordinate}>INSTITUTIONAL PREMISE / 01</span>
-            <div className={styles.orientation}>
-              {(() => {
-                const sentences = profile.orientation.match(/^(.+?\.)\s+(.+)$/);
-                return sentences ? (
-                  <>
-                    <p className={styles.premiseLead}>{sentences[1]}</p>
-                    <p className={styles.premiseContinuation}>{sentences[2]}</p>
-                  </>
-                ) : <p className={styles.premiseLead}>{profile.orientation}</p>;
-              })()}
-            </div>
-          </div>
-          <div className={styles.definitionAxis}>
-            <div className={styles.definitionCaption}>
-              <span>Institutional Definition</span>
-              <span>Corporate identity / governing capacity / systems</span>
-            </div>
-            <div className={styles.definition}>
-              {profile.institutionalDefinition.map((statement, index) => (
-                <div className={styles.definitionEntry} key={index}>
-                  <span className={styles.definitionIndex}>{String(index + 1).padStart(2, "0")}</span>
-                  <p>{statement}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {profile.custodianshipThesis && (
-          <p className={styles.custodianshipThesis}>
-            {profile.custodianshipThesis}
-          </p>
-        )}
-
-
-
-        {profile.establishedSourceRelationships &&
+  const workspace = mode === "workspace";
+  const styles = workspace ? workspaceStyles : publicationStyles;
+  const limitation = "For relationship-specific appointments, commercial terms, and settlement arrangements, please refer to the corresponding agreements and instruments.";
+  const sourceRelationships = (
+    profile.establishedSourceRelationships &&
           profile.establishedSourceRelationships.length > 0 && (
             <section
               className={styles.sourceRelationships}
               aria-labelledby="fw-source-heading"
             >
-              <FolioHeading number="01" id="fw-source-heading" title="Established Source Relationships" note="Custodianship, trust & international commerce" />
+              <FolioHeading styles={styles} number="01" id="fw-source-heading" title="Established Source Relationships" note="Custodianship, trust & international commerce" />
               <div className={styles.sourceRegister}>
                 <div className={styles.sourceIdentity}>
                   <span className={styles.sourceCoordinate}>ESTABLISHED RELATIONSHIP / MALI</span>
@@ -239,12 +128,11 @@ export function FrenchWardInstitutionalProfileView({
                 </div>
               </div>
             </section>
-          )}
-
-
-        {/* C5: Three spatial movements. Source arrays and their order are unchanged. */}
-        <section className={styles.c5Capacity} aria-labelledby="fw-commercial-practice-heading">
-          <FolioHeading number="02" id="fw-commercial-practice-heading" title="Commercial Practice" note="Commercial activities and responsibilities" />
+          )
+  );
+  const commercialPractice = (
+    <section className={styles.c5Capacity} aria-labelledby="fw-commercial-practice-heading">
+          <FolioHeading styles={styles} number="02" id="fw-commercial-practice-heading" title="Commercial Practice" note="Commercial activities and responsibilities" />
           <div className={styles.c6dPractice}>
             <div className={styles.c6dPracticeContext}>
               <p className={styles.c6dPracticeLead}>French-Ward undertakes international trade and commodity commerce through source relationships, commercial governance, and transaction execution.</p>
@@ -284,11 +172,10 @@ export function FrenchWardInstitutionalProfileView({
             </div>
           </div>
         </section>
-
-
-
-        <section className={styles.c5Engagement} aria-labelledby="fw-engagement-heading">
-          <FolioHeading number="03" id="fw-engagement-heading" title="Working With French-Ward" note="Counterparty engagement" />
+  );
+  const engagement = (
+    <section className={styles.c5Engagement} aria-labelledby="fw-engagement-heading">
+          <FolioHeading styles={styles} number="03" id="fw-engagement-heading" title="Working With French-Ward" note="Counterparty engagement" />
           <div className={styles.c5EngagementComposition}>
             <div className={styles.c5EngagementLead}>
               <p className={styles.c5EngagementLeadText}>Commercial inquiries are reviewed and qualified before transaction preparation.</p>
@@ -333,10 +220,99 @@ export function FrenchWardInstitutionalProfileView({
             </ol>
           </div>
         </section>
+  );
+  const about = "An introduction to French-Ward’s leadership, source relationships, and approach to responsible international commerce.";
+  const overview = (
+    <section id="fw-profile-entry" className={styles.entryBridge} aria-label="About this profile">
+        <div className={styles.bridgeIndex}>
+          <span>French-Ward / At a glance</span>
+          <span>{profile.reference}</span>
+        </div>
+        <div className={styles.bridgeRule} aria-hidden="true" />
+        <div className={styles.scopeComposition}>
+          <div className={styles.scopeIdentity}>
+            <span className={styles.scopeCoordinate}>OUR PRACTICE</span>
+            <h2 className={styles.bridgeTitle}>About this profile</h2>
+          </div>
+          <p className={styles.bridgeBoundary}>
+            {about}
+          </p>
+        </div>
+      </section>
+  );
+  const leadership = (
+    <section className={styles.leadershipSection} aria-labelledby="fw-leadership-heading">
+          <div className={styles.c6cLeadershipHeader}>
+              <span className={styles.c6cLeadershipMark} aria-hidden="true">FW</span>
+              <div><h2 id="fw-leadership-heading">Institutional Leadership</h2><p>Officers and responsibilities</p></div>
+            </div>
+          <div className={styles.officerRegister}>
+            {profile.leadership.map((officer, index) => (
+              <div className={styles.officerDrawer} key={officer.name}>
+                <span className={styles.leadershipNode} aria-hidden="true" />
+                <span className={styles.officerInsignia} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                    {index === 0 ? (
+                      <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.4 4.6-4.6 2.4 2.4-4.6z" /></>
+                    ) : index === 1 ? (
+                      <><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8" /></>
+                    ) : (
+                      <><path d="M12 3v17M5 7h14M6 7l-3 6h6L6 7Zm12 0-3 6h6l-3-6ZM8 21h8" /></>
+                    )}
+                  </svg>
+                </span>
+                <div className={styles.officerIdentity}>
+                  <h3>{officer.name}</h3>
+                  <p className={styles.officerTitle}>{officer.title}</p>
+                </div>
+                <p className={styles.officerResponsibility}>{officer.responsibility}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+  );
+  const premise = (
+    <>
+      <div className={styles.narrative}>
+          <div className={styles.orientationAxis}>
+            <span className={styles.narrativeCoordinate}>INSTITUTIONAL PREMISE / 01</span>
+            <div className={styles.orientation}>
+              {(() => {
+                const sentences = profile.orientation.match(/^(.+?\.)\s+(.+)$/);
+                return sentences ? (
+                  <>
+                    <p className={styles.premiseLead}>{sentences[1]}</p>
+                    <p className={styles.premiseContinuation}>{sentences[2]}</p>
+                  </>
+                ) : <p className={styles.premiseLead}>{profile.orientation}</p>;
+              })()}
+            </div>
+          </div>
+          <div className={styles.definitionAxis}>
+            <div className={styles.definitionCaption}>
+              <span>Institutional Definition</span>
+              <span>Corporate identity / governing capacity / systems</span>
+            </div>
+            <div className={styles.definition}>
+              {profile.institutionalDefinition.map((statement, index) => (
+                <div className={styles.definitionEntry} key={index}>
+                  <span className={styles.definitionIndex}>{String(index + 1).padStart(2, "0")}</span>
+                  <p>{statement}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
-
-
-        <section className={styles.c6bCorporateRecord} aria-labelledby="fw-corporate-coordinates">
+        {profile.custodianshipThesis && (
+          <p className={styles.custodianshipThesis}>
+            {profile.custodianshipThesis}
+          </p>
+        )}
+    </>
+  );
+  const coordinates = (
+    <section className={styles.c6bCorporateRecord} aria-labelledby="fw-corporate-coordinates">
           <div className={styles.c6bCorporateHead}>
             <span>Corporate record / French-Ward, Inc.</span>
             <h2 id="fw-corporate-coordinates">Corporate &amp; Commercial Coordinates</h2>
@@ -355,7 +331,73 @@ export function FrenchWardInstitutionalProfileView({
             </div>
           </div>
         </section>
+  );
 
+  if (workspace) {
+    return (
+      <ProfileWorkspace
+        identity={profile.legalName}
+        reference={profile.reference}
+        edition={profile.version}
+        description={profile.publicDescription}
+        classification={profile.classification}
+        about={about}
+        coordinates={coordinates}
+        modules={[
+          { id: "leadership", label: "Leadership", content: leadership },
+          { id: "premise", label: "Premise & Ethos", content: <><h2>Premise &amp; Ethos</h2>{premise}</> },
+          { id: "relations", label: "Commercial Relations", content: <>{engagement}{sourceRelationships}</> },
+          { id: "presence", label: "Commercial Presence", content: commercialPractice },
+          ...(verification ? [{ id: "verification", label: "Verification & Identity", content: verification }] : []),
+        ]}
+        attribution={limitation}
+      />
+    );
+  }
+
+  return (
+    <article id="fw-profile-top" className={styles.publication}>
+      <header className={styles.cover}>
+        <div className={styles.masthead}>
+          <span>{profile.legalName}</span>
+          <span className={styles.c6e1DocumentIdentity}><strong>Edition {String(profile.version).padStart(2, "0")}</strong><small>{profile.reference}</small></span>
+        </div>
+
+        <div className={styles.identity}>
+          <h1>Custodianship &amp;<br />Commercial Practice</h1>
+          <p className={styles.classification}>
+            {profile.classification}
+          </p>
+          <p className={styles.description}>
+            {profile.publicDescription}
+          </p>
+        </div>
+
+        <div className={styles.coverRecord}>
+          <span className={styles.practiceInscription}><i aria-hidden="true" />Source · Stewardship · Commercial passage</span>
+          <span>French-Ward / Institutional Record</span>
+        </div>
+      </header>
+      <nav className={styles.readingIndex} aria-label="Profile sections">
+        <a href="#fw-profile-entry">Overview</a>
+        {profile.establishedSourceRelationships?.length ? <a href="#fw-source-heading">Source relationships</a> : null}
+        <a href="#fw-commercial-practice-heading">Commercial practice</a>
+        <a href="#fw-engagement-heading">Working with French-Ward</a>
+        <a href="#fw-corporate-coordinates">Corporate record</a>
+      </nav>
+      {overview}
+      <details className={styles.c6cLeadershipDisclosure}>
+        <summary><span className={styles.c6cLeadershipSummaryMark} aria-hidden="true">FW</span><span className={styles.c6cLeadershipSummaryText}><strong>Institutional Leadership</strong><small>Officers and responsibilities</small></span><span className={styles.c6cLeadershipChevron} aria-hidden="true" /></summary>
+        <div className={styles.c6cLeadershipBody}>
+        {leadership}
+        </div>
+      </details>
+      <div className={styles.paper}>
+        {premise}
+        {sourceRelationships}
+        {commercialPractice}
+        {engagement}
+        {coordinates}
         <footer className={styles.colophon}>
           <a className={styles.returnToTop} href="#fw-profile-top">Back to top ↑</a>
           <div className={styles.details}>
@@ -367,7 +409,7 @@ export function FrenchWardInstitutionalProfileView({
           </div>
 
           <p className={styles.limitation}>
-            For relationship-specific appointments, commercial terms, and settlement arrangements, please refer to the corresponding agreements and instruments.
+            {limitation}
           </p>
 
           {downloadHref && (
