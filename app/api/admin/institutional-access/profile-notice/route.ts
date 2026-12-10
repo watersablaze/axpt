@@ -6,6 +6,8 @@ import { resend } from "@/infrastructure/email/client";
 import { sendProfileAccessNoticeWithClient } from
   "@/domains/institutional-access/sendProfileAccessNoticeWithClient";
 
+import { parseProfileNoticeDraft } from "@/domains/institutional-access/profileAccessNotice";
+
 export async function POST(request: Request) {
   const principal = await getPrincipal();
 
@@ -75,12 +77,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const draft = parseProfileNoticeDraft(input.draft);
+  if (input.confirmed !== true || !draft) {
+    return NextResponse.json(
+      { ok: false, error: "A valid composition and explicit dispatch confirmation are required" },
+      { status: 400 }
+    );
+  }
+
   const from =
     process.env.FRENCH_WARD_EMAIL_FROM ||
     process.env.DSI_FROM_EMAIL ||
     process.env.RESEND_FROM_EMAIL;
 
-  if (!from || !process.env.RESEND_API_KEY) {
+  if (!from?.trim() || !process.env.RESEND_API_KEY?.trim() || !process.env.LOG_SECRET?.trim()) {
     return NextResponse.json(
       {
         ok: false,
@@ -97,6 +107,7 @@ export async function POST(request: Request) {
       requestId,
       deliveryKey,
       from,
+      draft,
       send: async mail => {
         const response = await resend.emails.send(
           {

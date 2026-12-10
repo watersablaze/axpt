@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const ts = require("typescript");
+require("tsx/cjs");
+const composition = require("../../src/domains/institutional-access/profileAccessNotice.ts");
 
 const routeFile = path.resolve(
   "app/api/admin/institutional-access/profile-notice/route.ts"
@@ -37,11 +39,14 @@ let serviceOutcome = {
 
 const originalFrom = process.env.FRENCH_WARD_EMAIL_FROM;
 const originalKey = process.env.RESEND_API_KEY;
+const originalLogSecret = process.env.LOG_SECRET;
 
 process.env.FRENCH_WARD_EMAIL_FROM = "French-Ward <test@example.invalid>";
 process.env.RESEND_API_KEY = "inert-test-only";
+process.env.LOG_SECRET = "synthetic-test-only";
 
 const aliases = {
+  "@/domains/institutional-access/profileAccessNotice": composition,
   "next/server": {
     NextResponse: {
       json: (body, options = {}) => ({
@@ -74,6 +79,7 @@ const aliases = {
       assert.equal(args.actorUserId, "operator-1");
       assert.equal(args.requestId, "request-1");
       assert.equal(args.deliveryKey, "FW-PROFILE-ROUTE-TEST-0001");
+      assert.deepEqual(args.draft, valid.draft);
       return serviceOutcome;
     },
   },
@@ -104,6 +110,8 @@ const { POST } = moduleRef.exports;
 
 const valid = {
   requestId: "request-1",
+  confirmed: true,
+  draft: { ...composition.defaultProfileNoticeDraft, subject: "Personalized subject" },
   deliveryKey: "FW-PROFILE-ROUTE-TEST-0001",
 };
 
@@ -139,6 +147,15 @@ async function check(status, body = valid) {
   await check(400, { requestId: valid.requestId, deliveryKey: "short" });
   assert.equal(dispatches, 0);
   console.log("✓ Invalid request identifiers rejected");
+
+  await check(400, { ...valid, confirmed: false });
+  await check(400, { ...valid, draft: undefined });
+  await check(400, { ...valid, draft: { ...valid.draft, subject: "Header\r\nInjection" } });
+  delete process.env.LOG_SECRET;
+  await check(503);
+  process.env.LOG_SECRET = "synthetic-test-only";
+  assert.equal(dispatches, 0);
+  console.log("✓ Confirmation, validated draft and encryption are required");
 
   const accepted = await check(200);
   assert.equal(accepted.body.result.status, "ACCEPTED");
@@ -177,6 +194,8 @@ async function check(status, body = valid) {
   process.exitCode = 1;
 })
 .finally(() => {
+  if (originalLogSecret === undefined) delete process.env.LOG_SECRET;
+  else process.env.LOG_SECRET = originalLogSecret;
   if (originalFrom === undefined) {
     delete process.env.FRENCH_WARD_EMAIL_FROM;
   } else {
