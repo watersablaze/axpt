@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createDecipheriv, hkdfSync} from "node:crypto";
 import {registerHooks} from "node:module";
 
 registerHooks({
@@ -13,10 +14,18 @@ registerHooks({
   },
 });
 
-const {sendProfileAccessNoticeWithClient: dispatch,
-       renderProfileAccessNotice,
-       PROFILE_ACCESS_URL} =
+const {sendProfileAccessNoticeWithClient: dispatch} =
   await import("../../src/domains/institutional-access/sendProfileAccessNoticeWithClient.ts");
+const {defaultProfileNoticeDraft, renderProfileAccessNotice, parseProfileNoticeDraft, PROFILE_ACCESS_URL} =
+  await import("../../src/domains/institutional-access/profileAccessNotice.ts");
+process.env.LOG_SECRET = "synthetic-profile-test-key";
+const draft = parseProfileNoticeDraft({
+  ...defaultProfileNoticeDraft,
+  salutation: "Dear Recipient,",
+  subject: "Personalized access",
+  message: "A < B & C\r\nSecond paragraph",
+  signature: "Operator\r\nFrench-Ward"
+});
 
 const {projectFrenchWardInstitutionalProfile} =
   await import("../../src/domains/institutions/french-ward/projectFrenchWardInstitutionalProfile.ts");
@@ -120,7 +129,7 @@ function fixture(options = {}) {
     client, actorUserId:"operator-1",
     requestId:request.id, deliveryKey,
     from:"French-Ward <test@example.invalid>",
-    send, now
+    send, now, draft
   });
 
   return {call,request,grant,records,emailLogs,events,sent};
@@ -141,19 +150,39 @@ console.log("✓ Notice includes approved recipient sign-in instructions");
   assert.equal(f.sent[0].to,"recipient@example.invalid");
   assert.equal(f.sent[0].idempotencyKey,key("INITIAL"));
   assert.equal(f.emailLogs.length,1);
-  assert.equal(f.events.length,1);
+  assert.equal(f.events.length,2);
   assert.equal(f.records.size,1);
   assert.equal(f.grant.recipientUserId,"recipient-1");
+  const {idempotencyKey, ...sent} = f.sent[0];
+  const sealed = f.events[0].payload.correspondence;
+  assert.equal(f.events[0].eventType, "PROFILE_ACCESS_NOTICE_CORRESPONDENCE_SEALED");
+  const keyBytes = Buffer.from(hkdfSync("sha256", process.env.LOG_SECRET, "", "axpt-profile-access-notice-v1", 32));
+  const decipher = createDecipheriv("aes-256-gcm", keyBytes, Buffer.from(sealed.iv, "base64"));
+  decipher.setAAD(Buffer.from(idempotencyKey));
+  decipher.setAuthTag(Buffer.from(sealed.tag, "base64"));
+  const evidence = JSON.parse(Buffer.concat([decipher.update(Buffer.from(sealed.ciphertext, "base64")), decipher.final()]));
+  assert.deepEqual(evidence, sent);
+  assert.equal(sent.subject, draft.subject);
+  assert.ok(sent.html.includes("A &lt; B &amp; C<br>Second paragraph"));
+  assert.ok(sent.text.includes("A < B & C\nSecond paragraph"));
+  assert.ok(sent.html.includes("Operator<br>French-Ward"));
+  assert.ok(sent.text.includes("Operator\nFrench-Ward"));
+  assert.ok(sent.html.includes(PROFILE_ACCESS_URL));
+  assert.ok(sent.text.includes(PROFILE_ACCESS_URL));
+  assert.equal(f.emailLogs[0].subject, defaultProfileNoticeDraft.subject);
+  assert.ok(!JSON.stringify(f.emailLogs).includes(sent.subject));
+  console.log("✓ Preview fields, provider payload and sealed evidence match");
+
 
   const replay=await f.call();
   assert.equal(replay.alreadyAttempted,true);
   assert.equal(f.sent.length,1);
-  assert.equal(f.events.length,1);
+  assert.equal(f.events.length,2);
 
   const resend=await f.call(key("RESEND"));
   assert.equal(resend.status,"ACCEPTED");
   assert.equal(f.sent.length,2);
-  assert.equal(f.events.length,2);
+  assert.equal(f.events.length,4);
   console.log("✓ Acceptance, audit, idempotent replay, and explicit resend");
 }
 
@@ -231,13 +260,13 @@ console.log("✓ Rejected and uncertain provider outcomes recorded without retry
   assert.equal(f.sent.length,0);
   assert.equal(f.records.size,1);
   assert.equal(f.emailLogs.length,0);
-  assert.equal(f.events.length,1);
+  assert.equal(f.events.length,2);
   assert.equal(
     f.records.get(key("REVOKED-AFTER-CLAIM")).status,
     "BLOCKED"
   );
   assert.equal(
-    f.events[0].eventType,
+    f.events.at(-1).eventType,
     "PROFILE_ACCESS_NOTICE_DISPATCH_BLOCKED"
   );
 

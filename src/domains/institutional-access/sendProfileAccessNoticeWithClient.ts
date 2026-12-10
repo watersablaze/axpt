@@ -2,8 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import { projectFrenchWardInstitutionalProfile } from
   "../institutions/french-ward/projectFrenchWardInstitutionalProfile";
 
-export const PROFILE_ACCESS_URL =
-  "https://www.axpt.io/login?next=%2Ffrench-ward%2Fprofile";
+import { sealCorrespondence } from "../instruments/atelier/correspondenceTransport";
+import { renderProfileAccessNotice, type ProfileNoticeDraft } from "./profileAccessNotice";
 
 type MailInput = {
   from: string;
@@ -19,134 +19,6 @@ type MailResult = {
   data?: { id?: string } | null;
   error?: unknown;
 };
-
-export function renderProfileAccessNotice() {
-  const subject = "French-Ward | Institutional Profile Access";
-
-  const text = [
-    "French-Ward | Institutional Correspondence",
-    "",
-    "Institutional Profile Access",
-    "",
-    "Your request to review the French-Ward Institutional Profile has been approved.",
-    "",
-    "Access Institutional Profile:",
-    PROFILE_ACCESS_URL,
-    "",
-    "Sign in using the email address associated with your request.",
-    "No further access request is required.",
-    "",
-    "Respectfully,",
-    "French-Ward",
-    "French-Ward, Inc.",
-  ].join("\\n");
-
-  const html = `
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Institutional Profile Access</title>
-</head>
-<body style="margin:0;padding:0;background:#eae8e2;">
-  <table role="presentation" cellpadding="0" cellspacing="0"
-    width="100%" style="border-collapse:collapse;background:#eae8e2;">
-    <tr>
-      <td align="center" style="padding:16px 10px;">
-        <table role="presentation" cellpadding="0" cellspacing="0"
-          width="100%" style="max-width:560px;border-collapse:collapse;">
-          <tr>
-            <td style="background:#142434;padding:19px 27px 17px;">
-              <div style="font-family:Georgia,serif;font-size:19px;
-                letter-spacing:2px;color:#f4efe5;">
-                FRENCH-WARD
-              </div>
-              <div style="font-family:Arial,sans-serif;font-size:10px;
-                letter-spacing:1.5px;color:#c7b28c;margin-top:5px;">
-                INSTITUTIONAL CORRESPONDENCE
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="background:#f8f6f0;padding:24px 27px 20px;
-              font-family:Arial,sans-serif;color:#2e3d45;">
-              <div style="font-size:10px;letter-spacing:1.4px;
-                color:#92794f;font-weight:bold;">
-                ACCESS CONFIRMATION
-              </div>
-              <h1 style="font-family:Georgia,serif;font-weight:normal;
-                font-size:27px;line-height:1.2;color:#192b3a;
-                margin:10px 0 13px;">
-                Institutional Profile Access
-              </h1>
-              <div style="width:44px;height:2px;background:#b49761;
-                margin:0 0 19px;"></div>
-              <p style="font-size:15px;line-height:1.55;margin:0 0 19px;">
-                Your request to review the
-                <strong>French-Ward Institutional Profile</strong>
-                has been approved.
-              </p>
-              <table role="presentation" cellpadding="0"
-                cellspacing="0" width="100%">
-                <tr>
-                  <td align="center" bgcolor="#213c53"
-                    style="background:#213c53;border-radius:3px;">
-                    <a href="${PROFILE_ACCESS_URL}"
-                      style="display:block;padding:15px 12px;
-                      font-family:Arial,sans-serif;font-size:15px;
-                      line-height:1.3;font-weight:bold;
-                      color:#ffffff;text-decoration:none;">
-                      Access Institutional Profile &#8594;
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              <p style="font-size:13px;line-height:1.6;color:#58636a;
-                margin:18px 0 15px;">
-                Sign in using the email address associated with your
-                request. <strong>No further access request is required.</strong>
-              </p>
-              <div style="border-top:1px solid #dcd5c8;
-                padding-top:13px;">
-                <div style="font-size:10px;letter-spacing:1px;
-                  font-weight:bold;color:#92794f;margin-bottom:7px;">
-                  DIRECT ACCESS LINK
-                </div>
-                <a href="${PROFILE_ACCESS_URL}"
-                  style="font-size:12px;line-height:1.5;color:#375970;
-                  text-decoration:underline;overflow-wrap:anywhere;
-                  word-break:break-word;">
-                  ${PROFILE_ACCESS_URL}
-                </a>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="background:#f2efe7;padding:16px 27px 19px;
-              font-family:Arial,sans-serif;font-size:13px;
-              line-height:1.6;color:#45535a;">
-              Respectfully,<br>
-              <strong style="color:#223544;">French-Ward</strong><br>
-              French-Ward, Inc.
-            </td>
-          </tr>
-          <tr>
-            <td style="background:#142434;padding:11px 27px;
-              font-family:Arial,sans-serif;font-size:10px;
-              letter-spacing:1px;color:#c8c1b4;">
-              FRENCH-WARD &middot; INSTITUTIONAL ACCESS
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`.trim();
-
-  return { subject, text, html };
-}
 
 /**
  * Operator-authorized dispatch only. The route must verify
@@ -165,13 +37,14 @@ type NoticeDeliveryInput = {
   now?: Date;
 };
 
-export async function sendProfileAccessNoticeWithClient(input: NoticeDeliveryInput) {
+export async function sendProfileAccessNoticeWithClient(input: NoticeDeliveryInput & { draft: ProfileNoticeDraft }) {
   const profile = projectFrenchWardInstitutionalProfile();
   return sendInstitutionalAccessNoticeWithClient(input, {
     scope: "PROFILE_VIEW",
     reference: profile.reference,
     version: profile.version,
-    render: renderProfileAccessNotice,
+    render: () => renderProfileAccessNotice(input.draft),
+    sealProfileComposition: true,
   });
 }
 
@@ -183,6 +56,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     version: number;
     render: () => { subject: string; text: string; html: string };
     onStage?: (stage: "claim" | "grant-recheck" | "provider" | "outcome") => void;
+    sealProfileComposition?: boolean;
     sealedCorrespondence?: { version: number; iv: string; tag: string; ciphertext: string };
   },
 ) {
@@ -235,6 +109,13 @@ export async function sendInstitutionalAccessNoticeWithClient(
     throw new Error("PROFILE_NOTICE_GRANT_UNAVAILABLE");
   }
 
+  const mail = {
+    ...resource.render(), from, to: email!, replyTo: "french-ward@axpt.io",
+  };
+  const sealed = resource.sealProfileComposition
+    ? sealCorrespondence(mail, deliveryKey, "axpt-profile-access-notice-v1")
+    : resource.sealedCorrespondence;
+
   // Durable claim precedes the external side effect.
   // An uncertain provider result must never trigger an automatic resend.
   resource.onStage?.("claim");
@@ -243,14 +124,13 @@ export async function sendInstitutionalAccessNoticeWithClient(
     const data = {
       deliveryKey, requestId, grantId: grant.id, actorUserId, recipientEmail: email, status: "SENDING",
     };
-    const sealed = resource.sealedCorrespondence;
     claim = sealed
       ? await client.$transaction(async (tx: Pick<PrismaClient, "profileAccessNoticeDelivery" | "domainEvent">) => {
           const attempt = await tx.profileAccessNoticeDelivery.create({ data });
           await tx.domainEvent.create({ data: {
             streamType: "ProfileAccessNoticeDelivery",
             streamId: attempt.id,
-            eventType: "INSTRUMENT_ACCESS_NOTICE_CORRESPONDENCE_SEALED",
+            eventType: profileNotice ? "PROFILE_ACCESS_NOTICE_CORRESPONDENCE_SEALED" : "INSTRUMENT_ACCESS_NOTICE_CORRESPONDENCE_SEALED",
             payload: { deliveryKey, requestId, grantId: grant.id, correspondence: sealed },
           } });
           return attempt;
@@ -369,23 +249,13 @@ export async function sendInstitutionalAccessNoticeWithClient(
     };
   }
 
-  const { subject, text, html } = resource.render();
-
   let status = "DELIVERY_UNKNOWN";
   let messageId: string | null = null;
   let errorCode: string | null = "PROVIDER_OUTCOME_UNKNOWN";
 
   resource.onStage?.("provider");
   try {
-    const response = await send({
-      from,
-      to: email!,
-      replyTo: "french-ward@axpt.io",
-      subject,
-      text,
-      html,
-      idempotencyKey: deliveryKey,
-    });
+    const response = await send({ ...mail, idempotencyKey: deliveryKey });
 
     if (response.error) {
       status = "FAILED";
@@ -415,7 +285,9 @@ export async function sendInstitutionalAccessNoticeWithClient(
         type: profileNotice ? "FW_PROFILE_ACCESS_NOTICE" : "INSTRUMENT_ACCESS_NOTICE",
         from,
         to: email!,
-        subject: resource.sealedCorrespondence ? "AXPT institutional document review" : subject,
+        subject: sealed
+          ? (profileNotice ? "French-Ward | Institutional Profile Access" : "AXPT institutional document review")
+          : mail.subject,
         status,
         messageId,
         rawPayload: {

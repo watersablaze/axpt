@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ProfileNoticeComposer } from "./ProfileNoticeComposer";
+import type { ProfileNoticeDraft } from "@/domains/institutional-access/profileAccessNotice";
 
 type Event = {
   id: string;
@@ -689,7 +691,7 @@ export function InstitutionalAccessOperator({
     }
   }
 
-  async function sendProfileNotice() {
+  async function sendProfileNotice(draft: ProfileNoticeDraft) {
     if (
       !selectedGrantRequest ||
       !profileNoticeEligible ||
@@ -706,19 +708,6 @@ export function InstitutionalAccessOperator({
 
     const recipientEmail =
       selectedGrantRequest.requesterEmail;
-
-    const previous =
-      currentNotice
-        ? ` Previous attempt: ${currentNotice.status} at ${currentNotice.attemptedAt}.`
-        : " No previous attempt is recorded.";
-
-    if (
-      !window.confirm(
-        `Send French-Ward Institutional Profile access instructions to ${recipientEmail}?${previous} This creates a separate audited delivery attempt.`,
-      )
-    ) {
-      return;
-    }
 
     const deliveryKey =
       window.crypto.randomUUID();
@@ -747,6 +736,8 @@ export function InstitutionalAccessOperator({
           body: JSON.stringify({
             requestId,
             deliveryKey,
+            draft,
+            confirmed: true,
           }),
         },
       );
@@ -1936,56 +1927,17 @@ export function InstitutionalAccessOperator({
                               confirmed.
                             </p>
 
-                            <button
-                              style={{
-                                ...subtleButton,
-                                width:
-                                  "100%",
-                                fontSize:
-                                  11,
-                                opacity:
-                                  0.78,
-                              }}
-                              disabled={
-                                busy ||
-                                noticeNeedsReconciliation ||
-                                noticeHold ===
-                                  selectedGrantRequest?.id
-                              }
-                              onClick={
-                                sendProfileNotice
-                              }
-                            >
-                              {busyAction ===
-                              "NOTICE"
-                                ? "Sending notice…"
-                                : "Resend notice"}
-                            </button>
                           </div>
-                        ) : profileNoticeEligible ? (
-                          <button
-                            style={{
-                              ...subtleButton,
-                              width:
-                                "100%",
-                            }}
-                            disabled={
-                              busy ||
-                              noticeNeedsReconciliation ||
-                              noticeHold ===
-                                selectedGrantRequest?.id
-                            }
-                            onClick={
-                              sendProfileNotice
-                            }
-                          >
-                            {busyAction ===
-                            "NOTICE"
-                              ? "Sending notice…"
-                              : "Send access notice"}
-                          </button>
-                        ) : null
-                        }
+                        ) : null}
+                        {profileNoticeEligible && selectedGrantRequest && (
+                          <ProfileNoticeComposer
+                            key={selectedGrantRequest.id}
+                            recipient={selectedGrantRequest.requesterEmail}
+                            disabled={busy || noticeNeedsReconciliation || noticeHold === selectedGrantRequest.id}
+                            resend={currentNotice?.status === "ACCEPTED"}
+                            onDispatch={sendProfileNotice}
+                          />
+                        )}
                       </div>
                     )}
 
