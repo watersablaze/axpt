@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 export function DirectLoeOrigination({ members, canPrepareNew, selectedInstitution }: { members: readonly { id: string; name: string }[]; canPrepareNew: boolean; selectedInstitution?: string }) {
   const router = useRouter();
   const selected = members.find(member => member.id === selectedInstitution);
+  const [created, setCreated] = useState(false);
   const [existing, setExisting] = useState(Boolean(selected));
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
@@ -22,6 +23,7 @@ export function DirectLoeOrigination({ members, canPrepareNew, selectedInstituti
       });
       if (!response.ok) throw Error();
       const { reference } = await response.json();
+      setCreated(true);
       router.push("/french-ward/home?module=loe&review=" + encodeURIComponent(reference));
     } catch {
       setStatus("Origination could not be confirmed. Check institution admission, recipient identity, and existing nominations.");
@@ -29,8 +31,10 @@ export function DirectLoeOrigination({ members, canPrepareNew, selectedInstituti
   }
   return <section className={`${styles.root} ${styles.creation}`} aria-labelledby="create-loe">
     <h2 id="create-loe">Letters of Expression</h2>
-    <p>Institutional admission → Origination → Review → Issuance → Recipient submission → Received expression</p>
-    <details open={Boolean(selected)}>
+    <ol className={styles.sequence} aria-label="LOE working sequence">
+      {["Institutional admission", "Origination", "Review", "Issuance", "Recipient submission", "Received expression"].map(step => <li key={step}>{step}</li>)}
+    </ol>
+    <details key={String(created)} open={Boolean(selected) && !created}>
       <summary className={styles.primary}>Create LOE</summary>
       <div className={styles.controls}>
         {canPrepareNew && <a className={styles.primary} href="/french-ward/home?module=loe&amp;desk=admission&amp;prepare=1">Create a new institutional relationship</a>}

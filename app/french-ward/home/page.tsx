@@ -292,7 +292,7 @@ export default async function FrenchWardHomePage({
       key={showAdmission ? "admission" : requestedLoe ? "loe:" + (resolvedSearchParams?.review ?? "") : "home"}
       loeRows={loeRows}
       loeReviewReference={resolvedSearchParams?.review}
-      directLoeOrigination={origin ? <DirectLoeOrigination canPrepareNew={Boolean(introductions?.directPrepare)} selectedInstitution={resolvedSearchParams?.institution} members={originMembers.map(
+      directLoeOrigination={origin ? <DirectLoeOrigination canPrepareNew={Boolean(introductions?.directPrepare)} selectedInstitution={resolvedSearchParams?.review ? undefined : resolvedSearchParams?.institution} members={originMembers.map(
         (member: { id: string; institutionParty: { displayName: string } }) =>
           ({ id: member.id, name: member.institutionParty.displayName }),
       )} /> : undefined}

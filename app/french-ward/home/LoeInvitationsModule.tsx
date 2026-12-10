@@ -9,7 +9,7 @@ import styles from "./loe-invitations.module.css";
 
 const stages = [
   { id: "introductions", label: "Commercial Introductions" },
-  { id: "nominations", label: "Recipient Nominations" },
+  { id: "nominations", label: "LOE Review" },
   { id: "invitations", label: "Invitation Administration" },
   { id: "received", label: "Received Expressions" },
 ] as const;

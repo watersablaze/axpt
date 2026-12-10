@@ -85,7 +85,8 @@ export async function POST(request: Request): Promise<Response> {
       const issued = await prisma.frenchWardLoeEvent.findUnique({
         where: { eventKey: "LOE_ISSUED:" + receipt.invitationId }, select: { metadata: true },
       });
-      const metadata = issued?.metadata;
+      if (!issued) throw Error("LOE_ISSUANCE_EVENT_MISSING");
+      const metadata = issued.metadata;
       if (metadata && typeof metadata === "object" && !Array.isArray(metadata) && "correspondence" in metadata) {
         correspondence = parseLoeDraft(metadata.correspondence);
       }

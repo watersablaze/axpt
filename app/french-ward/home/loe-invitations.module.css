@@ -57,4 +57,9 @@
 .correspondence > label { margin-top: .75rem; }
 .correspondence > button { margin-block: .8rem; }
 .mailPreview { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; color: #15383d; padding: 1rem; font: inherit; }
-.correspondence .confirmIssue { display: flex; align-items: baseline; margin-block: .8rem; }
+.correspondence .confirmIssue { display: flex; align-items: flex-start; gap: .65rem; margin-block: .8rem; }
+.correspondence .confirmIssue input { flex: none; width: 1rem; height: 1rem; margin: .2rem 0 0; padding: 0; accent-color: #24585d; }
+.sequence { display: flex; flex-wrap: wrap; gap: .45rem 1.65rem; margin-block: .8rem 1.1rem; padding-inline-start: 1.4rem; color: #365b5c; font-size: .85rem; }
+.creation summary.primary { padding: .65rem 1rem; font-weight: 650; }
+.correspondence { border-top: 1px solid #afc5c5; padding-top: .85rem; }
+.correspondence summary { cursor: pointer; font-weight: 650; }

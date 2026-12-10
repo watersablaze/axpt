@@ -87,3 +87,58 @@ function form(values) {
   await assert.rejects(admission.admitCommercialIntroduction(input), /ALREADY_ADMITTED/);
   console.log("PASS return paths, safe correspondence preview, and fresh preparation-to-admission persistence contracts (synthetic delegates)");
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+async function verifyDeliveryRecovery() {
+  process.env.FW_LOE_EMAIL_DELIVERY_ENABLED = "true";
+  process.env.RESEND_API_KEY = "fixture-only";
+  const prefix = "@/domains/institutions/french-ward/commercial/loe/";
+  const receipt = { reference: "LOE-aabbccdd-1234-1234-1234-0123456789ab", invitationId: "invitation",
+    nominationId: "nomination", recipientEmail: "recipient@example.invalid", credential: "fixture-private" };
+  const calls = [];
+  let issued;
+  const prisma = { frenchWardLoeEvent: {
+    findUnique: async () => issued,
+    create: async ({ data }) => assert.equal(JSON.stringify(data).includes(receipt.credential), false),
+  } };
+  const { POST } = load("app/api/french-ward/home/actions/review-loe/route.ts", {
+    [prefix + "loeCorrespondence"]: mail,
+    [prefix + "loeRuntimeBoundary"]: { isLoeRuntimeEnabled: () => true },
+    [prefix + "loeApplicationContract"]: { parseReviewIntent: value => value },
+    [prefix + "reviewAndIssueLoeInvitationWithClient"]: {
+      reviewAndIssueLoeInvitationWithClient: async ({ correspondence }) => {
+        issued = { metadata: { correspondence } };
+        return receipt;
+      },
+    },
+    [prefix + "recoverLoeInvitationDeliveryWithClient"]: { recoverLoeInvitationDeliveryWithClient: async () => receipt },
+    "@/domains/auth/isSameOriginMutation": { isSameOriginMutation: () => true },
+    "@/domains/auth/getPrincipal": { getPrincipal: async () => ({ userId: "officer", sessionId: "session" }) },
+    "@/lib/auth/session": { getSessionFromCookie: async () => ({ userId: "officer", persistedSessionId: "session" }) },
+    "@/infrastructure/db/prisma": { prisma },
+    "@/infrastructure/email/client": { resend: { emails: { send: async (...args) => {
+      calls.push(args);
+      return { data: { id: "captured" } };
+    } } } },
+  });
+  const post = body => POST(new Request("https://example.invalid/review", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }));
+  const request = { decision: "APPROVE_AND_ISSUE", nominationId: "nomination", correspondence: draft };
+  assert.equal((await post({ ...request, confirmed: false })).status, 400);
+  assert.equal(issued, undefined);
+  assert.equal(calls.length, 0);
+  const sent = await post({ ...request, confirmed: true });
+  assert.equal(sent.status, 201);
+  assert.equal((await sent.text()).includes(receipt.credential), false);
+  assert.equal(JSON.stringify(issued).includes(receipt.credential), false);
+  const retry = { decision: "RETRY_DELIVERY", reference: receipt.reference };
+  assert.equal((await post(retry)).status, 200);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1], calls[0]);
+  issued = null;
+  assert.equal((await (await post(retry)).json()).delivery, "UNKNOWN");
+  assert.equal(calls.length, 2);
+  console.log("PASS issuance confirmation, credential isolation and exact-message recovery (synthetic provider)");
+}
+
+verifyDeliveryRecovery().catch(error => { console.error(error); process.exitCode = 1; });
