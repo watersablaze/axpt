@@ -1,4 +1,8 @@
 import { randomInt } from 'node:crypto'
+import {
+  roomPreviewPinEnabled,
+  roomPreviewPinIdentityAllowed,
+} from './roomPreviewPinPolicy'
 
 import * as bcrypt from 'bcryptjs'
 
@@ -73,7 +77,10 @@ export function createInstitutionalPinRequestDependencies(
 ): InstitutionalPinRequestDependencies {
   return {
     transportReady() {
-      if (isVercelNonProductionRuntime()) {
+      if (
+        isVercelNonProductionRuntime() &&
+        !roomPreviewPinEnabled(process.env)
+      ) {
         return false
       }
 
@@ -83,6 +90,16 @@ export function createInstitutionalPinRequestDependencies(
     },
 
     async findCandidate(email) {
+      if (
+        isVercelNonProductionRuntime() &&
+        (
+          !roomPreviewPinEnabled(process.env) ||
+          !roomPreviewPinIdentityAllowed(email)
+        )
+      ) {
+        return null
+      }
+
       const user =
         await prisma.user.findUnique({
           where: {
@@ -190,7 +207,13 @@ export function createInstitutionalPinRequestDependencies(
     },
 
     async deliver(input) {
-      if (isVercelNonProductionRuntime()) {
+      if (
+        isVercelNonProductionRuntime() &&
+        (
+          !roomPreviewPinEnabled(process.env) ||
+          !roomPreviewPinIdentityAllowed(input.email)
+        )
+      ) {
         throw new Error(
           'INSTITUTIONAL_PIN_PREVIEW_DELIVERY_DISABLED',
         )
