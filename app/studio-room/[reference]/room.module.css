@@ -1,0 +1,69 @@
+
+.room {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  color: #253b30;
+  background: #f4f3eb;
+  color-scheme: light;
+  min-height: 65vh;
+}
+
+.masthead {
+  border-top: 3px solid #304a3b;
+  padding-block: 1.5rem 2rem;
+  border-bottom: 1px solid #a9b6aa;
+}
+
+.masthead h1 {
+  font: 500 clamp(2rem, 5vw, 3.5rem)/1.15 Georgia, serif;
+  margin-block: 1rem;
+}
+
+.masthead p {
+  margin-block: .65rem;
+  max-width: 70ch;
+}
+
+.library {
+  padding-top: 2rem;
+}
+
+.library h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+
+.library ol {
+  list-style: none;
+  padding: 0;
+  margin-top: 1rem;
+}
+
+.library li {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid #c5cec3;
+}
+
+.library a {
+  color: #253b30;
+  font-size: 1.1rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.library p {
+  margin-top: .4rem;
+  font-size: .85rem;
+  color: #53685b;
+}
+
+.sequence {
+  font-variant-numeric: tabular-nums;
+  color: #53685b;
+  font-size: .85rem;
+}

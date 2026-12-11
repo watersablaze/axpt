@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import ReadingContents from "./ReadingContents";
 import styles from "./desk.module.css";
 
-export default function DocumentDesk({ title, origin, reference, edition, profile = "FORMAL", contents = [], pdfHref, previewBack, embedded = false, children, supportingFiles }: {
-  title: string; origin: string; reference: string; edition: number; profile?: "EDITORIAL" | "FORMAL";
+export default function DocumentDesk({ title, origin, reference, edition, profile = "FORMAL", instrumental = false, contents = [], pdfHref, previewBack, embedded = false, children, supportingFiles }: {
+  title: string; origin: string; reference: string; edition: number; profile?: "EDITORIAL" | "FORMAL"; instrumental?: boolean;
   contents?: { id: string; title: string }[]; pdfHref?: string; previewBack?: string; embedded?: boolean; children?: ReactNode; supportingFiles?: ReactNode;
 }) {
   const Container = embedded ? "div" : "main";
   return (
-    <Container className={styles.desk} data-embedded={embedded || undefined} data-profile={profile}>
+    <Container className={styles.desk} data-embedded={embedded || undefined} data-profile={profile} data-treatment={instrumental ? "INSTRUMENTAL" : undefined}>
       {!embedded && <div className={styles.bar}>
         <span>AXPT / Document Desk</span>
         {previewBack && <a href={previewBack}>Exit administrator preview</a>}
@@ -23,7 +23,25 @@ export default function DocumentDesk({ title, origin, reference, edition, profil
           {contents.length > 0 && <ReadingContents contents={contents} />}
         </aside>
         <article className={styles.paper}>
-          {!embedded && <header><h1>{title}</h1></header>}
+          {instrumental ? (
+            <header className={styles.instrumentHeader}>
+              <div className={styles.instrumentMasthead}>
+                <span>{origin}</span>
+                <span>AXPT / I—STUDIO</span>
+              </div>
+              <h1>{title}</h1>
+              <dl className={styles.instrumentIdentity}>
+                <div>
+                  <dt>Instrument reference</dt>
+                  <dd>{reference}</dd>
+                </div>
+                <div>
+                  <dt>Edition</dt>
+                  <dd>{String(edition).padStart(2, "0")}</dd>
+                </div>
+              </dl>
+            </header>
+          ) : !embedded && <header><h1>{title}</h1></header>}
           {children ?? <p>{pdfHref ? "Review the exact edition in its original PDF format." : "The edition PDF is unavailable."}</p>}
           {supportingFiles}
         </article>

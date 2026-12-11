@@ -1,3 +1,6 @@
+import Link from "next/link";
+import styles from "../../atelier.module.css";
+import { atelierWhere } from "@/domains/instruments/atelier/commands";
 import { randomUUID } from "node:crypto";
 import { establishRoomAccess, listRoomGrants, changeRoomAccess, openReviewRoom, closeReviewRoom, establishTovAccess } from "@/domains/instruments/studio-room/roomAccess";
 import { sendRoomInvitation } from "@/domains/instruments/studio-room/roomInvitation";
@@ -12,25 +15,37 @@ export const dynamic = "force-dynamic";
 async function establish(reference: string, form: FormData) {
   "use server";
   const actor = await requireAtelierOperator();
-  await establishStudioRoom(actor, {
-    reference, title: field(form, "title"), purpose: field(form, "purpose"),
-    origin: field(form, "origin"), audience: field(form, "audience"),
-  });
-  redirect("/admin/instruments/atelier/rooms/" + reference);
+  try {
+    await establishStudioRoom(actor, {
+      reference, title: field(form, "title"), purpose: field(form, "purpose"),
+      origin: field(form, "origin"), audience: field(form, "audience"),
+    });
+  } catch {
+    redirect("/admin/instruments/atelier/rooms/" + reference + "?status=establish-error");
+  }
+  redirect("/admin/instruments/atelier/rooms/" + reference + "?status=established");
 }
 
 async function curate(reference: string, form: FormData) {
   "use server";
   await requireAtelierOperator();
-  await addRoomEdition(reference, field(form, "versionId"), Number(field(form, "position")));
-  redirect("/admin/instruments/atelier/rooms/" + reference);
+  try {
+    await addRoomEdition(reference, field(form, "versionId"), Number(field(form, "position")));
+  } catch {
+    redirect("/admin/instruments/atelier/rooms/" + reference + "?status=pin-error");
+  }
+  redirect("/admin/instruments/atelier/rooms/" + reference + "?status=pinned");
 }
 
 async function curateCanonical(reference: string, kind: "profile" | "tov" | "bafoula") {
   "use server";
   await requireAtelierOperator();
-  await pinCanonicalRoomPublication(reference, kind);
-  redirect("/admin/instruments/atelier/rooms/" + reference);
+  try {
+    await pinCanonicalRoomPublication(reference, kind);
+  } catch {
+    redirect("/admin/instruments/atelier/rooms/" + reference + "?status=pin-error");
+  }
+  redirect("/admin/instruments/atelier/rooms/" + reference + "?status=pinned");
 }
 
 async function manage(reference: string, operation: "grant" | "grant-tov" | "open" | "close" | "renew" | "revoke", id: string, form: FormData) {
@@ -57,13 +72,23 @@ async function invite(reference: string, id: string, key: string, form: FormData
   redirect("/admin/instruments/atelier/rooms/" + reference + "?delivery=" + encodeURIComponent(result.status));
 }
 
-export default async function RoomAdmin({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ reviewer?: string; delivery?: string }> }) {
+export default async function RoomAdmin({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ reviewer?: string; delivery?: string; status?: string }> }) {
   await requireAtelierOperator();
   const { reference } = await params;
   if (!roomReference.test(reference)) notFound();
   const room = await findStudioRoom(reference);
-  if (!room) return <main>
+  const { reviewer, delivery, status } = await searchParams;
+
+  if (!room) return <main className={styles.workspace}>
+    <Link href="/admin/instruments/atelier#rooms">I—STUDIO / Rooms</Link>
+    <section>
+    <p className={styles.studioEyebrow}>ROOM ESTABLISHMENT</p>
     <h1>Establish Studio Room {reference}</h1>
+    {status === "establish-error" &&
+      <p role="alert" className={styles.actionError}>
+        Room establishment failed. Check the institutional
+        particulars and your creation authority.
+      </p>}
     <form action={establish.bind(null, reference)}>
       <label>Title <input name="title" maxLength={200} required /></label>
       <label>Purpose <textarea name="purpose" maxLength={4000} required /></label>
@@ -71,8 +96,8 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
       <label>Audience <input name="audience" maxLength={191} required /></label>
       <button>Establish draft Room</button>
     </form>
+    </section>
   </main>;
-  const { reviewer, delivery } = await searchParams;
   const email = typeof reviewer === "string" && reviewer.length <= 254 ? reviewer.trim().toLowerCase() : "";
   const user = email ? await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } }) : null;
   const [library, entries, grants] = await Promise.all([
@@ -80,17 +105,92 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
     loadRoomEntries(room.roomId),
     listRoomGrants(room.roomId),
   ]);
+  const issuedInstruments = room.state === "DRAFT"
+    ? await prisma.institutionalInstrument.findMany({
+        where: atelierWhere,
+        orderBy: { title: "asc" },
+        select: {
+          title: true,
+          reference: true,
+          versions: {
+            where: { status: "ISSUED" },
+            orderBy: { number: "desc" },
+            select: { id: true, number: true },
+          },
+        },
+      })
+    : [];
+
+  const editionChoices = issuedInstruments.flatMap(item =>
+    item.versions.map(version => ({
+      id: version.id,
+      reference: item.reference,
+      label: item.title + " · Edition " +
+        String(version.number).padStart(2, "0"),
+      number: version.number,
+    }))
+  ).filter(item => reference !== "FW-SR-VT-001" ||
+    (item.number === 1 &&
+      veteransRoomInventory.some(ref => ref === item.reference) &&
+      !["FW-PROFILE-2026-001", "BAF-SAI-2026-001",
+        "FW-TOV-2026-001"].includes(item.reference)));
+
   const deliveries = grants.length ? await prisma.profileAccessNoticeDelivery.findMany({
     where: { grantId: { in: grants.map(grant => grant.id) } },
     select: { id: true, grantId: true, attemptedAt: true, status: true }, orderBy: { attemptedAt: "desc" },
   }) : [];
   return <>
-    <section aria-label="Room administration">
-      <h2>Administrator preview · {room.state}</h2>
+    <main className={styles.workspace}>
+    <Link href="/admin/instruments/atelier#rooms">I—STUDIO / Rooms</Link>
+    <header className={styles.studioMasthead}>
+      <p className={styles.studioEyebrow}>
+        {room.originLabel} / INSTITUTIONAL ROOM
+      </p>
+      <h1>{room.title}</h1>
+      <p>{room.audienceLabel} · {room.state}</p>
+      <small>{reference}</small>
+    </header>
+    <nav className={styles.workspaceNav}>
+      <a href="#composition">Composition</a>
+      <a href="#circulation">Circulation</a>
+      <a href="#room-preview">Administrator preview</a>
+    </nav>
+    {status === "established" &&
+      <p role="status" className={styles.actionSuccess}>
+        Draft Room established.
+      </p>}
+    {status === "pinned" &&
+      <p role="status" className={styles.actionSuccess}>
+        Publication pin recorded.
+      </p>}
+    {status === "pin-error" &&
+      <p role="alert" className={styles.actionError}>
+        Publication could not be pinned. Check edition readiness,
+        inventory position and documentary requirements.
+      </p>}
+    <section id="composition" aria-label="Room composition">
+      <div className={styles.sectionHeading}>
+        <h2>Publication collection</h2>
+        <span>{entries.length}{reference === "FW-SR-VT-001" ?
+          " / 12" : ""} pinned</span>
+      </div>
       {room.state === "DRAFT" && <form action={curate.bind(null, reference)}>
-        <label>Issued edition ID <input name="versionId" required /></label>
+        <label>Select an issued publication
+          <select name="versionId" required defaultValue="">
+            <option value="" disabled>Choose from the Library</option>
+            {editionChoices.map(item => (
+              <option key={item.id} value={item.id}>
+                {item.label} · {item.reference}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>Library position <input name="position" type="number" min={1} required /></label>
-        <button>Save edition pin</button>
+        <button disabled={!editionChoices.length}>
+          Add publication to Room
+        </button>
+        {!editionChoices.length &&
+          <p>No eligible issued editions are currently available.</p>}
       </form>}
       {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "profile")}>
         <button>Pin French-Ward Profile Edition 03 at position 2</button>
@@ -110,6 +210,8 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
       {reference === "FW-SR-VT-001" && <ol>{veteransRoomInventory.map((item, index) => <li key={item}>
         {item} · {entries.some(entry => entry.position === index + 1) ? (user ? library?.some(publication => publication.reference === item) ? "Eligible" : "Not available to reviewer" : "Pin recorded") : "Awaiting pin"}
       </li>)}</ol>}
+    </section>
+    <section id="circulation" aria-label="Room circulation">
       <h2>Independent Room access</h2>
       {delivery && /^[A-Za-z_-]{1,40}$/.test(delivery) && <p role="status">Correspondence outcome · {delivery}</p>}
       {room.state !== "CLOSED" && <form action={manage.bind(null, reference, "grant", "")}>
@@ -151,6 +253,9 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
         </>}
       </article>)}
     </section>
-    <RoomView room={room} library={library ?? []} />
+    </main>
+    <div id="room-preview">
+      <RoomView room={room} library={library ?? []} />
+    </div>
   </>;
 }

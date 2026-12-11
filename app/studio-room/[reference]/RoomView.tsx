@@ -1,21 +1,28 @@
 import Link from "next/link";
+import styles from "./room.module.css";
 import type { AuthorizedPublication } from "@/domains/instruments/studio-room/projectRoomLibrary";
 import type { StudioRoom } from "@/domains/instruments/studio-room/room";
 
 export default function RoomView({ room, library, recipient = false }: { room: StudioRoom; library: AuthorizedPublication[]; recipient?: boolean }) {
-  return <main className="mx-auto max-w-4xl px-6 py-12">
-    <header>
+  return <main className={styles.room}>
+    <header className={styles.masthead}>
       <p>{room.originLabel} · Private Institutional Review</p>
       <h1>{room.title}</h1>
       <p>{room.reference} · {room.audienceLabel}</p>
       <p>Preliminary · Non-Binding</p>
       <p>{room.purpose}</p>
     </header>
-    <section aria-labelledby="room-library">
+    <section className={styles.library} aria-labelledby="room-library">
       <h2 id="room-library">Document Library</h2>
-      {library.length > 0 ? <ol>{library.map(item => <li key={item.readerPath}>
+      {library.length > 0 ? <ol>{library.map((item, index) =>
+        <li key={item.readerPath}>
+        <span className={styles.sequence} aria-hidden="true">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <div>
         <Link href={item.readerPath + (recipient ? "?studioRoom=" + encodeURIComponent(room.reference) : "")}>{item.title}</Link>
         <p>{item.reference} · Edition {item.edition.padStart(2, "0")}</p>
+        </div>
       </li>)}</ol> : <p>No publications are available to this reviewer.</p>}
     </section>
   </main>;

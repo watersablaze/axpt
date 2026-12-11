@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: {
       const current = await getEdition(prisma, id, number);
       if (!current || !isIssued(current) || !current.version.issuedAt) return null;
       const [record] = await prisma.$queryRaw<EditionArtifact[]>`
-        SELECT id, "versionId", "storageKey", "mediaType", "byteLength", sha256
+        SELECT id, "versionId", "storageKey", "mediaType", "byteLength", sha256, label
         FROM "InstrumentEditionArtifact" WHERE id = ${artifactId}
           AND "versionId" = ${current.version.id} AND "sealedAt" = ${current.version.issuedAt}
       `;

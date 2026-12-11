@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 export const maxEditionArtifactBytes = 8 * 1024 * 1024;
 export type EditionArtifactType = "application/pdf" | "image/jpeg" | "video/mp4";
 export type EditionArtifact = Readonly<{
-  id: string; versionId: string; storageKey: string; mediaType: EditionArtifactType; byteLength: number; sha256: string;
+  id: string; versionId: string; storageKey: string; mediaType: EditionArtifactType; byteLength: number; sha256: string; label?: string;
 }>;
 
 export function editionArtifactStorageKey(versionId: string, sha256: string) {
@@ -54,6 +54,39 @@ function mediaRange(input: string, size: number): [number, number] | null {
   return start < size && start <= end ? [start, end] : null;
 }
 
+
+/** Derive a safe download name from the admitted label. */
+export function editionArtifactFilename(artifact: EditionArtifact) {
+  const extension = {
+    "application/pdf": ".pdf",
+    "image/jpeg": ".jpeg",
+    "video/mp4": ".mp4",
+  }[artifact.mediaType];
+
+  let name = (artifact.label || "Supporting-document")
+    .normalize("NFKC")
+    .replace(/[^a-zA-Z0-9._ -]/g, "_")
+    .trim()
+    .replace(/^[. ]+|[. ]+$/g, "");
+
+  if (!name) name = "Supporting-document";
+
+  if (name.toLowerCase().endsWith(extension)) {
+    name = name.slice(0, -extension.length);
+  } else if (
+    extension === ".jpeg" &&
+    name.toLowerCase().endsWith(".jpg")
+  ) {
+    name = name.slice(0, -4);
+  }
+
+  name = name.slice(0, 150).replace(/[. ]+$/g, "");
+
+  if (!name) name = "Supporting-document";
+
+  return name + extension;
+}
+
 /** The caller binds authorize to the authenticated principal and exact sealed edition and artifact. */
 export async function respondEditionArtifact(
   request: Request,
@@ -67,7 +100,8 @@ export async function respondEditionArtifact(
   });
   const artifact = await authorize();
   if (!artifact) return new Response(null, { status: 404, headers });
-  const requested = request.headers.get("Range");
+  const download = new URL(request.url).searchParams.get("download") === "1";
+  const requested = download ? null : request.headers.get("Range");
   const range = requested && artifact.mediaType === "video/mp4" ? mediaRange(requested, artifact.byteLength) : null;
   if (requested && artifact.mediaType === "video/mp4" && !range) {
     headers.set("Content-Range", `bytes */${artifact.byteLength}`);
@@ -82,7 +116,12 @@ export async function respondEditionArtifact(
   const [start, end] = range ?? [0, bytes.byteLength - 1];
   headers.set("Content-Type", artifact.mediaType);
   headers.set("Content-Length", String(end - start + 1));
-  headers.set("Content-Disposition", "inline");
+  headers.set(
+    "Content-Disposition",
+    download
+      ? 'attachment; filename="' + editionArtifactFilename(current) + '"'
+      : "inline"
+  );
   if (artifact.mediaType === "video/mp4") headers.set("Accept-Ranges", "bytes");
   if (range) headers.set("Content-Range", `bytes ${start}-${end}/${bytes.byteLength}`);
   const body = new Uint8Array(bytes.subarray(start, end + 1));
