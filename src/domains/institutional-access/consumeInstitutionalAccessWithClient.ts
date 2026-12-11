@@ -1,3 +1,4 @@
+import { broadInstitutionalAccess, currentFrenchWardProfileResource, institutionalOperatorWhere } from "./frenchWardProfileAdministration";
 import { assertLoeRuntimeEnabled } from "../institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 
@@ -142,12 +143,8 @@ export async function revokeInstitutionalAccessWithClient(params: {
   /** Optional server-owned scope restriction for a consumer interface. */
   expectedScope?: InstitutionalAccessScope;
 }) {
-  if (
-    !params.actor.userId ||
-    !params.actor.permissions.some(
-      (permission) => permission === "INSTITUTIONAL_ACCESS_MANAGE",
-    )
-  ) {
+  const operatorWhere = institutionalOperatorWhere(params.actor, params.expectedScope === "PROFILE_VIEW");
+  if (!operatorWhere) {
     throw new Error("MISSING_PERMISSION:INSTITUTIONAL_ACCESS_MANAGE");
   }
 
@@ -158,30 +155,17 @@ export async function revokeInstitutionalAccessWithClient(params: {
 
   return params.client.$transaction(async (tx: InstitutionalAccessTransactionClient) => {
     const operator = await tx.user.findFirst({
-      where: {
-        id: params.actor.userId,
-        userRoles: {
-          some: {
-            isActive: true,
-            revokedAt: null,
-            role: {
-              rolePermissions: {
-                some: {
-                  permission: { key: "INSTITUTIONAL_ACCESS_MANAGE" },
-                },
-              },
-            },
-          },
-        },
-      },
+      where: operatorWhere,
       select: { id: true },
     });
     if (!operator) {
       throw new Error("MISSING_PERMISSION:INSTITUTIONAL_ACCESS_MANAGE");
     }
 
+    const profile = currentFrenchWardProfileResource();
+    const scoped = broadInstitutionalAccess(params.actor) ? {} : { ...profile, request: profile };
     const grant = await tx.institutionalAccessGrant.findUnique({
-      where: { id: params.grantId },
+      where: { id: params.grantId, ...scoped },
       select: { recipientUserId: true, scope: true },
     });
 
@@ -195,7 +179,7 @@ export async function revokeInstitutionalAccessWithClient(params: {
     await lockRecipient(tx, grant.recipientUserId);
 
     const current = await tx.institutionalAccessGrant.findUnique({
-      where: { id: params.grantId },
+      where: { id: params.grantId, ...scoped },
       select: { id: true, requestId: true, revokedAt: true },
     });
 

@@ -1,9 +1,9 @@
+import { institutionalOperatorWhere, isCurrentFrenchWardProfile } from "./frenchWardProfileAdministration";
 import { assertLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { Principal } from "../auth/types";
-import { PERMISSIONS } from "../auth/permissions";
 import type { InstitutionalAccessScope } from "./resolveInstitutionalAccessWithClient";
 
 type ManagementTransaction = Pick<
@@ -103,10 +103,8 @@ export async function decideInstitutionalAccessWithClient(params: {
   const requestId = required(params.requestId, "request");
   const reason = required(params.reason, "decision reason");
 
-  if (
-    !params.actor.userId ||
-    !params.actor.permissions.includes(PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE)
-  ) {
+  const operatorWhere = institutionalOperatorWhere(params.actor, isCurrentFrenchWardProfile(params.expectedResource));
+  if (!operatorWhere) {
     throw new Error("MISSING_PERMISSION:INSTITUTIONAL_ACCESS_MANAGE");
   }
 
@@ -123,24 +121,7 @@ export async function decideInstitutionalAccessWithClient(params: {
 
   return params.client.$transaction(async (tx: ManagementTransaction) => {
     const operator = await tx.user.findFirst({
-      where: {
-        id: params.actor.userId,
-        userRoles: {
-          some: {
-            isActive: true,
-            revokedAt: null,
-            role: {
-              rolePermissions: {
-                some: {
-                  permission: {
-                    key: PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      where: operatorWhere,
       select: { id: true },
     });
 

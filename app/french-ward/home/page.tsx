@@ -1,3 +1,4 @@
+import { canAdministerFrenchWardProfile, FW_PROFILE_ADMIN_PATH } from "@/domains/institutional-access/frenchWardProfileAdministration";
 import { DirectLoeOrigination } from "./DirectLoeOrigination";
 import { directLoeMemberScope, resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
 import { loadCommercialIntroductions } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
@@ -282,6 +283,9 @@ export default async function FrenchWardHomePage({
 
   return (
     <>
+    {!presentationPreview && await canAdministerFrenchWardProfile(prisma, principal) && (
+      <aside className={previewStyles.previewBar}><Link href={FW_PROFILE_ADMIN_PATH}>French-Ward institutional administration</Link></aside>
+    )}
     {presentationPreview && <aside className={previewStyles.previewBar}>
       <Link href="/admin/chambers/komaas">Komaas administration</Link>
       {" · Administrator review · LOE queue example"}

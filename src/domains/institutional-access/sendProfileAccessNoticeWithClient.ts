@@ -1,3 +1,5 @@
+import type { Principal } from "../auth/types";
+import { canAdministerFrenchWardProfile } from "./frenchWardProfileAdministration";
 import type { PrismaClient } from "@prisma/client";
 import { projectFrenchWardInstitutionalProfile } from
   "../institutions/french-ward/projectFrenchWardInstitutionalProfile";
@@ -35,6 +37,7 @@ type NoticeDeliveryInput = {
   from: string;
   send: (mail: MailInput) => Promise<MailResult>;
   now?: Date;
+  scopedActor?: Principal;
 };
 
 export async function sendProfileAccessNoticeWithClient(input: NoticeDeliveryInput & { draft: ProfileNoticeDraft }) {
@@ -74,6 +77,10 @@ export async function sendInstitutionalAccessNoticeWithClient(
     !Number.isFinite(now.getTime())
   ) {
     throw new Error("PROFILE_NOTICE_INPUT_INVALID");
+  }
+
+  if (input.scopedActor && !await canAdministerFrenchWardProfile(client, input.scopedActor)) {
+    throw new Error("PROFILE_NOTICE_GRANT_UNAVAILABLE");
   }
 
   const request = await client.institutionalAccessRequest.findUnique({
@@ -211,7 +218,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     select: { id: true },
   });
 
-  if (!liveGrant) {
+  if (!liveGrant || (input.scopedActor && !await canAdministerFrenchWardProfile(client, input.scopedActor))) {
     resource.onStage?.("outcome");
     // No message was sent. Close the claim and retain operator provenance.
     await client.$transaction(async (tx: Pick<
