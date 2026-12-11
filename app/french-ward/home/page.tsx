@@ -283,14 +283,13 @@ export default async function FrenchWardHomePage({
 
   return (
     <>
-    {!presentationPreview && await canAdministerFrenchWardProfile(prisma, principal) && (
-      <aside className={previewStyles.previewBar}><Link href={FW_PROFILE_ADMIN_PATH}>French-Ward institutional administration</Link></aside>
-    )}
     {presentationPreview && <aside className={previewStyles.previewBar}>
       <Link href="/admin/chambers/komaas">Komaas administration</Link>
       {" · Administrator review · LOE queue example"}
     </aside>}
     <HomeWorkspaceShell
+      institutionalAdminHref={!presentationPreview && await canAdministerFrenchWardProfile(prisma, principal)
+        ? FW_PROFILE_ADMIN_PATH : undefined}
       loePresentationPreview={presentationPreview}
       loeExecutionEnabled={!presentationPreview && isLoeRuntimeEnabled()}
       key={showAdmission ? "admission" : requestedLoe ? "loe:" + (resolvedSearchParams?.review ?? "") : "home"}

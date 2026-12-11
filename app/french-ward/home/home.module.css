@@ -18776,6 +18776,10 @@ strong {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .workspace .directory .institutionalAdminItem {
+    grid-column: span 2;
+  }
+
   .workspace .directory .directoryLink {
     height: auto;
     min-height: 44px;
