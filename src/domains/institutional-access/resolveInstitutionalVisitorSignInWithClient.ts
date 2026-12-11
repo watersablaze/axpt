@@ -21,8 +21,73 @@ async function hasExactLoeVisitorCandidate(client:LoeVisitorClient,userId:string
   return false;
 }
 
+/**
+ * Room-only visitor eligibility is an authentication basis,
+ * not a publication grant or an administrative permission.
+ */
+async function hasExactStudioRoomVisitorCandidate(
+  client: Partial<Pick<PrismaClient, "$queryRaw">>,
+  userId: string,
+  email: string,
+  now: Date,
+): Promise<boolean> {
+  if (
+    !client.$queryRaw ||
+    !userId ||
+    !email ||
+    !Number.isFinite(now.getTime())
+  ) return false;
+
+  // Preserve existing authentication on deployments where
+  // Studio Room persistence has not yet been established.
+  const [catalog] = await client.$queryRaw<
+    { available: boolean }[]
+  >`
+    SELECT to_regclass(
+      'public."StudioRoomManifest"'
+    ) IS NOT NULL AS available
+  `;
+
+  if (!catalog?.available) return false;
+
+  const [match] = await client.$queryRaw<
+    { allowed: boolean }[]
+  >`
+    SELECT EXISTS (
+      SELECT 1
+      FROM "InstitutionalAccessGrant" g
+      JOIN "InstitutionalAccessRequest" r
+        ON r.id = g."requestId"
+      JOIN "User" u
+        ON u.id = g."recipientUserId"
+      JOIN "StudioRoomManifest" m
+        ON g."resourceReference" =
+          'studio-room:' || m."roomId"
+      WHERE m.state = 'OPEN'
+        AND m."receptionVersionId" IS NOT NULL
+        AND g.scope::text = 'STUDIO_ROOM_VIEW'
+        AND g."resourceVersion" = 1
+        AND g."recipientUserId" = ${userId}
+        AND g."recipientEmail" = ${email}
+        AND u.email = ${email}
+        AND g."issuedAt" <= ${now}
+        AND g."expiresAt" > ${now}
+        AND g."revokedAt" IS NULL
+        AND r.status = 'APPROVED'
+        AND r.scope = g.scope
+        AND r."resourceReference" =
+          g."resourceReference"
+        AND r."resourceVersion" =
+          g."resourceVersion"
+        AND r."requesterEmail" = ${email}
+    ) AS allowed
+  `;
+
+  return match?.allowed === true;
+}
+
 export async function resolveInstitutionalVisitorSignInWithClient(params: {
-  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<LoeVisitorClient> & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentDelegationAcceptance" | "domainEvent">>;
+  client: Pick<PrismaClient, "institutionalAccessGrant"> & Partial<Pick<PrismaClient, "$queryRaw">> & Partial<LoeVisitorClient> & Partial<Pick<PrismaClient, "instrumentAuthority" | "instrumentDelegationAcceptance" | "domainEvent">>;
   userId: string;
   email: string;
   roles?: string[];
@@ -133,6 +198,17 @@ export async function resolveInstitutionalVisitorSignInWithClient(params: {
     if(await hasExactLoeVisitorCandidate({frenchWardLoeInvitation:params.client.frenchWardLoeInvitation},params.userId,email,now)) {
       return {eligible:true,audience:"INSTITUTIONAL_VISITOR"} as const;
     }
+  }
+
+  // Independently authorized Room reviewers can authenticate
+  // without holding any individual publication grant.
+  if (await hasExactStudioRoomVisitorCandidate(
+    params.client, params.userId, email, now,
+  )) {
+    return {
+      eligible: true,
+      audience: "INSTITUTIONAL_VISITOR",
+    } as const;
   }
 
   return existing;
