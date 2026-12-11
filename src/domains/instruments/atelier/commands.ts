@@ -1,4 +1,6 @@
-import { nativeDocumentMatches, readNativePayload } from "./nativeContent";
+import { standingScoBaselineDigest, standingScoNativeEdition } from "@/domains/institutions/french-ward/standingScoNativeEdition";
+import { artifactApprovalDigest, listEditionArtifacts, verifyStoredArtifact } from "../studio-room/artifactBindings";
+import { nativeDocumentMatches, nativePayload, publicationDigest, readNativePayload, type NativePayload } from "./nativeContent";
 import type { Prisma, PrismaClient } from "@axpt/source-authority-join";
 import { recordInstrumentEvidenceWithClient } from "../commands/recordInstrumentEvidenceWithClient";
 import { recordInstrumentAuthorityWithClient } from "../commands/recordInstrumentAuthorityWithClient";
@@ -23,7 +25,7 @@ export const documentEvidence = {
 
 export const serializable = { isolationLevel: "Serializable" as const };
 
-export async function createDocumentaryInstrument(client: PrismaClient, actor: string, reference: string, title: string, origin: string) {
+export async function createDocumentaryInstrument(client: PrismaClient, actor: string, reference: string, title: string, origin: string, nativeBlocks?: NativePayload["blocks"]) {
   if (!/^[A-Z0-9][A-Z0-9-]{2,79}$/.test(reference) || !title || title.length > 191 || !origin || origin.length > 191) {
     throw new Error("Enter a valid reference, title, and institutional origin.");
   }
@@ -41,6 +43,16 @@ export async function createDocumentaryInstrument(client: PrismaClient, actor: s
       { streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: instrument.id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_VERSION_CREATED, payload: { versionId: instrument.versions[0].id, number: 1, actorUserId: actor } },
       { streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: instrument.id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_PARTY_BOUND, payload: { partyId: instrument.parties[0].id, actorUserId: actor } },
     ] });
+    if (nativeBlocks) {
+      const versionId = instrument.versions[0].id;
+      const payload = nativePayload.parse({
+        format: 1, instrumentId: instrument.id, versionId, edition: 1,
+        reference, title, origin, blocks: nativeBlocks, mode: "NATIVE", supportingDocument: null,
+      });
+      await tx.instrumentNativePublication.create({
+        data: { versionId, mode: "NATIVE", profile: "FORMAL", payload, digest: publicationDigest(payload) },
+      });
+    }
     return instrument;
   });
 }
@@ -91,12 +103,16 @@ export async function admitEdition(client: PrismaClient, id: string, number: num
   }, serializable);
 }
 
-export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number, approvedDocumentHash: string) {
+export async function issueEdition(client: PrismaClient, id: string, number: number, actor: string, basis: string, approvedDigest: string, approvedRevision: number, approvedDocumentHash: string, approvedArtifacts = "") {
   if (!basis || basis.length > 500) throw new Error("Institutional authorization reference required");
   const edition = await getEdition(client, id, number);
   if (!edition || !isEditableEdition(edition) || !readyToIssue(edition)) throw new Error("Edition content is incomplete");
   if (edition.document && (!edition.document.uri || !edition.document.contentHash ||
     !(await readDocument(edition.document.uri, edition.document.contentHash)))) throw new Error("Admitted PDF is unavailable");
+
+  const artifacts = await listEditionArtifacts(client, edition.version.id);
+  if (artifactApprovalDigest(artifacts) !== approvedArtifacts) throw new Error("Review the exact supporting files");
+  for (const artifact of artifacts) await verifyStoredArtifact(artifact);
 
   await client.$transaction(async tx => {
     const current = await getEdition(tx, id, number);
@@ -108,8 +124,28 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       (current.publication?.digest ?? "") !== approvedDigest ||
       (current.publication?.revision ?? 0) !== approvedRevision ||
       !readyToIssue(current)) throw new Error("Exact approved draft required");
+    await tx.$queryRaw`SELECT id FROM "InstrumentVersion" WHERE id = ${current.version.id} FOR UPDATE`;
+    const currentArtifacts = await listEditionArtifacts(tx, current.version.id);
+    if (artifactApprovalDigest(currentArtifacts) !== approvedArtifacts || currentArtifacts.some(item => item.sealedAt)) {
+      throw new Error("Approved supporting files changed");
+    }
     const publication = current.publication;
+    const standingSco = current.instrument.reference === "FW-SCO-2026-001" && number === 1
+      ? standingScoNativeEdition() : null;
+    if (standingSco && (!publication || publication.mode !== "NATIVE" || currentArtifacts.length ||
+      current.instrument.title !== standingSco.title || current.origin.displayName !== standingSco.origin ||
+      JSON.stringify(readNativePayload(publication).blocks) !== JSON.stringify(standingSco.blocks))) {
+      throw new Error("The approved Standing SCO substance is required");
+    }
+
     const now = new Date();
+    if (currentArtifacts.length) {
+      const sealed = await tx.$executeRaw`
+        UPDATE "InstrumentEditionArtifact" SET "sealedAt" = ${now}
+        WHERE "versionId" = ${current.version.id} AND "sealedAt" IS NULL
+      `;
+      if (sealed !== currentArtifacts.length) throw new Error("Approved supporting files changed");
+    }
     if (publication) {
       const sealed = await tx.instrumentNativePublication.updateMany({
         where: { versionId: current.version.id, digest: approvedDigest, revision: approvedRevision, sealedAt: null },
@@ -122,6 +158,8 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
       action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, edition: number,
         ...(publication ? { digest: publication.digest, revision: publication.revision } : {}),
+        ...(standingSco ? { commercialBaselineDigest: standingScoBaselineDigest, commercialContentDigest: standingSco.digest } : {}),
+        ...(currentArtifacts.length ? { supportingArtifactDigest: approvedArtifacts, supportingArtifactIds: currentArtifacts.map(item => item.id) } : {}),
         ...(current.document ? { evidenceId: current.document.id, evidenceHash: current.document.contentHash } : {}) }, actorUserId: actor,
       effectiveAt: now,
     });

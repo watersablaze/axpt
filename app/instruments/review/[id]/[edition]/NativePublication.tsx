@@ -1,15 +1,18 @@
+import type { ReactNode } from "react";
 import type { NativePayload } from "@/domains/instruments/atelier/nativeContent";
 import DocumentDesk from "./DocumentDesk";
 import native from "./desk.module.css";
 
-export default function NativePublication({ content, profile, pdfHref, previewBack, embedded }: {
-  content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string; embedded?: boolean;
+export default function NativePublication({ content, profile, pdfHref, previewBack, embedded, supportingFiles }: {
+  content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string; embedded?: boolean; supportingFiles?: ReactNode;
 }) {
   const pdf = content.supportingDocument && pdfHref;
-  const instrumental = content.reference === "FW-CR-2026-001";
+  const instrumental =
+    content.reference === "FW-CR-2026-001" ||
+    content.reference === "FW-SCO-2026-001";
   return (
     <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
-      profile={profile} instrumental={instrumental} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded}
+      profile={profile} instrumental={instrumental} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded} supportingFiles={supportingFiles}
       contents={content.blocks.flatMap((block, index) => block.type === "section" ? [{ id: "section-" + index, title: block.text }] : [])}>
       {content.blocks.map((block, index) => {
         const rendered = (() => {

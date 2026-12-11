@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import ReadingContents from "./ReadingContents";
 import styles from "./desk.module.css";
 
-export default function DocumentDesk({ title, origin, reference, edition, profile = "FORMAL", instrumental = false, contents = [], pdfHref, previewBack, embedded = false, children }: {
+export default function DocumentDesk({ title, origin, reference, edition, profile = "FORMAL", instrumental = false, contents = [], pdfHref, previewBack, embedded = false, children, supportingFiles }: {
   title: string; origin: string; reference: string; edition: number; profile?: "EDITORIAL" | "FORMAL"; instrumental?: boolean;
-  contents?: { id: string; title: string }[]; pdfHref?: string; previewBack?: string; embedded?: boolean; children?: ReactNode;
+  contents?: { id: string; title: string }[]; pdfHref?: string; previewBack?: string; embedded?: boolean; children?: ReactNode; supportingFiles?: ReactNode;
 }) {
   const Container = embedded ? "div" : "main";
   return (
@@ -43,6 +43,7 @@ export default function DocumentDesk({ title, origin, reference, edition, profil
             </header>
           ) : !embedded && <header><h1>{title}</h1></header>}
           {children ?? <p>{pdfHref ? "Review the exact edition in its original PDF format." : "The edition PDF is unavailable."}</p>}
+          {supportingFiles}
         </article>
       </div>
     </Container>

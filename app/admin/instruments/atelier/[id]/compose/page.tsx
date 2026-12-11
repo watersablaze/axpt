@@ -1,3 +1,4 @@
+import { artifactApprovalDigest, listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import WorkspaceNavigation from "../WorkspaceNavigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,6 +21,8 @@ export default async function ComposePage({ params, searchParams }: {
   if (!number) notFound();
   const edition = await getEdition(prisma, id, number);
   if (!edition) notFound();
+  const artifacts = await listEditionArtifacts(prisma, edition.version.id);
+  const artifactDigest = artifactApprovalDigest(artifacts);
   const publication = edition.publication;
   const content = publication ? readNativePayload(publication) : null;
   const draft = isEditableEdition(edition);
@@ -31,7 +34,8 @@ export default async function ComposePage({ params, searchParams }: {
       {draft && !readyToIssue(edition) && <p>Complete PDF admission and save to bind the supporting document.</p>}
       {draft && readyToIssue(edition) && (
         <form action={issue.bind(null, id, number)}>
-          <input type="hidden" name="documentHash" value={edition.document?.contentHash ?? ""} />
+          <input type="hidden" name="artifactDigest" value={artifactDigest} />
+            <input type="hidden" name="documentHash" value={edition.document?.contentHash ?? ""} />
           <input type="hidden" name="digest" value={publication.digest} />
           <input type="hidden" name="revision" value={publication.revision} />
           <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>

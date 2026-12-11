@@ -1,3 +1,4 @@
+import RoomReturn from "../../studio-room/[reference]/RoomReturn";
 import type { Metadata } from "next";
 
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 /** Public reception and permission-checked consumption of the canonical CUP publication. */
-export default async function PublicFrenchWardProfilePage() {
+export default async function PublicFrenchWardProfilePage({ searchParams }: { searchParams: Promise<{ studioRoom?: string }> }) {
   const profile = projectFrenchWardInstitutionalProfile();
   const principal = await getPrincipal();
   const access = principal
@@ -41,6 +42,7 @@ export default async function PublicFrenchWardProfilePage() {
 
     return (
       <main>
+        {principal && <RoomReturn reference={(await searchParams).studioRoom} readerPath="/french-ward/profile" principal={principal} />}
         <FrenchWardInstitutionalProfileView
           profile={profile}
           mode="workspace"
