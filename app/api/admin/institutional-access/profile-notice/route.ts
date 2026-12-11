@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
-import { PERMISSIONS } from "@/domains/auth/permissions";
+import { broadInstitutionalAccess, canAdministerFrenchWardProfile } from "@/domains/institutional-access/frenchWardProfileAdministration";
 import { prisma } from "@/infrastructure/db/prisma";
 import { resend } from "@/infrastructure/email/client";
 import { sendProfileAccessNoticeWithClient } from
@@ -18,11 +18,8 @@ export async function POST(request: Request) {
     );
   }
 
-  if (
-    !principal.permissions.includes(
-      PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE
-    )
-  ) {
+  const broad = broadInstitutionalAccess(principal);
+  if (!broad && !await canAdministerFrenchWardProfile(prisma, principal)) {
     return NextResponse.json(
       { ok: false, error: "Not authorized" },
       { status: 403 }
@@ -108,6 +105,7 @@ export async function POST(request: Request) {
       deliveryKey,
       from,
       draft,
+      scopedActor: broad ? undefined : principal,
       send: async mail => {
         const response = await resend.emails.send(
           {

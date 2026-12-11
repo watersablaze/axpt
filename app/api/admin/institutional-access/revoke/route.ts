@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getPrincipal } from "@/domains/auth/getPrincipal";
-import { PERMISSIONS } from "@/domains/auth/permissions";
+import { broadInstitutionalAccess, canAdministerFrenchWardProfile, currentFrenchWardProfileResource } from "@/domains/institutional-access/frenchWardProfileAdministration";
 import { revokeInstitutionalAccessWithClient } from "@/domains/institutional-access/consumeInstitutionalAccessWithClient";
 import { prisma } from "@/infrastructure/db/prisma";
 
@@ -24,11 +24,8 @@ export async function POST(
     );
   }
 
-  if (
-    !principal.permissions.includes(
-      PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE,
-    )
-  ) {
+  const broad = broadInstitutionalAccess(principal);
+  if (!broad && !await canAdministerFrenchWardProfile(prisma, principal)) {
     return NextResponse.json(
       {
         ok: false,
@@ -40,6 +37,7 @@ export async function POST(
     );
   }
 
+  const profile = currentFrenchWardProfileResource();
   try {
     const input: unknown =
       await request.json();
@@ -100,6 +98,7 @@ export async function POST(
       await prisma.institutionalAccessGrant.findUnique({
         where: {
           id: grantId,
+          ...(broad ? {} : { ...profile, request: profile }),
         },
         select: {
           id: true,
@@ -146,6 +145,7 @@ export async function POST(
         actor: principal,
         grantId,
         reason,
+        expectedScope: broad ? undefined : "PROFILE_VIEW",
       });
 
     return NextResponse.json({

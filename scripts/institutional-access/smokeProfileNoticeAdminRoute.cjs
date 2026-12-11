@@ -45,7 +45,14 @@ process.env.FRENCH_WARD_EMAIL_FROM = "French-Ward <test@example.invalid>";
 process.env.RESEND_API_KEY = "inert-test-only";
 process.env.LOG_SECRET = "synthetic-test-only";
 
+const scopedOperator = {
+  userId: "operator-1", email: "synthetic-operator@example.invalid", roles: ["FRENCH_WARD_INSTITUTIONAL_ADMIN"],
+  permissions: ["FW_PROFILE_ACCESS_ADMIN"],
+};
+let standing = false;
 const aliases = {
+  "@/domains/institutional-access/frenchWardProfileAdministration":
+    require("../../src/domains/institutional-access/frenchWardProfileAdministration.ts"),
   "@/domains/institutional-access/profileAccessNotice": composition,
   "next/server": {
     NextResponse: {
@@ -63,7 +70,11 @@ const aliases = {
       INSTITUTIONAL_ACCESS_MANAGE: "INSTITUTIONAL_ACCESS_MANAGE",
     },
   },
-  "@/infrastructure/db/prisma": { prisma: {} },
+  "@/infrastructure/db/prisma": { prisma: { user: { findFirst: async ({ where }) => {
+    assert.equal(where.frenchWardGoverningOfficer.is.reference, "FW-GOV-002");
+    assert.equal(where.userRoles.some.role.rolePermissions.some.permission.key, "FW_PROFILE_ACCESS_ADMIN");
+    return standing ? { id: scopedOperator.userId } : null;
+  } } } },
   "@/infrastructure/email/client": {
     resend: {
       emails: {
@@ -161,6 +172,14 @@ async function check(status, body = valid) {
   assert.equal(accepted.body.result.status, "ACCEPTED");
   assert.equal(dispatches, 1);
   console.log("✓ Authorized dispatch reaches guarded service");
+
+  principal = scopedOperator;
+  await check(403);
+  standing = true;
+  await check(200);
+  assert.equal(dispatches, 2);
+  console.log("✓ Scoped correspondence requires persisted permission and active governing standing");
+  principal = { userId: "operator-1", permissions: ["INSTITUTIONAL_ACCESS_MANAGE"] };
 
   serviceOutcome = { status: "FAILED", alreadyAttempted: false };
   const failed = await check(200);

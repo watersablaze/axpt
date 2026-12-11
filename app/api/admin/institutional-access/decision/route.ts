@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
-import { PERMISSIONS } from "@/domains/auth/permissions";
+import { broadInstitutionalAccess, canAdministerFrenchWardProfile, currentFrenchWardProfileResource } from "@/domains/institutional-access/frenchWardProfileAdministration";
 import { decideProfileAccessWithClient } from "@/domains/institutional-access/manageProfileAccessWithClient";
 import { decideCommercialIntakeAccessWithClient } from "@/domains/institutional-access/manageCommercialIntakeAccessWithClient";
 import { decideInstitutionalAccessWithClient } from "@/domains/institutional-access/manageInstitutionalAccessWithClient";
@@ -12,7 +12,8 @@ export async function POST(request: Request) {
   if (!principal) {
     return NextResponse.json({ ok: false, error: "Authentication required" }, { status: 401 });
   }
-  if (!principal.permissions.includes(PERMISSIONS.INSTITUTIONAL_ACCESS_MANAGE)) {
+  const broad = broadInstitutionalAccess(principal);
+  if (!broad && !await canAdministerFrenchWardProfile(prisma, principal)) {
     return NextResponse.json({ ok: false, error: "Not authorized" }, { status: 403 });
   }
 
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   try {
     const accessRequest =
       await prisma.institutionalAccessRequest.findUnique({
-        where: { id: requestId },
+        where: { id: requestId, ...(broad ? {} : currentFrenchWardProfileResource()) },
         select: { scope: true, resourceReference: true, resourceVersion: true },
       });
 

@@ -181,11 +181,13 @@ export function InstitutionalAccessOperator({
   grants,
   notices,
   initialRequestId,
+  scoped = false,
 }: {
   requests: Request[];
   grants: Grant[];
   notices: ProfileNotices;
   initialRequestId: string | null;
+  scoped?: boolean;
 }) {
   const router = useRouter();
 
@@ -902,6 +904,10 @@ export function InstitutionalAccessOperator({
               textTransform: "uppercase",
             }}
           >
+            {scoped ? <>
+              <Link href="/french-ward/home">French-Ward workspace</Link>
+              <Link href="/french-ward/institutional-admin/preview">Profile preview</Link>
+            </> : <>
             <Link
               href="/admin"
               style={{ color: "#7fa9cf", textDecoration: "none" }}
@@ -930,6 +936,7 @@ export function InstitutionalAccessOperator({
               Representative Program
             </Link>
 
+            </>}
             <span
               aria-current="page"
               style={{
