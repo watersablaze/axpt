@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useChamberNavigation } from "../../../src/components/chambers/SharedChamberShell";
 import styles from "./komaas-network.module.css";
@@ -49,19 +49,14 @@ const royal: readonly KomaasNetworkEntry[] = Array.from({ length: 5 }, (_, index
 export const KOMAAS_NETWORK_ENTRIES: readonly KomaasNetworkEntry[] = [...companies, ...royal];
 
 type Group = "ASSET_GROUP" | "ROYAL_INTRODUCTION";
-export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = KOMAAS_NETWORK_ENTRIES }: Readonly<{ entries?: readonly KomaasNetworkEntry[]; selectedId: string; onSelect: (id: string) => void; creation?: (openMatter: (id: string) => void) => ReactNode }>) {
+export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = KOMAAS_NETWORK_ENTRIES, referenceEntries = [] }: Readonly<{ entries?: readonly KomaasNetworkEntry[]; referenceEntries?: readonly KomaasNetworkEntry[]; selectedId: string; onSelect: (id: string) => void; creation?: (openMatter: (id: string) => void) => ReactNode }>) {
   const navigate = useChamberNavigation();
-  const group: Group =
-    entries.find(entry => entry.id === selectedId)?.kind
-    ?? "ASSET_GROUP";
+  const [chosenGroup, setChosenGroup] = useState<Group>();
+  const group = chosenGroup ?? entries.find(entry => entry.id === selectedId)?.kind ?? "ASSET_GROUP";
   const members = entries.filter((entry) => entry.kind === group);
   function openMatter(id: string) {
     onSelect(id);
     navigate?.("matters");
-  }
-  function selectGroup(kind: Group) {
-    const first = entries.find(entry => entry.kind === kind);
-    if (first) onSelect(first.id);
   }
   return <div className={styles.root}>
     <header className={composition.toolbar}>
@@ -75,13 +70,14 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
     </header>
     <section className={styles.directory} aria-label="Network relationships">
       <div className={styles.tabs} role="group" aria-label="Relationship group">
-        <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => selectGroup("ASSET_GROUP")}>Commercial institutions</button>
-        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => selectGroup("ROYAL_INTRODUCTION")}>Institutional introductions</button>
+        <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => setChosenGroup("ASSET_GROUP")}>Commercial institutions</button>
+        <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => setChosenGroup("ROYAL_INTRODUCTION")}>Institutional introductions</button>
       </div>
       {group === "ROYAL_INTRODUCTION" && <section className={composition.recordBlock} aria-label="The Five Queens">
         <h3>The Five Queens</h3>
         <p>Five places have been prepared in recognition of the Queens you wish to introduce. Kindly record each individual's genuine particulars, represented institution and participation standing within her respective record.</p>
       </section>}
+      {!members.length && <p className={composition.recordBlock}>No recorded relationships in this view. Use the creation controls when available.</p>}
       <div className={composition.cards}>
         {members.map(entry => <article className={composition.card} key={entry.id} data-selected={selectedId === entry.id}>
           <div>
@@ -102,6 +98,12 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
         </article>)}
       </div>
     </section>
+    {!!referenceEntries.length && <details className={composition.recordBlock}>
+      <summary>Reference register · {referenceEntries.length} preliminary records</summary>
+      <ul>{referenceEntries.map(item => <li key={item.id}>
+        <button type="button" onClick={() => openMatter(item.id)}>{item.name}{item.recordParticulars ? " · Record particulars" : ""}</button>
+      </li>)}</ul>
+    </details>}
   </div>;
 }
 

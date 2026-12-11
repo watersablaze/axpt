@@ -114,6 +114,7 @@ const args = { client:{}, userId:"jamal", sessionId:"session", raw:{
       runLoeOwnedTransaction: async (_client, callback) => callback(tx) },
     "./loeInvitationCredential": { deriveLoeInvitationCredential: () => "synthetic" },
     "./loeDeclarationSnapshot": load("loeDeclarationSnapshot"),
+    "./loeCorrespondenceCustody": { sealLoeDraft() { throw Error("Unexpected correspondence in authority fixture"); } },
     "./loeDigest.cjs": require("../../" + root + "loeDigest.cjs"),
     "./resolveLoeActorAuthorityWithClient": { resolveLoeActorAuthorityWithClient: async () => {
       if (!issuanceAllowed) throw Error("ISSUANCE_NOT_AUTHORIZED");

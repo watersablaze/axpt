@@ -1,3 +1,5 @@
+import { recoverLoeDraft, requireLoeCorrespondenceKey } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondenceCustody";
+import { parseLoeDraft, loeCorrespondence, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { randomUUID } from "node:crypto";
 import { recoverLoeInvitationDeliveryWithClient } from "@/domains/institutions/french-ward/commercial/loe/recoverLoeInvitationDeliveryWithClient";
@@ -42,13 +44,19 @@ export async function POST(request: Request): Promise<Response> {
       ? Response.json(result, { headers })
       : Response.json({ error: "LOE_REVOCATION_NOT_CONFIRMED" }, { status: 409, headers });
   }
+  let correspondence: InvitationDraft | undefined;
   let intent: ReturnType<typeof parseReviewIntent> | undefined;
   if (retry) {
     if (Object.keys(envelope).length !== 2 || !/^LOE-[a-f0-9-]{36}$/i.test(reference)) {
       return Response.json({ error: "LOE_REVIEW_INVALID" }, { status: 400, headers });
     }
   } else {
-    try { intent = parseReviewIntent(raw); } catch {
+    try {
+      if (envelope.confirmed !== true || Object.keys(envelope).length !== 4) throw Error("Confirmation required");
+      const { nominationId, decision } = envelope;
+      intent = parseReviewIntent({ nominationId, decision });
+      correspondence = parseLoeDraft(envelope.correspondence);
+    } catch {
       return Response.json({ error: "LOE_REVIEW_INVALID" }, { status: 400, headers });
     }
     if (intent?.decision !== "APPROVE_AND_ISSUE") {
@@ -61,9 +69,12 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "LOE_DELIVERY_UNAVAILABLE" }, { status: 503, headers });
   }
 
+  try { requireLoeCorrespondenceKey(); }
+  catch { return Response.json({ error: "LOE_DELIVERY_UNAVAILABLE" }, { status: 503, headers }); }
+
   const receipt = await (retry
     ? recoverLoeInvitationDeliveryWithClient({ ...actor, reference })
-    : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent })
+    : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent, correspondence })
   ).catch(() => null);
   if (!receipt) {
     return Response.json({ error: retry ? "LOE_RECOVERY_NOT_CONFIRMED" : "LOE_ISSUANCE_NOT_CONFIRMED" },
@@ -74,8 +85,14 @@ export async function POST(request: Request): Promise<Response> {
   let delivery: "ACCEPTED" | "FAILED" | "UNKNOWN" = "UNKNOWN";
   try {
     const { resend } = await import("@/infrastructure/email/client");
-    const result = await resend.emails.send({
-      from, to: receipt.recipientEmail, replyTo,
+    if (retry) {
+      const issued = await prisma.frenchWardLoeEvent.findUnique({
+        where: { eventKey: "LOE_ISSUED:" + receipt.invitationId }, select: { metadata: true },
+      });
+      if (!issued) throw Error("LOE_ISSUANCE_EVENT_MISSING");
+      correspondence = recoverLoeDraft(issued.metadata, receipt.invitationId);
+    }
+    const mail = correspondence ? loeCorrespondence(correspondence, { url, credential: receipt.credential }) : {
       subject: "French-Ward Letter of Expression invitation",
       text: [
         "You have been invited to submit a Letter of Expression to French-Ward.",
@@ -83,7 +100,9 @@ export async function POST(request: Request): Promise<Response> {
         url,
         "Enter this private invitation credential on the page: " + receipt.credential,
       ].join("\n\n"),
-    }, { idempotencyKey: "fw-loe-invite-" + receipt.invitationId });
+    };
+    const result = await resend.emails.send({ from, to: receipt.recipientEmail, replyTo, ...mail },
+      { idempotencyKey: "fw-loe-invite-" + receipt.invitationId });
     delivery = result.error ? "FAILED" : result.data?.id ? "ACCEPTED" : "UNKNOWN";
   } catch {
     // Issuance has already committed. The provider outcome may be unknown.

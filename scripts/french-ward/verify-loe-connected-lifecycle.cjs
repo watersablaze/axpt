@@ -1,6 +1,8 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');const ts=require(process.env.LOE_TYPESCRIPT_MODULE || 'typescript');
-const source=path.resolve(process.env.LOE_SOURCE_ROOT || 'source');
-const boundary=require(path.resolve(process.env.LOE_COMPILED_DIR || 'compiled','loeRuntimeBoundary.js'));
+const source=path.resolve(process.env.LOE_SOURCE_ROOT || path.join(__dirname, '../..'));
+if (!process.env.LOE_COMPILED_DIR) require('tsx/cjs');
+const extension=process.env.LOE_COMPILED_DIR ? '.js' : '.ts';
+const boundary=require(path.resolve(process.env.LOE_COMPILED_DIR || path.join(source,'src/domains/institutions/french-ward/commercial/loe'),'loeRuntimeBoundary'+extension));
 function load(p,imports){const exports={};const js=ts.transpileModule(fs.readFileSync(path.join(source,p),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInNewContext(js,{exports,require:imports});return exports;}
 test('protected entrance never reads reference or renders a form',async()=>{const e=load('app/french-ward/loe-intake/[reference]/page.tsx',id=>id==='next/navigation'?{notFound(){throw Error('NOT_FOUND')}}:boundary);await assert.rejects(()=>e.default(new Proxy({}, {get(){throw Error('read')}})),/NOT_FOUND/);});
 const consumer=load('src/domains/institutional-access/consumeInstitutionalAccessWithClient.ts',id=>id.endsWith('loeRuntimeBoundary')?boundary:{});
@@ -8,9 +10,9 @@ test('generic consumer rejects LOE before transaction',async()=>{await assert.re
 test('dedicated consumer rejects before input',async()=>{await assert.rejects(consumer.consumeLoeInstitutionalAccessWithClient(new Proxy({}, {get(){throw Error('read')}})),/LOE_RUNTIME_NOT_AUTHORIZED/);});
 test('legacy callback precedes acceptance event',()=>{const s=fs.readFileSync(path.join(source,'src/domains/institutional-access/consumeInstitutionalAccessWithClient.ts'),'utf8');assert.ok(s.indexOf('await params.execute(tx)')<s.indexOf('await tx.institutionalAccessEvent.create'));});
 
-const compiled=path.resolve(process.env.LOE_COMPILED_DIR || 'compiled');
-const {planLoeAcceptanceOrder}=require(path.join(compiled,'submitLoeExpressionWithClient.js'));
-const {planLoeIssueOrder}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient.js'));
+const compiled=path.resolve(process.env.LOE_COMPILED_DIR || path.join(source,'src/domains/institutions/french-ward/commercial/loe'));
+const {planLoeAcceptanceOrder}=require(path.join(compiled,'submitLoeExpressionWithClient'+extension));
+const {planLoeIssueOrder}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient'+extension));
 const fixture={submissionId:'s',reference:'ref',accessEventId:'e',nominationId:'n',invitationId:'i',requestId:'r',grantId:'g',recipientUserId:'u',submissionDigest:'a'.repeat(64),declarationDigest:'b'.repeat(64),now:123};
 test('acceptance plan links exact event before submission',()=>{const p=planLoeAcceptanceOrder(fixture);assert.deepEqual(p.map(x=>x.kind),['ACCESS_EVENT','SUBMISSION','INVITATION_CAS','GRANT_TOUCH','LOE_EVENT']);assert.equal(p[0].id,p[1].accessEventId);assert.equal(p[0].metadata.intakeId,p[1].id);assert.equal(p[0].actorUserId,p[1].recipientUserId);});
 for(const field of ['accessEventId','requestId','grantId','recipientUserId','declarationDigest']) test('acceptance rejects missing '+field,()=>assert.throws(()=>planLoeAcceptanceOrder({...fixture,[field]:''}),/INVALID_ACCEPTANCE_LINEAGE/));
@@ -26,8 +28,8 @@ test('LOE resolution denies before input',async()=>assert.rejects(resolver.resol
 test('generic resolver does not allow LOE',()=>assert.equal(resolver.institutionalScopeAllowsAction('LOE_INTAKE_ACCESS','VIEW_FORM'),false));
 test('generic approval has unconditional LOE rejection before resource option',()=>{const s=fs.readFileSync(path.join(source,'src/domains/institutional-access/manageInstitutionalAccessWithClient.ts'),'utf8');assert.ok(s.indexOf('LOE_PURPOSE_SPECIFIC_AUTHORITY_REQUIRED')<s.indexOf('params.expectedResource &&'));});
 
-const {rehearseLoeAcceptance}=require(path.join(compiled,'submitLoeExpressionWithClient.js'));
-const {rehearseLoeIssue}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient.js'));
+const {rehearseLoeAcceptance}=require(path.join(compiled,'submitLoeExpressionWithClient'+extension));
+const {rehearseLoeIssue}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient'+extension));
 // Transaction simulator: commits staged effects only if callback returns and commit succeeds.
 function transactional(standing, failAt, commitFail=false) {
   const committed=[]; const attempted=[];
@@ -47,7 +49,7 @@ for(const k of ['approvalAllowed','issuanceAllowed'])test('issuance requires ind
 
 const accessInput={requestId:'r',grantId:'g',recipientUserId:'recipient',recipientEmail:'a@example.test',nominationEmail:'a@example.test',recipientName:'A',institutionalAffiliation:'Institution',recipientPosition:'Director',purpose:'Supply',issuerUserId:'u',decisionReason:'Approved',now:new Date(1000),expiresAt:new Date(2000)};
 const detail={invitationId:'i',reference:'ref',governingOfficerId:'officer',credentialHash:'a'.repeat(64),declarationDigest:'b'.repeat(64),declarationSnapshot:{version:'FW-LOE-ETHICAL-2026-V2'},eventKey:'event'};
-const {mapLoeIssuance}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient.js'));
+const {mapLoeIssuance}=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient'+extension));
 test('canonical access mappings bind scope, lineage and event order inputs',()=>{const m=manager.mapLoeAccessProvisioning(accessInput);assert.equal(m.request.status,'PENDING');assert.equal(m.approvalWhere.status,'PENDING');assert.equal(m.approvalData.status,'APPROVED');assert.equal(m.grant.requestId,m.request.id);assert.equal(m.granted.grantId,m.grant.id);assert.equal(m.grant.scope,'LOE_INTAKE_ACCESS');assert.equal(m.requested.type,'REQUESTED');assert.equal(m.approved.type,'APPROVED');});
 for(const patch of [{nominationEmail:'other@example.test'},{expiresAt:new Date(1000)},{requestId:''}])test('canonical access mapping rejects '+JSON.stringify(patch),()=>assert.throws(()=>manager.mapLoeAccessProvisioning({...accessInput,...patch})));
 test('issuance mapping uses prepared insert followed by exact CAS',()=>{const m=mapLoeIssuance(issue,accessInput,detail);assert.equal(m.approvalData.state,'AUTHORIZED');assert.equal(m.invitation.status,'PREPARED');assert.equal(m.invitation.issuedAt,null);assert.equal(m.issueWhere.status,'PREPARED');assert.equal(m.issueWhere.grantId,m.invitation.grantId);assert.equal(m.issueData.status,'ISSUED');assert.equal(m.event.invitationId,m.invitation.id);});
@@ -56,7 +58,7 @@ test('issuance mapping rejects mismatched issuer',()=>assert.throws(()=>mapLoeIs
 
 // Authority 1G: explicit denial; no positive entitlement is manufactured from standing.
 for(const action of ['REVIEW_LOE_NOMINATION','ISSUE_LOE_INVITATION','REVOKE_LOE_INVITATION']) test('new governing action explicitly denied before delegate: '+action,async()=>{const d=await gov.resolveFrenchWardActionAuthorityWithClient({action,get client(){throw Error('client read')}});assert.equal(d.allowed,false);assert.equal(d.reason,'ACTION_RESTRICTED');});
-const actor=require(path.join(compiled,'resolveLoeActorAuthorityWithClient.js'));
+const actor=require(path.join(compiled,'resolveLoeActorAuthorityWithClient'+extension));
 const fwStanding={reference:'FW-GOV-002',userId:'u',status:'ACTIVE',recognizedAt:new Date(1),endedAt:null};
 for(const action of actor.LOE_ACTOR_ACTIONS.filter(a=>a!=='NOMINATE_LOE_RECIPIENT')) test('standing alone never grants '+action,async()=>{let calls=0;const d=await actor.inspectLoeFrenchWardStanding({userId:'u',action,now:new Date(2),client:{frenchWardGoverningOfficer:{findUnique:async q=>{calls++;assert.equal(q.where.userId,'u');return fwStanding}}}});assert.equal(calls,1);assert.equal(d.allowed,false);assert.equal(d.reason,'ACTION_ENTITLEMENT_UNQUALIFIED')});
 for(const patch of [{reference:'FW-GOV-001'},{userId:'other'},{status:'ENDED'},{endedAt:new Date(1)},{recognizedAt:new Date(3)}]) test('FW review rejects '+JSON.stringify(patch),async()=>{const d=await actor.inspectLoeFrenchWardStanding({userId:'u',action:'REVIEW_LOE_NOMINATION',now:new Date(2),client:{frenchWardGoverningOfficer:{findUnique:async()=>({...fwStanding,...patch})}}});assert.equal(d.allowed,false);assert.notEqual(d.reason,'ACTION_ENTITLEMENT_UNQUALIFIED')});
@@ -79,9 +81,9 @@ test('exact authority joins independently accepted delegation',()=>{const q=acto
 test('exact nomination rejects self acceptance and binding authority reuse',()=>{assert.throws(()=>actor.exactNominationLineageQueries({...exactContext,acceptedByUserId:'iu'}));assert.throws(()=>actor.exactNominationLineageQueries({...exactContext,nominationAuthorityId:'ba'}));});
 
 // 1H.D.1: candidate owner source bindings and exact revocation mapping.
-const nominationOwner=require(path.join(compiled,'nominateLoeRecipientWithClient.js'));
-const issueOwner=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient.js'));
-const grantConsumer=require(path.resolve(compiled,'../../../../institutional-access/consumeInstitutionalAccessWithClient.js'));
+const nominationOwner=require(path.join(compiled,'nominateLoeRecipientWithClient'+extension));
+const issueOwner=require(path.join(compiled,'reviewAndIssueLoeInvitationWithClient'+extension));
+const grantConsumer=require(path.resolve(compiled,'../../../../institutional-access/consumeInstitutionalAccessWithClient'+extension));
 const revocation={requestId:'r',grantId:'g',recipientUserId:'u',email:'person@example.test',actorUserId:'officer',invitationId:'i',nominationId:'n',reason:'synthetic revocation',now:new Date(1000),status:'ISSUED',issuedAt:new Date(100)};
 test('nomination candidate lock plan covers accepted delegation and separate parties',()=>{
   const rows=nominationOwner.planNominationOwnerLocks(exactContext,'session');
@@ -117,7 +119,7 @@ test('recipient entrance rejects missing proof before looking up a session',asyn
 
 // 1J: selected policy contract and non-operational evidence specimen.
 test('selected nomination contract rejects caller policy substitution',()=>{for(const [key,value] of [['authorityKey','KOMAAS_CHAMBER_ENTRY_V1'],['resourceReference','/chambers/komaas'],['capability','VIEW']])assert.throws(()=>actor.exactNominationLineageQueries({...exactContext,[key]:value}),/LOE_NOMINATION_POLICY_MISMATCH/)});
-const evidenceMapper=require(path.join(process.env.LOE_COMPILED_DIR,'resolveLoeRecipientEntranceWithClient.js'));
+const evidenceMapper=require(path.join(compiled,'resolveLoeRecipientEntranceWithClient'+extension));
 const evInput={userId:'u',sessionUserId:'u',sessionId:'s',email:'u@example.com',invitationId:'i',requestId:'r',grantId:'g',accessEventId:'ae',submissionId:'sub',verifiedAt:new Date(100),startedAt:new Date(0),expiresAt:new Date(200),status:'active',invalidatedAt:null,endedAt:null};
 test('session evidence uses selected method, policy and event reference',()=>{const e=evidenceMapper.mapLoeSessionEvidence(evInput);assert.equal(e.method,'CANONICAL_PERSISTED_SESSION');assert.equal(e.policyVersion,'FW_LOE_RECIPIENT_SESSION_VERIFICATION_V1');assert.equal(e.reference,'LOE_SESSION_VERIFICATION:ae');assert.equal(e.evidence.verifiedAt,new Date(100).toISOString());});
 test('session evidence rejects inactive, expired, foreign and terminated sessions',()=>{for(const patch of [{status:'invalidated'},{expiresAt:new Date(100)},{sessionUserId:'other'},{endedAt:new Date(50)},{invalidatedAt:new Date(50)},{startedAt:new Date(101)}])assert.throws(()=>evidenceMapper.mapLoeSessionEvidence({...evInput,...patch}),/LOE_SESSION_EVIDENCE_INVALID/)});

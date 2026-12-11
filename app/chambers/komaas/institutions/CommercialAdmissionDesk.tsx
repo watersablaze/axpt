@@ -30,8 +30,9 @@ export async function CommercialAdmissionDesk({ query, embedded = false }: {
     "use server";
     const preparationId = data.get("preparationId");
     if (typeof preparationId !== "string") return;
+    let memberId: string;
     try {
-      await admitCommercialIntroduction(data);
+      ({ memberId } = await admitCommercialIntroduction(data));
     } catch (error) {
       if (!embedded) throw error;
       const code = error instanceof Error ? error.message : "";
@@ -44,6 +45,9 @@ export async function CommercialAdmissionDesk({ query, embedded = false }: {
     revalidatePath("/chambers/komaas/institutions");
     revalidatePath("/chambers/komaas");
     revalidatePath("/french-ward/home");
+    if (embedded && workspace.directPrepare) {
+      redirect("/french-ward/home?module=loe&institution=" + encodeURIComponent(memberId));
+    }
     redirect(recordPrefix + encodeURIComponent(preparationId) + "&result=admitted");
   }
   return <section className={styles.introductionDesk} aria-label="Commercial admission desk">
@@ -73,7 +77,7 @@ export async function CommercialAdmissionDesk({ query, embedded = false }: {
     <div className={styles.records}>
     {!preparing && (selected ? [selected] : workspace.records).map(record => <article key={record.id} className={styles.record}>
       <h2>{record.name}</h2><p>{record.jurisdiction} · {record.admitted ? "Admitted for coordination" : "Awaiting admission review"}</p>
-      {record.admitted && <p className={styles.confirmation} role="status">{query.result === "admitted" && query.record === record.id ? "Admission recorded. " : ""}The institution is in the coordination directory. The Chamber can now prepare a recipient nomination. Commercial qualification remains a separate review.</p>}
+      {record.admitted && <p className={styles.confirmation} role="status">{query.result === "admitted" && query.record === record.id ? "Admission recorded. " : ""}The institution is in the coordination directory. An authorized officer can now originate an LOE, or the Chamber can nominate a recipient. Commercial qualification remains a separate review.</p>}
       {!record.admitted && query.record === record.id && query.result === "identity" && <p role="alert">Institutional identity could not be matched. Review the canonical institution selection before trying again.</p>}
       {!record.admitted && query.record === record.id && query.result === "unconfirmed" && <p role="alert">Admission was not confirmed. Check your authority and evidence details, then reopen the preparation to check its standing before retrying.</p>}
       <h3>Originating preparation</h3>

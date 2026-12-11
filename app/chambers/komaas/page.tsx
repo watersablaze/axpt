@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
+import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import { revalidatePath } from "next/cache";
 import { loadCommercialIntroductions, prepareCommercialIntroduction } from "@/domains/institutions/french-ward/commercial/loe/komaasCommercialIntroductions";
 import {
@@ -93,8 +94,9 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       revalidatePath("/french-ward/home");
       return id;
     }
+    const canOriginate = Boolean(commercial?.review && isLoeRuntimeEnabled() &&
+      await resolveFrenchWardDirectLoeScope(prisma, principal.userId, new Date()));
     return <>
-      {commercial?.review && <p><Link href="/french-ward/home?module=loe">Open French-Ward LOE workspace</Link></p>}
       {needsScopedConsent && <section aria-labelledby="loe-acceptance-title" style={{ padding: "1rem" }}>
         <h2 id="loe-acceptance-title">LOE nomination responsibility</h2>
         {orientationQuery.orientation === "refresh-required" && <p role="alert">The acceptance terms changed. Review and confirm again.</p>}
@@ -104,6 +106,7 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         </form>
       </section>}
       <KomaasChamberClient
+      frenchWardLoe={commercial?.review ?? false} canOriginate={canOriginate}
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
       royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
       saveCommercial={commercial?.prepare ? saveCommercial : undefined}

@@ -31,6 +31,7 @@ type Props = {
   pendingAdmissions?: number;
   canAdmit?: boolean;
   directLoeOrigination?: React.ReactNode;
+  loeReviewReference?: string;
   loeRows?: readonly LoeReviewRow[] | null;
   home: FrenchWardHomeProjection;
   actions: FrenchWardHomeActionPosture;
@@ -119,7 +120,7 @@ const MODULES: readonly {
     label: "ARP Register",
     descriptor: "Current appointments in the Authorized Representation Program",
   },
-  { index: "09", id: "loe", label: "LOE Invitations", descriptor: "Institutional invitation review" },
+  { index: "09", id: "loe", label: "Letters of Expression", descriptor: "Admission, issuance and received expressions" },
 ];
 
 function humanize(value: string) {
@@ -138,6 +139,7 @@ export default function HomeWorkspaceShell({
   actions,
   initialModule = "home",
   loeRows = null,
+  loeReviewReference,
   directLoeOrigination,
   pendingAdmissions,
   canAdmit,
@@ -638,7 +640,7 @@ export default function HomeWorkspaceShell({
           </header>
 
           {activeModule === "loe" && loeRows !== null
-            ? commercialAdmission ?? <>{directLoeOrigination}<LoeInvitationsModule rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} pendingAdmissions={pendingAdmissions} canAdmit={canAdmit} /></>
+            ? commercialAdmission ?? <>{directLoeOrigination}<LoeInvitationsModule reviewReference={loeReviewReference} rows={loeRows} presentationPreview={loePresentationPreview} executionEnabled={loeExecutionEnabled} pendingAdmissions={pendingAdmissions} canAdmit={canAdmit} /></>
             : null}
 
           {activeModule === "bulletin" && bulletinPosts !== null ? (

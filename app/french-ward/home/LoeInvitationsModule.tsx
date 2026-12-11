@@ -3,11 +3,13 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LoeReviewRow } from "@/domains/institutions/french-ward/commercial/loe/loeApplicationContract";
+import { LoeCorrespondenceComposer } from "./LoeCorrespondenceComposer";
+import type { InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import styles from "./loe-invitations.module.css";
 
 const stages = [
   { id: "introductions", label: "Commercial Introductions" },
-  { id: "nominations", label: "Recipient Nominations" },
+  { id: "nominations", label: "LOE Review" },
   { id: "invitations", label: "Invitation Administration" },
   { id: "received", label: "Received Expressions" },
 ] as const;
@@ -25,10 +27,11 @@ function standing(row: LoeReviewRow) {
   return (row.invitation?.status ?? row.state).toLowerCase().replaceAll("_", " ");
 }
 
-export function LoeInvitationsModule({ rows, presentationPreview = false, executionEnabled = false, pendingAdmissions, canAdmit }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean; executionEnabled?: boolean; pendingAdmissions?: number; canAdmit?: boolean }) {
+export function LoeInvitationsModule({ rows, presentationPreview = false, executionEnabled = false, pendingAdmissions, canAdmit, reviewReference }: { rows: readonly LoeReviewRow[]; presentationPreview?: boolean; executionEnabled?: boolean; pendingAdmissions?: number; canAdmit?: boolean; reviewReference?: string }) {
   const canExecute = executionEnabled && !presentationPreview;
   const router = useRouter();
-  const [stage, setStage] = useState<Stage>("introductions");
+  const reviewRow = reviewReference ? rows.find(row => row.reference === reviewReference) : undefined;
+  const [stage, setStage] = useState<Stage>(reviewRow ? stageOf(reviewRow) : "introductions");
   const counts = {
     introductions: pendingAdmissions,
     nominations: rows.filter(row => stageOf(row) === "nominations" && row.reviewPending).length,
@@ -37,7 +40,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   };
   const labels = { introductions: canAdmit ? "awaiting your admission review" : "awaiting admission", nominations: canExecute ? "awaiting your review" : "awaiting French-Ward review", invitations: "awaiting recipient", received: "recorded" };
   const visible = rows.filter(row => stageOf(row) === stage);
-  const [selectedId, setSelectedId] = useState(rows[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(reviewRow?.id ?? rows[0]?.id ?? "");
   const selected = visible.find(row => row.id === selectedId) ?? visible[0];
   const actionable = selected?.invitation?.status === "ISSUED" && !selected.submissionReference;
   const inFlight = useRef(new Set<string>());
@@ -46,7 +49,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   const [feedback, setFeedback] = useState<{ id: string; message: string } | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
-  async function issue(nominationId: string) {
+  async function issue(nominationId: string, correspondence: InvitationDraft) {
     if (!canExecute || inFlight.current.has(nominationId) || outcomes[nominationId]) return;
     inFlight.current.add(nominationId);
     setPending(old => ({ ...old, [nominationId]: true }));
@@ -55,7 +58,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
       const response = await fetch("/api/french-ward/home/actions/review-loe", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nominationId, decision: "APPROVE_AND_ISSUE" }),
+        body: JSON.stringify({ nominationId, decision: "APPROVE_AND_ISSUE", correspondence, confirmed: true }),
       });
       if (response.ok) {
         const receipt: { reference: string; delivery: string } = await response.json();
@@ -110,7 +113,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
     }
   }
 
-  return <section className={styles.root} aria-label="LOE invitations">
+  return <section className={styles.root} aria-label="Letters of Expression">
     <p className={styles.preview}>{presentationPreview ? "Administrator preview · Example nomination" : canExecute ? "Execution ready" : "Read-only · Native LOE execution disabled"}</p>
     <nav className={styles.stages} aria-label="LOE working sequence">
       {stages.map(item => <button key={item.id} type="button" aria-pressed={stage === item.id} onClick={() => setStage(item.id)}>{item.label}{counts[item.id] !== undefined && <small> · {counts[item.id]} {labels[item.id]}</small>}</button>)}
@@ -119,7 +122,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
       <p className={styles.notice} role="status">{feedback.message}</p>}
     {stage === "introductions" ? <article className={styles.detail}>
       <h2>Commercial introductions</h2>
-      <p>Review preparations from the Chamber, resolve institutional identity and record supporting evidence. Admission adds the institution to the coordination directory. The Chamber can then nominate its representative.</p>
+      <p>Review preparations from the Chamber, resolve institutional identity and record supporting evidence. Admission adds the institution to the coordination directory. An authorized officer can then originate an LOE, or an authorized Chamber coordinator can nominate a recipient.</p>
       {!presentationPreview && <a className={styles.primary} href="/french-ward/home?module=loe&desk=admission">Open commercial admission desk</a>}
     </article> : <div className={styles.workspace}>
       <section className={styles.queue} aria-label="Record register">
@@ -142,11 +145,10 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
           {selected.submissionReference && <div><dt>Persistent receipt</dt><dd>{selected.submissionReference}</dd></div>}
         </dl>
         {selected.submissionReference && <p>The institution’s expression has been recorded. The receipt identifies the accepted submission.</p>}
-        {selected.reviewPending && !selected.invitation && canExecute && <button className={styles.primary} type="button"
-          disabled={pending[selected.id] || Boolean(outcomes[selected.id])}
-          onClick={() => void issue(selected.id)}>
-          {pending[selected.id] ? "Issuing…" : "Approve and issue LOE"}
-        </button>}
+        {selected.reviewPending && !selected.invitation && canExecute &&
+          <LoeCorrespondenceComposer key={selected.id} recipientName={selected.recipientName}
+            recipientEmail={selected.recipientEmail} busy={Boolean(pending[selected.id] || outcomes[selected.id])}
+            issue={draft => void issue(selected.id, draft)} />}
         {selected.reviewPending && !canExecute && <p>Awaiting review and issuance by the authorized reviewer when execution is enabled.</p>}
         {actionable && <section className={styles.management}>
           <h3>Delivery recovery</h3>

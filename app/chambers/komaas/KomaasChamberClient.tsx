@@ -13,12 +13,14 @@ import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, saveCommercial, pendingCommercial = [] }: {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
   loeMatters?: readonly KomaasLoeMatter[] | null;
   nominationPreview?: boolean;
   royalIntroductions?: Record<string, RoyalIntroductionRecord>;
   saveRoyalIntroduction?: RoyalIntroductionSave;
   nominator?: string;
+  frenchWardLoe?: boolean;
+  canOriginate?: boolean;
   saveCommercial?: (data: FormData) => Promise<string>;
   pendingCommercial?: readonly { id: string; name: string }[];
 }) {
@@ -35,7 +37,9 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
     return result;
   }
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
-  const [selectedId, onSelect] = useState(KOMAAS_NETWORK_ENTRIES[0].id);
+  const [selectedId, setSelectedId] = useState("");
+  const [referenceOpened, setReferenceOpened] = useState(false);
+  function onSelect(id: string) { setSelectedId(id); setReferenceOpened(true); }
   const [introductions, setIntroductions] = useState(royalIntroductions);
   const canonical = loeMatters ?? [];
   const byEntry = new Map(canonical.map(matter => [matter.displayEntryId, matter]));
@@ -115,48 +119,62 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       }[passage],
     };
   });
-  const entry = relationships.find(item => item.id === selectedId) ?? relationships[0];
+  const operational = relationships.filter(item => nominationPreview || introductions[item.id] ||
+    preparationByEntry.has(item.id) || item.id.startsWith("member:") || byEntry.get(item.id)?.receipts?.length);
+  const referenceEntries = relationships.filter(item => !operational.includes(item));
+  const matters = operational.filter(item => item.kind === "ASSET_GROUP" &&
+    (preparationByEntry.has(item.id) || byEntry.get(item.id)?.receipts?.length));
+  const entry = operational.find(item => item.id === selectedId)
+    ?? matters[0] ?? operational[0] ?? relationships[0];
+  const selectedReference = referenceEntries.find(item => item.id === selectedId);
+  const explicitEntry = selectedReference && referenceOpened ? selectedReference : entry;
+  const matterEntries = [explicitEntry, ...operational.filter(item => item.id !== explicitEntry.id)];
+
   const saveIntroduction: RoyalIntroductionSave | undefined = saveRoyalIntroduction && !nominationPreview ? async input => {
     const saved = await saveRoyalIntroduction(input);
     setIntroductions(records => ({ ...records, [saved.slot]: saved }));
     return saved;
   } : undefined;
-  const selectedMatter = matterForDisplayEntry(loeMatters ?? [], entry.id);
+  const selectedMatter = matterForDisplayEntry(loeMatters ?? [], explicitEntry.id);
   const receipts = selectedMatter?.receipts;
   const awareness = (["nominate", "review", "recipient", "received"] as const).map(passage => ({
     label: { nominate: "Coordinator action", review: "Awaiting French-Ward", recipient: "Awaiting recipient", received: "Expressions received" }[passage],
-    ids: [...canonical.filter(matter => komaasLoePassage(matter) === passage).map(matter => matter.displayEntryId),
-      ...(passage === "nominate" && saveCommercial ? relationships.filter(item => item.kind === "ASSET_GROUP" &&
-        !byEntry.has(item.id) && !preparationByEntry.has(item.id)).map(item => item.id) : [])],
+    ids: canonical.filter(matter => operational.some(item => item.id === matter.displayEntryId) &&
+      komaasLoePassage(matter) === passage).map(matter => matter.displayEntryId),
   }));
 
   return <div className={styles.rehearsalRoot}><SharedChamberShell
-    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction ? "COORDINATION" : "READ ONLY"}}
+    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
     directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
       <h2>Chamber Voice</h2>
       <strong>{entry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
-      <p>{entry.coordinationAction}</p>
-      <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>
+      <p>{operational.length ? entry.coordinationAction : "New relationships and recorded work will appear here."}</p>
+      {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}
+      {operational.length > 0 && <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>}
     </section>}
-    stageByPlace={{home:<KomaasHomeStage welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={relationships} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
-      network:<KomaasNetworkStage entries={relationships} selectedId={entry.id} onSelect={onSelect} creation={openMatter => <>
+    stageByPlace={{home:<KomaasHomeStage welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={matters} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
+      network:<KomaasNetworkStage entries={operational} referenceEntries={referenceEntries} selectedId={explicitEntry.id} onSelect={onSelect} creation={openMatter => <>
+        {canOriginate && <a className={composition.primary} href="/french-ward/home?module=loe&amp;desk=admission&amp;prepare=1">Prepare institutional relationship</a>}
         {(saveCommercial || nominationPreview) && <CommercialPreparationDialog save={nominationPreview ? undefined : saveCommercial} preview={nominationPreview} />}
         {(saveIntroduction || nominationPreview) && <RelationshipDialog title="New Institutional Introduction">
           {close => <RoyalIntroductionEditor slot={null} save={saveIntroduction} preview={nominationPreview}
             onReturn={close} onOpen={id => { close(); openMatter(id); }} />}
         </RelationshipDialog>}
       </>}/>,matters:<>
-      <KomaasMattersStage entries={relationships} key={entry.id} selectedId={entry.id} onSelect={onSelect}
+      {!nominationPreview && !matters.length && !referenceOpened ?
+        <section className={composition.voice}><h2>No active matters</h2><p>Start a relationship or open an existing record in Network.</p>
+          {frenchWardLoe && <a href="/french-ward/home?module=loe">Open Letters of Expression</a>}</section> :
+      <KomaasMattersStage entries={matterEntries} key={explicitEntry.id} selectedId={explicitEntry.id} onSelect={onSelect}
         loeMatters={loeMatters} preparations={preparations}
         onUpdate={(id,value)=>setPreparations(old=>({...old,[id]:value}))}
         presentationPreview={nominationPreview} onNominate={loeMatters===null || nominationPreview ? undefined : nominate}
-        commercialAction={preparationByEntry.has(entry.id)
-          ? <a href={"/chambers/komaas/institutions?record=" + encodeURIComponent(preparationByEntry.get(entry.id)!)}>Inspect preparation</a>
-          : entry.kind === "ASSET_GROUP" && !selectedMatter && saveCommercial && !nominationPreview
-            ? <CommercialPreparationDialog name={entry.name} save={saveCommercial} /> : undefined}
+        commercialAction={preparationByEntry.has(explicitEntry.id)
+          ? <a href={"/chambers/komaas/institutions?record=" + encodeURIComponent(preparationByEntry.get(explicitEntry.id)!)}>Inspect preparation</a>
+          : explicitEntry.kind === "ASSET_GROUP" && !selectedMatter && saveCommercial && !nominationPreview
+            ? <CommercialPreparationDialog name={explicitEntry.name} save={saveCommercial} /> : undefined}
         nominator={nominator}
-        royalIntroduction={introductions[entry.id]} saveRoyalIntroduction={saveIntroduction}/>
+        royalIntroduction={introductions[explicitEntry.id]} saveRoyalIntroduction={saveIntroduction}/>}
       {selectedMatter && receipts?.length === 0 && (
         <p>No LOE receipts recorded for this institution.</p>
       )}
