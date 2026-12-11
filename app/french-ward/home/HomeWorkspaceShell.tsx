@@ -25,6 +25,7 @@ import { BulletinBoard } from "./BulletinBoard";
 import refinement from "./home-refinement.module.css";
 
 type Props = {
+  institutionalAdminHref?: string;
   commercialAdmission?: ReactNode;
   loePresentationPreview?: boolean;
   loeExecutionEnabled?: boolean;
@@ -134,6 +135,7 @@ function humanize(value: string) {
 }
 
 export default function HomeWorkspaceShell({
+  institutionalAdminHref,
   commercialAdmission,
   home,
   actions,
@@ -549,6 +551,14 @@ export default function HomeWorkspaceShell({
                 </li>
               );
             })}
+            {institutionalAdminHref && (
+              <li className={styles.institutionalAdminItem}>
+                <Link className={styles.directoryLink} href={institutionalAdminHref}>
+                  <span className={styles.directoryIndex}>10</span>
+                  <span>Institutional Administration</span>
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 
