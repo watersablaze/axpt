@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPrincipal } from '@/domains/auth/getPrincipal'
+import { isAdmin } from '@/domains/auth/isAdmin'
 import { prisma } from '@/lib/prisma'
 
 const BANK_COORDINATE_ROLES = [
@@ -92,6 +93,13 @@ async function requireOperatorAccess() {
         { ok: false, error: 'UNAUTHORIZED' },
         { status: 401 }
       ),
+    }
+  }
+
+  if (!isAdmin(principal)) {
+    return {
+      principal: null,
+      response: NextResponse.json({ ok: false, error: 'FORBIDDEN' }, { status: 403 }),
     }
   }
 
