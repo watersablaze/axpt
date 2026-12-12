@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getPrincipal } from '@/domains/auth/getPrincipal'
+import { isAdmin } from '@/domains/auth/isAdmin'
 
 export async function GET() {
   const principal = await getPrincipal()
@@ -10,6 +11,10 @@ export async function GET() {
       { ok: false, error: 'UNAUTHORIZED' },
       { status: 401 }
     )
+  }
+
+  if (!isAdmin(principal)) {
+    return NextResponse.json({ ok: false, error: 'FORBIDDEN' }, { status: 403 })
   }
 
   const dossiers =
