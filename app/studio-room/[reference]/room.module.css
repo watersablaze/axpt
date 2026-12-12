@@ -1,0 +1,160 @@
+
+.room {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  color: #253b30;
+  background: #f4f3eb;
+  color-scheme: light;
+  min-height: 65vh;
+}
+
+.masthead {
+  border-top: 3px solid #304a3b;
+  padding-block: 1.5rem 2rem;
+  border-bottom: 1px solid #a9b6aa;
+}
+
+.masthead h1 {
+  font: 500 clamp(2rem, 5vw, 3.5rem)/1.15 Georgia, serif;
+  margin-block: 1rem;
+}
+
+.masthead p {
+  margin-block: .65rem;
+  max-width: 70ch;
+}
+
+.library {
+  padding-top: 2rem;
+}
+
+.library h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+
+.library ol {
+  list-style: none;
+  padding: 0;
+  margin-top: 1rem;
+}
+
+.library li {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid #c5cec3;
+}
+
+.library a {
+  color: #253b30;
+  font-size: 1.1rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.library p {
+  margin-top: .4rem;
+  font-size: .85rem;
+  color: #53685b;
+}
+
+.sequence {
+  font-variant-numeric: tabular-nums;
+  color: #53685b;
+  font-size: .85rem;
+}
+
+
+/* IS-R17–R19: recipient environment and contained preview. */
+.roomContent {
+  min-width: 0;
+}
+
+.recipientRoom {
+  max-width: none;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.recipientRoom .roomContent {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  box-sizing: border-box;
+}
+
+.roomIdentity,
+.returnInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: .9rem clamp(1rem, 4vw, 3rem);
+  font-size: .75rem;
+  letter-spacing: .08em;
+  color: #e8e7dc;
+}
+
+.roomIdentity {
+  max-width: none;
+  background: #192d25;
+}
+
+.returnNavigation {
+  background: #192d25;
+  border-bottom: 1px solid #53685b;
+}
+
+.returnLink {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .9rem;
+  border: 1px solid #91a494;
+  border-radius: 4px;
+  color: #f4f3eb;
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.returnLink:hover {
+  background: #304a3b;
+}
+
+.returnLink:focus-visible {
+  outline: 2px solid #e6cb97;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .roomIdentity,
+  .returnInner {
+    font-size: .7rem;
+    gap: .5rem;
+  }
+
+  .returnLink {
+    font-size: .8rem;
+    padding: .55rem .7rem;
+  }
+}
+
+@media print {
+  .roomIdentity,
+  .returnNavigation {
+    display: none;
+  }
+}

@@ -47,6 +47,97 @@
 [data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar nav,
 [data-reading-scroll][data-view="split"] .desk[data-embedded="true"] .sidebar[data-has-pdf="false"] { display:none; }
 
+.supportingFiles {
+  margin-block-start: 2.5rem;
+  border-block-start: 1px solid currentColor;
+}
+
+.supportingFiles figure {
+  margin: 1.25rem 0;
+}
+
+.supportingFiles img,
+.supportingFiles video {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 36rem;
+  margin-block-start: 0.5rem;
+}
+
+
+/* ROOM-01L: explicit documentary retrieval controls */
+.supportingFiles figure {
+  border: 1px solid #cdd3cc;
+  padding: 1rem;
+  border-radius: .35rem;
+}
+
+.fileCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1rem;
+}
+
+.fileIdentity {
+  min-width: 0;
+  flex: 1 1 12rem;
+  display: grid;
+  gap: .25rem;
+}
+
+.fileLabel {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fileFormat {
+  font-size: .75rem;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+.fileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.desk .fileOpen,
+.desk .fileDownload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .45rem .85rem;
+  border: 1px solid #344b40;
+  border-radius: .25rem;
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.desk .fileOpen {
+  color: #263c31;
+}
+
+.desk .fileDownload {
+  color: #fffdf8;
+  background: #243c31;
+}
+
+.desk .fileDownload:hover {
+  background: #345443;
+}
+
+.supportingFiles video {
+  width: 100%;
+  background: #182a26;
+}
+
+
 /* AXPT Institutional Instrument Language — 01 */
 
 .desk[data-treatment="INSTRUMENTAL"] {
@@ -319,5 +410,39 @@
 
   .desk[data-treatment="INSTRUMENTAL"] .table thead {
     display: table-header-group;
+  }
+}
+
+
+/* ROOM-01L · Quiet instrumental identity */
+
+.instrumentIdentity {
+  grid-template-columns: auto 1fr;
+  justify-content: start;
+  gap: .75rem 1.5rem;
+  border-top: 0;
+  padding-top: .25rem;
+  margin-top: 1rem;
+}
+
+.instrumentIdentity dt {
+  font-size: .6rem;
+  letter-spacing: .06em;
+}
+
+.instrumentIdentity dd {
+  font: 500 .72rem/1.4 system-ui, sans-serif;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .instrumentIdentity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .fileActions {
+    display: none;
   }
 }

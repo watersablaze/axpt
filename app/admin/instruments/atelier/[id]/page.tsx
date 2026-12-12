@@ -1,3 +1,5 @@
+import ArtifactAdmission from "./artifacts/ArtifactAdmission";
+import { artifactApprovalDigest, listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import Link from "next/link";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import { notFound } from "next/navigation";
@@ -40,6 +42,8 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
   if (!number) notFound();
   const edition = await getEdition(prisma, id, number);
   if (!edition) notFound();
+  const artifacts = await listEditionArtifacts(prisma, edition.version.id);
+  const artifactDigest = artifactApprovalDigest(artifacts);
   const { instrument, origin, document } = edition;
   const issued = isIssued(edition);
   const [editions, grants] = await Promise.all([
@@ -103,11 +107,21 @@ export default async function InstrumentWorkspace({ params, searchParams }: {
           <Link href={atelierWorkspace(id, number, "/preview")}>{document ? "Review admitted PDF" : "Select and preview PDF"}</Link>}
         {document && !edition.publication && canAdmitOrIssue && (
           <form action={issue.bind(null, id, number)} className={styles.fields}>
+            <input type="hidden" name="artifactDigest" value={artifactDigest} />
             <input type="hidden" name="documentHash" value={document.contentHash ?? ""} />
             <label>Institutional authorization reference <input name="basis" maxLength={500} required /></label>
             <button type="submit">Issue Edition {String(number).padStart(2, "0")}</button>
           </form>
         )}
+      </section>
+      <section id="supporting-artifacts">
+        <h2>Supporting files</h2>
+        {artifacts.length > 0 && <ul>{artifacts.map(item => <li key={item.id}>
+          <Link href={atelierWorkspace(id, number, "/artifacts/" + item.id)} target="_blank" rel="noopener noreferrer">{item.label}</Link>
+          {" · "}{item.byteLength.toLocaleString()} bytes{" · "}{item.sealedAt ? "Sealed" : "Admitted"}
+          <br /><code>{item.sha256}</code>
+        </li>)}</ul>}
+        {canAdmitOrIssue && <ArtifactAdmission endpoint={`/admin/instruments/atelier/${id}/artifacts?edition=${number}`} versionId={edition.version.id} />}
       </section>
       <section id="circulation">
         <h2>Recipient authorization and correspondence</h2>

@@ -49,3 +49,133 @@
 .workspaceNav [aria-current="page"] { color:inherit; font-weight:700; }
 .registerResults > li + li { border-top:1px solid #44444c; }
 .workspace section[id] { scroll-margin-top:1rem; }
+
+
+/* ROOM-01L · Operational Studio presentation */
+
+.studioMasthead {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: #142027;
+  border: 1px solid #36464e;
+  border-top: 3px solid #d6c29a;
+  border-radius: .45rem;
+}
+
+.studioMasthead h1 {
+  color: #eee7d7;
+  margin-block: .5rem;
+}
+
+.studioMasthead p,
+.studioMasthead small {
+  color: #b9c7cd;
+}
+
+.studioEyebrow {
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.studioGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.studioGrid a {
+  display: grid;
+  gap: .4rem;
+  padding: 1.2rem;
+  background: #142027;
+  border: 1px solid #36464e;
+  border-radius: .45rem;
+  text-decoration: none;
+}
+
+.studioGrid strong {
+  font-size: 1.25rem;
+  color: #e6cb97;
+}
+
+.studioGrid span {
+  font-size: .9rem;
+  color: #b9c7cd;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.sectionHeading span {
+  font-size: .85rem;
+  color: #bac8c5;
+}
+
+.roomGrid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit, minmax(min(100%, 21rem), 1fr)
+  );
+  gap: 1rem;
+}
+
+.workspace .roomCard {
+  display: grid;
+  gap: .65rem;
+  background: #233a32;
+  padding: 1.5rem;
+  border-radius: .45rem;
+  border: 1px solid #4d695b;
+  color: #f4f0e5;
+  text-decoration: none;
+}
+
+.roomCard strong {
+  font-size: 1.4rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.roomCard span,
+.roomCard small {
+  color: #c5d4ca;
+  font-size: .85rem;
+}
+
+.roomMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .6rem;
+  border-top: 1px solid #526d60;
+  padding-top: .75rem;
+}
+
+.actionSuccess,
+.actionError {
+  padding: .8rem 1rem;
+  border-radius: .3rem;
+}
+
+.actionSuccess {
+  color: #bce0c9;
+  border: 1px solid #547e65;
+  background: #20382c;
+}
+
+.actionError {
+  color: #f2cccc;
+  border: 1px solid #9b6666;
+  background: #3d272a;
+}
+
+@media (max-width: 480px) {
+  .studioGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

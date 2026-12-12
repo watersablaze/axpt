@@ -21,6 +21,20 @@ async function create(form: FormData) {
   redirect(atelierRegister + "/" + id);
 }
 
+
+async function beginRoom(form: FormData) {
+  "use server";
+  await requireAtelierOperator();
+
+  const reference = field(form, "reference").toUpperCase();
+
+  if (!/^[A-Z0-9][A-Z0-9-]{2,79}$/.test(reference)) {
+    redirect(atelierRegister + "?status=room#rooms");
+  }
+
+  redirect(atelierRegister + "/rooms/" + reference);
+}
+
 const states = ["DRAFT", "ISSUED", "SUPERSEDED", "ARCHIVED"] as const;
 const representations = ["DOCUMENTARY", "NATIVE", "HYBRID"] as const;
 
@@ -49,6 +63,25 @@ export default async function Register({ searchParams }: {
     invitationReadiness(),
   ]);
 
+  const rooms = await prisma.$queryRaw<{
+    reference: string;
+    state: string;
+    title: string;
+    audienceLabel: string;
+    originLabel: string;
+    publicationCount: number;
+  }[]>`
+    SELECT m.reference, m.state, c.title,
+      m."audienceLabel", m."originLabel",
+      (SELECT count(*)::integer
+        FROM "StudioRoomPublication" p
+        WHERE p."roomId" = m."roomId") AS "publicationCount"
+    FROM "StudioRoomManifest" m
+    JOIN "CommunicationOperationalRoom" r ON r.id = m."roomId"
+    JOIN "CommunicationConversation" c ON c.id = r."conversationId"
+    ORDER BY m.reference
+  `;
+
   const query = typeof filters.q === "string" ? filters.q.trim().slice(0, 191) : "";
   const origin = typeof filters.origin === "string" ? filters.origin : "";
   const state = choice(filters.state, states);
@@ -67,14 +100,94 @@ export default async function Register({ searchParams }: {
 
   return (
     <main className={styles.workspace}>
-      <h1>Instrument Register</h1>
+
+      <header className={styles.studioMasthead}>
+        <p className={styles.studioEyebrow}>AXPT / ADMINISTRATION</p>
+        <h1>I—STUDIO</h1>
+        <p>Institutional creation &amp; circulation</p>
+      </header>
+
+      <nav className={styles.studioGrid}
+        aria-label="Instrument Studio">
+        <Link href="#library">
+          <strong>Library</strong>
+          <span>Publications &amp; documentary records</span>
+        </Link>
+        <Link href="#atelier">
+          <strong>Atelier</strong>
+          <span>Composition &amp; establishment</span>
+        </Link>
+        <Link href="#rooms">
+          <strong>Rooms</strong>
+          <span>Curated institutional environments</span>
+        </Link>
+        <Link href="#circulation">
+          <strong>Circulation</strong>
+          <span>Authorization &amp; correspondence</span>
+        </Link>
+      </nav>
+
+      <section id="rooms">
+        <div className={styles.sectionHeading}>
+          <h2>Institutional Rooms</h2>
+          <span>{rooms.length} established</span>
+        </div>
+
+        <div className={styles.roomGrid}>
+          {rooms.map(room => (
+            <Link key={room.reference}
+              className={styles.roomCard}
+              href={atelierRegister + "/rooms/" + room.reference}>
+              <span>{room.originLabel}</span>
+              <strong>{room.title}</strong>
+              <span>{room.audienceLabel}</span>
+              <div className={styles.roomMeta}>
+                <span>{room.publicationCount} publications</span>
+                <span>{room.state}</span>
+              </div>
+              <small>{room.reference}</small>
+            </Link>
+          ))}
+        </div>
+
+        {!rooms.some(room => room.reference === "FW-SR-VT-001") &&
+          <Link href={atelierRegister + "/rooms/FW-SR-VT-001"}>
+            Establish Veterans Trust Studio Room
+          </Link>}
+
+        <details className={styles.editorPanel}>
+          <summary>+ New Room</summary>
+          {filters.status === "room" &&
+            <p role="alert">Enter a valid, unique Room reference.</p>}
+          <form action={beginRoom}>
+            <label>Room reference
+              <input name="reference" required minLength={3}
+                maxLength={80}
+                pattern="[A-Za-z0-9][A-Za-z0-9-]{2,79}"
+                placeholder="FW-SR-..." />
+            </label>
+            <button type="submit">Continue to establishment</button>
+          </form>
+        </details>
+      </section>
+
+      <section>
+        <h2>Institutional publication preparation</h2>
+        <Link href={atelierRegister + "/bafoula-issuance"}>
+          Bafoula Source Authority · Edition 01
+        </Link>
+        <Link href={atelierRegister + "/standing-sco"}>
+          Standing Soft Corporate Offer · Edition 01
+        </Link>
+      </section>
+
       <p>Document storage · {storageAvailable ? "Connected" : "Connection could not be verified"}<br />
         Invitation dispatch prerequisites · {readiness.transport && readiness.encryption && readiness.ledger
           ? "Configured"
           : [!readiness.transport && "sender or transport unavailable", !readiness.encryption && "encryption unavailable",
              !readiness.ledger && "delivery ledger unavailable"].filter(Boolean).join(", ")}</p>
-      <section>
-        <h2>New instrument</h2>
+      <section id="atelier">
+        <h2>Atelier · New instrument</h2>
         {filters.status === "create" && <p role="status">Creation failed. Check the particulars and use an unused reference.</p>}
         <form action={create} className={styles.fields}>
           <label>Reference <input name="reference" minLength={3} maxLength={80} pattern="[A-Za-z0-9][A-Za-z0-9\-]{2,79}" required /></label>
@@ -83,8 +196,8 @@ export default async function Register({ searchParams }: {
           <button type="submit">Create draft</button>
         </form>
       </section>
-      <section>
-        <h2>Instruments</h2>
+      <section id="library">
+        <h2>Publication Library</h2>
         <form method="get" action={atelierRegister} className={styles.fields}>
           <label>Search <input type="search" name="q" defaultValue={query} maxLength={191} placeholder="Title, reference, or origin" /></label>
           <label>Institutional origin <select name="origin" defaultValue={origin}>
@@ -116,6 +229,34 @@ export default async function Register({ searchParams }: {
             ))}</div>
           </li>
         ))}</ul>
+      </section>
+
+      <section id="circulation">
+        <h2>Circulation</h2>
+        <p>Manage independent Room access and
+          publication-specific reviewer authorization.</p>
+        {rooms.map(room => (
+          <Link key={room.reference}
+            href={atelierRegister + "/rooms/" +
+              room.reference + "#circulation"}>
+            {room.title} · Room circulation
+          </Link>
+        ))}
+        {instruments.filter(item =>
+          item.versions.some(v => v.status === "ISSUED")
+        ).map(item => (
+          <div key={item.id}>
+            {item.versions.filter(v =>
+              v.status === "ISSUED"
+            ).map(v => (
+              <Link key={v.number}
+                href={atelierWorkspace(item.id, v.number) +
+                  "#circulation"}>
+                {item.title} · Edition {v.number} · Access
+              </Link>
+            ))}
+          </div>
+        ))}
       </section>
     </main>
   );

@@ -26,7 +26,7 @@ export async function admit(id: string, number: number, form: FormData) {
 export async function issue(id: string, number: number, form: FormData) {
   const actor = await requireAtelierOperator();
   try {
-    await issueEdition(prisma, id, number, actor.userId, field(form, "basis"), field(form, "digest"), Number(field(form, "revision")), field(form, "documentHash"));
+    await issueEdition(prisma, id, number, actor.userId, field(form, "basis"), field(form, "digest"), Number(field(form, "revision")), field(form, "documentHash"), field(form, "artifactDigest"));
   } catch {
     redirect(atelierWorkspace(id, number, "", "issue"));
   }

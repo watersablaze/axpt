@@ -95,7 +95,7 @@ export async function decideInstitutionalAccessWithClient(params: {
   /** Server-owned consumer options; never forward request-body values. */
   provisionRecipient?: boolean;
   expectedResource?: {
-    scope: InstitutionalAccessScope;
+    scope: InstitutionalAccessScope | "STUDIO_ROOM_VIEW";
     resourceReference: string;
     resourceVersion: number;
   };
@@ -145,7 +145,7 @@ export async function decideInstitutionalAccessWithClient(params: {
     if (
       params.expectedResource &&
       (
-        request.scope !== params.expectedResource.scope ||
+        String(request.scope) !== params.expectedResource.scope ||
         request.resourceReference !== params.expectedResource.resourceReference ||
         request.resourceVersion !== params.expectedResource.resourceVersion
       )
