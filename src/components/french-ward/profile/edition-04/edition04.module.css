@@ -170,7 +170,35 @@
 }
 .panel h2 { font-weight: 400; margin: 0 0 .8rem; }
 .mobileDomains { display: none; }
-.subjects { margin: .6rem 0 .9rem; }
+.subjects { display: none; margin: .6rem 0 .9rem; }
+.subjectExamination {
+  display: grid;
+  grid-template-columns: minmax(9rem, .75fr) minmax(0, 1.75fr);
+  align-items: start;
+  gap: clamp(.8rem, 2vw, 2rem);
+}
+.desktopSubjectIndex {
+  display: grid;
+  padding-right: .7rem;
+  border-right: 1px solid var(--line);
+}
+.desktopSubjectIndex button {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  gap: .55rem;
+  align-items: center;
+  text-align: left;
+  font-size: .82rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.desktopSubjectIndex button span { color: #a1b8c7; font-size: .72rem; }
+.desktopSubjectIndex [aria-pressed="true"] {
+  box-shadow: inset 1px 0 #b4e0ed;
+  background: linear-gradient(90deg, #a9d5e321, transparent);
+}
+.subjectExamination > article { min-width: 0; }
 .subjectPosition {
   display: flex;
   justify-content: space-between;
@@ -252,6 +280,9 @@
 .colophon > span { color: #89a5b1; font-size: 15px; letter-spacing: .15em; text-shadow: 0 -1px #06151d, 0 1px #d1e4ed26; }
 
 @media (max-width: 760px) {
+  .subjects { display: block; }
+  .subjectExamination { display: block; }
+  .desktopSubjectIndex { display: none; }
   .workspace { --header-height: 68px; --gutter: 22px; }
   .masthead strong { font-size: .94rem; }
   .masthead small { font-size: .55rem; }

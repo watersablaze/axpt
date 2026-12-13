@@ -158,11 +158,22 @@ export default function Edition04Workspace({ domains, reference }: {
                     onClick={() => move(number)}>{item.title}</button>
                 ))}
               </div>
-              <span className={styles.status} role="status">{subject.title}, subject {index + 1} of {domain.subjects.length}</span>
             </div>
-            <article key={subject.id} className={styles.subject} aria-label={subject.title}>
-              {subject.content}
-            </article>
+            <span className={styles.status} role="status">{subject.title}, subject {index + 1} of {domain.subjects.length}</span>
+            <div className={styles.subjectExamination}>
+              <div className={styles.desktopSubjectIndex} role="group" aria-label="Subject index">
+                {domain.subjects.map((item, number) => (
+                  <button key={item.id} type="button" aria-pressed={index === number}
+                    aria-controls="edition04-subject-reading" onClick={() => setIndex(number)}>
+                    <span aria-hidden="true">{String(number + 1).padStart(2, "0")}</span>
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+              <article key={subject.id} id="edition04-subject-reading" className={styles.subject} aria-label={subject.title}>
+                {subject.content}
+              </article>
+            </div>
             {domain.id === "ethos" && <p className={styles.closing}>Regenerate · Reclaim · Restore</p>}
             {domain.id === "relations" && <div className={styles.closing}>
               <small>Institutional Continuity</small>
