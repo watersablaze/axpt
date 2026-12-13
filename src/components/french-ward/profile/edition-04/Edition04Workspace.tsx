@@ -17,6 +17,8 @@ export default function Edition04Workspace({ domains, reference }: {
   const [index, setIndex] = useState(0);
   const [orientation, setOrientation] = useState(0);
   const [motion, setMotion] = useState(true);
+  const [subjectMenu, setSubjectMenu] = useState(false);
+  const subjectTrigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const signal = useRef<HTMLDetailsElement>(null);
   const domain = domains.find(item => item.id === domainId) ?? domains[0];
@@ -27,6 +29,7 @@ export default function Edition04Workspace({ domains, reference }: {
   }
 
   function examine(id: string) {
+    setSubjectMenu(false);
     setDomainId(id);
     setIndex(0);
     focusPanel();
@@ -34,7 +37,8 @@ export default function Edition04Workspace({ domains, reference }: {
 
   function move(index: number) {
     setIndex(index);
-    focusPanel();
+    setSubjectMenu(false);
+    subjectTrigger.current?.focus();
   }
 
   return <div className={styles.workspace} data-motion={motion}>
@@ -118,6 +122,15 @@ export default function Edition04Workspace({ domains, reference }: {
         </section>
       </div>
       <div className={styles.examination} id="profile-examination">
+        <nav className={styles.mobileDomains} aria-label="Mobile institutional domains">
+          <label htmlFor="edition04-mobile-domain">Institutional domains</label>
+          <div>
+            <i aria-hidden="true" className={styles.layers}><span /></i>
+            <select id="edition04-mobile-domain" value={domain.id} onChange={event => examine(event.target.value)}>
+              {domains.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+          </div>
+        </nav>
         <nav className={styles.domains} aria-label="Institutional domains">
           <p className={styles.eyebrow}>Institutional domains</p>
           {domains.map(item => <button key={item.id} type="button" aria-pressed={domain.id === item.id}
@@ -126,18 +139,44 @@ export default function Edition04Workspace({ domains, reference }: {
         <section className={styles.panel} ref={panel} tabIndex={-1} aria-labelledby="edition04-domain">
           <h2 id="edition04-domain">{domain.title}</h2>
           {subject ? <>
-            <div className={styles.subjects} aria-label="Subject navigation">
-              <button type="button" disabled={index === 0} onClick={() => move(index - 1)} aria-label="Previous subject">←</button>
-              <label><span aria-hidden="true">▱</span> Subject {index + 1} / {domain.subjects.length}
-                <select value={index} onChange={event => move(Number(event.target.value))}>
-                  {domain.subjects.map((item, itemIndex) => <option key={item.id} value={itemIndex}>{item.title}</option>)}
-                </select>
-              </label>
-              <button type="button" disabled={index === domain.subjects.length - 1} onClick={() => move(index + 1)} aria-label="Next subject">→</button>
+            <div className={styles.subjects} role="group" aria-label="Subject navigation" onKeyDown={event => {
+              if (event.key !== "Escape" || !subjectMenu) return;
+              setSubjectMenu(false);
+              subjectTrigger.current?.focus();
+            }}>
+              <div className={styles.subjectPosition}>Subject <span>{index + 1} / {domain.subjects.length}</span></div>
+              <div className={styles.subjectTrack}>
+                <button type="button" disabled={index === 0} onClick={() => move(index - 1)} aria-label="Previous subject">‹</button>
+                <button type="button" ref={subjectTrigger} className={styles.subjectTrigger}
+                  aria-expanded={subjectMenu} aria-controls="edition04-subject-choices"
+                  onClick={() => setSubjectMenu(open => !open)}>{subject.title} <span aria-hidden="true">⌄</span></button>
+                <button type="button" disabled={index === domain.subjects.length - 1} onClick={() => move(index + 1)} aria-label="Next subject">›</button>
+              </div>
+              <div id="edition04-subject-choices" className={styles.subjectMenu} hidden={!subjectMenu}>
+                {domain.subjects.map((item, number) => (
+                  <button key={item.id} type="button" aria-pressed={index === number}
+                    onClick={() => move(number)}>{item.title}</button>
+                ))}
+              </div>
+              <span className={styles.status} role="status">{subject.title}, subject {index + 1} of {domain.subjects.length}</span>
             </div>
             <article key={subject.id} className={styles.subject} aria-label={subject.title}>
               {subject.content}
             </article>
+            {domain.id === "ethos" && <p className={styles.closing}>Regenerate · Reclaim · Restore</p>}
+            {domain.id === "relations" && <div className={styles.closing}>
+              <small>Institutional Continuity</small>
+              <p>Distinct origins. Enduring relationships.</p>
+            </div>}
+            {domain.id === "leadership" && <div className={styles.closing}>
+              <small>Unified Direction</small>
+              <p>Distinct responsibilities. Unified purpose.</p>
+            </div>}
+            {domain.id === "source" && <div className={styles.closing}>
+              <small>Institutional continuity</small>
+              <button type="button" onClick={() => examine("relations")}>Commercial Relations <span>Authority expressed through relationships →</span></button>
+              <button type="button" onClick={() => examine("presence")}>Commercial Presence <span>Responsibility expressed through practice →</span></button>
+            </div>}
           </> : <>
             <p>Examine institutional instruments and publications made available according to your established authorization.</p>
             <p>Each record retains its own identity, provenance and publication edition.</p>
