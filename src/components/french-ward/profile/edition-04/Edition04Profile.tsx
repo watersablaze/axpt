@@ -1,6 +1,9 @@
 import { domains, edition04, type ProfileDomain } from "@/domains/institutions/french-ward/profileEdition04/composition";
 import Edition04Workspace from "./Edition04Workspace";
 
+import type { projectDocumentaryCollection } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
+
+type Documents = Awaited<ReturnType<typeof projectDocumentaryCollection>>;
 type Block = ProfileDomain["subjects"][number]["blocks"][number];
 
 function EditorialBlock({ block }: { block: Block }) {
@@ -17,15 +20,22 @@ function EditorialBlock({ block }: { block: Block }) {
   return <Tag>{block.items.map((item, index) => <li key={index}>{item}</li>)}</Tag>;
 }
 
-export default function Edition04Profile() {
+export default function Edition04Profile({ documents }: { documents: Documents }) {
+  const list = (entries: Documents) => entries.length > 0 && (
+    <ul>{entries.map(entry => <li key={entry.reference}>
+      <a href={entry.href}>{entry.title} · {entry.reference} · {entry.version}</a>
+    </li>)}</ul>
+  );
   const panels = domains.map(domain => ({
     id: domain.id,
     title: domain.title,
+    documents: list(documents.filter(entry => entry.contexts.includes("domain:" + domain.id))),
     subjects: domain.subjects.map(subject => ({
       id: subject.id,
       title: subject.title,
+      documents: list(documents.filter(entry => entry.contexts.includes(`domain:${domain.id}:${subject.id}`))),
       content: subject.blocks.map((block, index) => <EditorialBlock key={index} block={block} />),
     })),
   }));
-  return <Edition04Workspace domains={panels} reference={edition04.resource.resourceReference} />;
+  return <Edition04Workspace domains={panels} desk={list(documents)} reference={edition04.resource.resourceReference} />;
 }

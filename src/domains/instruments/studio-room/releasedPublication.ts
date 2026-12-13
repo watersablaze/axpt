@@ -65,18 +65,23 @@ export const bafoulaResource = {
   scope: "SOURCE_AUTHORITY_VIEW", resourceReference: "BAF-SAI-2026-001", resourceVersion: 1,
 } as const;
 
-export async function readInstitutionalBafoula(viewer?: Pick<Principal, "userId" | "email">) {
+export async function readInstitutionalBafoula(
+  viewer?: Pick<Principal, "userId" | "email">,
+  transaction?: Parameters<typeof loadSourceAuthorityPresentationWithClient>[0]["client"] &
+    Pick<typeof prisma, "institutionalInstrument" | "institutionalAccessGrant">,
+) {
+  const client = transaction ?? prisma;
   if (viewer && !(await resolveInstitutionalAccessWithClient({
-    client: prisma, identity: viewer, ...bafoulaResource, action: "VIEW",
+    client, identity: viewer, ...bafoulaResource, action: "VIEW",
   })).allowed) return null;
-  const instrument = await prisma.institutionalInstrument.findUnique({
+  const instrument = await client.institutionalInstrument.findUnique({
     where: { reference: bafoulaResource.resourceReference },
     select: { id: true, status: true, versions: { where: { number: 1, status: "ISSUED" }, select: { id: true, issuedAt: true } } },
   });
   const edition = instrument?.versions[0];
   if (instrument?.status !== "ISSUED" || !edition?.issuedAt) return null;
   const publication = await loadSourceAuthorityPresentationWithClient({
-    client: withSourceAuthorityJoinGraph(prisma), instrumentReference: bafoulaResource.resourceReference, audience: "RECIPIENT",
+    client: transaction ?? withSourceAuthorityJoinGraph(prisma), instrumentReference: bafoulaResource.resourceReference, audience: "RECIPIENT",
   });
   if (publication.identity.instrumentId !== instrument.id || publication.identity.versionNumber !== 1) return null;
   return { versionId: edition.id, publication, digest: roomProjectionDigest(publication) };

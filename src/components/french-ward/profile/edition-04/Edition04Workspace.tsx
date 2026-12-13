@@ -6,11 +6,13 @@ import styles from "./edition04.module.css";
 type DomainPanel = {
   id: string;
   title: string;
-  subjects: readonly { id: string; title: string; content: ReactNode }[];
+  documents: ReactNode;
+  subjects: readonly { id: string; title: string; content: ReactNode; documents: ReactNode }[];
 };
 
-export default function Edition04Workspace({ domains, reference }: {
+export default function Edition04Workspace({ domains, desk, reference }: {
   domains: readonly DomainPanel[];
+  desk: ReactNode;
   reference: string;
 }) {
   const [domainId, setDomainId] = useState("ethos");
@@ -172,8 +174,10 @@ export default function Edition04Workspace({ domains, reference }: {
               </div>
               <article key={subject.id} id="edition04-subject-reading" className={styles.subject} aria-label={subject.title}>
                 {subject.content}
+                {subject.documents}
               </article>
             </div>
+            {domain.documents}
             {domain.id === "ethos" && <p className={styles.closing}>Regenerate · Reclaim · Restore</p>}
             {domain.id === "relations" && <div className={styles.closing}>
               <small>Institutional Continuity</small>
@@ -191,6 +195,7 @@ export default function Edition04Workspace({ domains, reference }: {
           </> : <>
             <p>Examine institutional instruments and publications made available according to your established authorization.</p>
             <p>Each record retains its own identity, provenance and publication edition.</p>
+            {desk}
             <button type="button" onClick={() => examine("presence")}>Return to Commercial Presence →</button>
           </>}
         </section>
