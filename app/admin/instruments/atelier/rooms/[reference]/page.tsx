@@ -37,7 +37,7 @@ async function curate(reference: string, form: FormData) {
   redirect("/admin/instruments/atelier/rooms/" + reference + "?status=pinned");
 }
 
-async function curateCanonical(reference: string, kind: "profile" | "tov" | "bafoula") {
+async function curateCanonical(reference: string, kind: "profile" | "profile-04" | "tov" | "bafoula") {
   "use server";
   await requireAtelierOperator();
   try {
@@ -192,8 +192,8 @@ export default async function RoomAdmin({ params, searchParams }: { params: Prom
         {!editionChoices.length &&
           <p>No eligible issued editions are currently available.</p>}
       </form>}
-      {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "profile")}>
-        <button>Pin French-Ward Profile Edition 03 at position 2</button>
+      {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, reference === "FW-SR-VT-001" ? "profile-04" : "profile")}>
+        <button>Pin French-Ward Profile Edition {reference === "FW-SR-VT-001" ? "04" : "03"} at position 2</button>
       </form>}
       {room.state === "DRAFT" && <form action={curateCanonical.bind(null, reference, "tov")}>
         <button>Pin Gold Supply &amp; Transaction Overview revision 04 at position 7</button>

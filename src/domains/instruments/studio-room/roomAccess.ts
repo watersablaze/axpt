@@ -1,3 +1,7 @@
+import { issuedStudioProfile04 } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import { tovRevision04Available } from "@/domains/institutions/french-ward/tovStanding";
+import { edition04 } from "@/domains/institutions/french-ward/profileEdition04/composition";
+import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
 import { currentRoomTov, tovResource } from "./releasedPublication";
 import { createHash } from "node:crypto";
 import type { Principal } from "@/domains/auth/types";
@@ -69,7 +73,8 @@ export async function openReviewRoom(reference: string) {
   if (reference === "FW-SR-VT-001" && entries.length !== veteransRoomInventory.length) {
     throw new Error("All twelve inventory positions must be pinned");
   }
-  if (!(await listRoomGrants(room.roomId)).some(grant => !grant.revokedAt && grant.expiresAt > new Date())) {
+  const active = (await listRoomGrants(room.roomId)).filter(grant => !grant.revokedAt && grant.expiresAt > new Date());
+  if (!active.length) {
     throw new Error("Designated reviewer access is required");
   }
   await db.$transaction(async tx => {
@@ -78,8 +83,28 @@ export async function openReviewRoom(reference: string) {
     `;
     if (current?.state !== "DRAFT" || current.receptionVersionId !== room.receptionVersionId ||
       JSON.stringify(await loadRoomEntries(room.roomId, tx)) !== pins) throw new Error("Room changed");
+    if (reference === "FW-SR-VT-001") {
+      const publication = await issuedStudioProfile04(tx);
+      const pin = entries.find(entry => entry.position === 2)?.publication;
+      const tov = entries.find(entry => entry.position === 7)?.publication;
+      if (!publication || pin?.kind !== "profile-edition" || pin.revisionDigest !== publication.digest ||
+          tov?.kind !== "tov-revision" || tov.revisionDigest !== currentRoomTov()?.publicationHash ||
+          !await tovRevision04Available(tx)) throw new Error("Exact issued Veterans Trust publications required");
+      const designated = await tx.$queryRaw<RoomGrant[]>`
+        SELECT g."recipientUserId", g."recipientEmail" FROM "InstitutionalAccessGrant" g
+        JOIN "InstitutionalAccessRequest" r ON r.id = g."requestId" AND r.status = 'APPROVED'
+        JOIN "User" u ON u.id = g."recipientUserId" AND u.email = g."recipientEmail"
+        WHERE g.scope = 'STUDIO_ROOM_VIEW'::"InstitutionalAccessScope"
+          AND g."resourceReference" = ${resourceRef(room.roomId)} AND g."resourceVersion" = 1
+          AND g."issuedAt" <= now() AND g."expiresAt" > now() AND g."revokedAt" IS NULL
+      `;
+      const eligible = await Promise.all(designated.map(grant => resolveInstitutionalAccessWithClient({
+        client: tx, identity: { userId: grant.recipientUserId, email: grant.recipientEmail }, ...edition04.resource, action: "VIEW",
+      })));
+      if (!eligible.some(access => access.allowed)) throw new Error("Independent Edition 04 recipient grant required");
+    }
     await tx.$executeRaw`
-      UPDATE "StudioRoomManifest" SET state = 'OPEN' WHERE "roomId" = ${room.roomId}
+      UPDATE "StudioRoomManifest" SET state = 'OPEN'  WHERE "roomId" = ${room.roomId}
     `;
   }, serializable);
 }
@@ -125,7 +150,7 @@ export async function closeReviewRoom(reference: string) {
 export async function establishTovAccess(actor: Principal, email: string, days: number) {
   const expiresAt = expiry(days);
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, email: true } });
-  if (!currentRoomTov() || !user || user.email !== email) throw new Error("Exact TOV revision and existing reviewer required");
+  if (!await tovRevision04Available() || !currentRoomTov() || !user || user.email !== email) throw new Error("Exact TOV revision and existing reviewer required");
   const latest = await prisma.institutionalAccessGrant.findFirst({
     where: { ...tovResource, recipientUserId: user.id }, orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
   });

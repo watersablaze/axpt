@@ -1,3 +1,5 @@
+import { expectedProfile04Digest, profile04CompositionDigest, profile04Edition, profile04Reference } from "@/domains/institutions/french-ward/profileEdition04/issuedIdentity";
+import { requirePublicationDecision, requirePublicationExecutor } from "@/domains/institutions/french-ward/publicationDecision";
 import { standingScoBaselineDigest, standingScoNativeEdition } from "@/domains/institutions/french-ward/standingScoNativeEdition";
 import { artifactApprovalDigest, listEditionArtifacts, verifyStoredArtifact } from "../studio-room/artifactBindings";
 import { nativeDocumentMatches, nativePayload, publicationDigest, readNativePayload, type NativePayload } from "./nativeContent";
@@ -130,6 +132,17 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       throw new Error("Approved supporting files changed");
     }
     const publication = current.publication;
+    const profile04 = current.instrument.reference === profile04Reference && number === profile04Edition;
+    if (profile04 && (!publication || publication.digest !== expectedProfile04Digest(current) || currentArtifacts.length)) {
+      throw new Error("Exact approved Edition 04 composition required");
+    }
+    const profileDecision = profile04 ? await requirePublicationDecision(tx, "ISSUE_PROFILE_ED04",
+      current.version.id, publication!.digest) : null;
+    if (profileDecision) {
+      if (profileDecision.decisionByUserId === actor) throw new Error("Separate administrative executor required");
+      await requirePublicationExecutor(tx, actor);
+    }
+
     const standingSco = current.instrument.reference === "FW-SCO-2026-001" && number === 1
       ? standingScoNativeEdition() : null;
     if (standingSco && (!publication || publication.mode !== "NATIVE" || currentArtifacts.length ||
@@ -158,6 +171,7 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       title: publication ? "Native edition issuance" : "Documentary edition issuance", authorityClass: "RESERVED", holderPartyId: current.origin.id,
       action: publication ? "ISSUE_NATIVE_EDITION" : "ISSUE_DOCUMENTARY_EDITION", conditions: { basis, versionId: current.version.id, edition: number,
         ...(publication ? { digest: publication.digest, revision: publication.revision } : {}),
+        ...(profileDecision ? { ...profileDecision, compositionDigest: profile04CompositionDigest } : {}),
         ...(standingSco ? { commercialBaselineDigest: standingScoBaselineDigest, commercialContentDigest: standingSco.digest } : {}),
         ...(currentArtifacts.length ? { supportingArtifactDigest: approvedArtifacts, supportingArtifactIds: currentArtifacts.map(item => item.id) } : {}),
         ...(current.document ? { evidenceId: current.document.id, evidenceHash: current.document.contentHash } : {}) }, actorUserId: actor,
@@ -173,14 +187,16 @@ export async function issueEdition(client: PrismaClient, id: string, number: num
       data: { status: "ISSUED", issuedAt: now },
     });
     if (versionUpdated.count !== 1) throw new Error("Draft edition changed");
-    const designated = await tx.institutionalInstrument.updateMany({
+    if (!profile04) {
+      const designated = await tx.institutionalInstrument.updateMany({
       where: { id, status: "ISSUED", currentVersion: current.instrument.currentVersion },
       data: { currentVersion: number },
     });
-    if (designated.count !== 1) throw new Error("Current edition changed");
+      if (designated.count !== 1) throw new Error("Current edition changed");
+    }
     await tx.domainEvent.create({ data: {
       streamType: INSTITUTIONAL_INSTRUMENT_STREAM_TYPE, streamId: id, eventType: INSTRUMENT_EVENT_TYPE.INSTRUMENT_VERSION_ISSUED,
-      payload: { versionId: current.version.id, edition: number, previousCurrentVersion: current.instrument.currentVersion, actorUserId: actor, authorityId: authority.authority.id, ...(publication ? { digest: publication.digest, mode: publication.mode } : {}) },
+      payload: { versionId: current.version.id, edition: number, previousCurrentVersion: current.instrument.currentVersion, actorUserId: actor, ...(profileDecision ? { decisionId: profileDecision.id } : {}), authorityId: authority.authority.id, ...(publication ? { digest: publication.digest, mode: publication.mode } : {}) },
       occurredAt: now,
     } });
   }, serializable);

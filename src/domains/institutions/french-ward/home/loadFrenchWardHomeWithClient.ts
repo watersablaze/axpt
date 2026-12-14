@@ -1,3 +1,4 @@
+import { tovRevision04Available } from "../tovStanding";
 import type { PrismaClient } from "@prisma/client";
 
 import {
@@ -278,7 +279,7 @@ export async function loadFrenchWardHomeWithClient(params: {
       matters: [],
       attention: [],
       recentMovement: [],
-      documents: projectFrenchWardHomeDocuments(),
+      documents: await availableHomeDocuments(),
     };
   }
 
@@ -766,7 +767,12 @@ export async function loadFrenchWardHomeWithClient(params: {
         participant.kind === "INSTITUTIONAL" ||
         participant.kind === "ADMINISTRATIVE_REVIEW"
       )
-        ? projectFrenchWardHomeDocuments()
+        ? await availableHomeDocuments()
         : [],
   };
+}
+
+async function availableHomeDocuments() {
+  const available = await tovRevision04Available();
+  return projectFrenchWardHomeDocuments().filter(item => available || item.reference !== "FW-TOV-2026-001");
 }
