@@ -6,7 +6,7 @@ type Pack = Awaited<ReturnType<typeof loadRepresentativeCommercialUtilityPackWit
 
 /** An already evaluated visible CUP is required; permission decisions stay in the original evaluator. */
 export async function loadBuyerDossierOptionsBatchedWithClient(input: {
-  client: Pick<PrismaClient, "$queryRaw">;
+  client: Pick<PrismaClient, "$queryRaw" | "commercialUtilityPackResourceRelease">;
   userId: string;
   pack: Pack;
 }) {
@@ -25,6 +25,7 @@ export async function loadBuyerDossierOptionsBatchedWithClient(input: {
   const byId = new Map(instruments.map(instrument => [instrument.id, instrument]));
   const allowedIds = new Set(ids);
   const reads = {
+    commercialUtilityPackResourceRelease: input.client.commercialUtilityPackResourceRelease,
     institutionalInstrument: {
       findUnique: async (query: { where: { id?: string } }) => {
         const id = query.where.id;

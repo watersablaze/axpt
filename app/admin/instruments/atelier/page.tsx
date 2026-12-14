@@ -104,6 +104,7 @@ export default async function Register({ searchParams }: {
       <header className={styles.studioMasthead}>
         <p className={styles.studioEyebrow}>AXPT / ADMINISTRATION</p>
         <h1>I—STUDIO</h1>
+          <Link href="/admin/instruments/atelier/profile-edition-04">French-Ward publication operations</Link>
         <p>Institutional creation &amp; circulation</p>
       </header>
 

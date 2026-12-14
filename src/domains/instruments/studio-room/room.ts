@@ -1,5 +1,7 @@
+import { issuedStudioProfile04 } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import { tovRevision04Available } from "@/domains/institutions/french-ward/tovStanding";
 import { listEditionArtifacts } from "./artifactBindings";
-import { currentRoomProfile, currentRoomTov, readInstitutionalBafoula, resolveRoomProfile, resolveRoomTov, roomProjectionDigest } from "./releasedPublication";
+import { currentRoomProfile, currentRoomTov, readInstitutionalBafoula, resolveRoomProfile, resolveRoomProfile04, resolveRoomTov, roomProjectionDigest } from "./releasedPublication";
 import type { Principal } from "@/domains/auth/types";
 import { createOperationalRoomInTransaction } from "@/domains/communications/operational-rooms/createOperationalRoomWithClient";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
@@ -126,9 +128,18 @@ export async function hasRoomGrant(room: StudioRoom, viewer: Pick<Principal, "us
 export async function roomLibrary(room: StudioRoom, viewer?: Pick<Principal, "userId" | "email">, administratorPreview = false) {
   return projectRoomLibrary(
     async () => (!viewer || administratorPreview || await hasRoomGrant(room, viewer)) ? { viewer } : null,
-    () => loadRoomEntries(room.roomId),
+    async () => {
+      const entries = await loadRoomEntries(room.roomId);
+      return room.reference === veteransRoom
+        ? entries.filter(entry => entry.publication.kind !== "profile-edition" || entry.position === profilePosition)
+        : entries;
+    },
     async (pin, context) => {
-      if (pin.kind === "profile-edition") return resolveRoomProfile(pin.revisionDigest, context.viewer);
+      if (pin.kind === "profile-edition") {
+        return room.reference === veteransRoom
+          ? resolveRoomProfile04(pin.revisionDigest, context.viewer)
+          : resolveRoomProfile(pin.revisionDigest, context.viewer);
+      }
       if (pin.kind !== "instrument-edition") return resolveRoomTov(pin.revisionDigest, context.viewer);
       if (pin.sourceDigest) {
         const source = await readInstitutionalBafoula(context.viewer);
@@ -149,7 +160,9 @@ export async function addRoomEdition(reference: string, versionId: string, posit
     throw new Error("Draft Room and valid position required");
   }
   const edition = await roomEdition(versionId);
-  if (!edition) throw new Error("Issued edition required");
+  if (!edition || (edition.instrument.reference === "FW-PROFILE-2026-001" && edition.version.number === 4)) {
+    throw new Error("Use the exact canonical Profile pin for Edition 04");
+  }
   if (reference === veteransRoom && ((position === profilePosition || position === 3 || position === 7) ||
       edition.instrument.reference !== veteransRoomInventory[position - 1] || edition.version.number !== 1)) {
     throw new Error("Edition does not match the Veterans Trust inventory");
@@ -187,19 +200,25 @@ export async function addRoomEdition(reference: string, versionId: string, posit
   }, serializable);
 }
 
-export async function pinCanonicalRoomPublication(reference: string, kind: "profile" | "tov" | "bafoula") {
+export async function pinCanonicalRoomPublication(reference: string, kind: "profile" | "profile-04" | "tov" | "bafoula") {
   const room = await findStudioRoom(reference);
+  if ((reference === veteransRoom && kind === "profile") || (reference !== veteransRoom && kind === "profile-04")) {
+    throw new Error("Exact Room Profile edition required");
+  }
+  const profile04 = kind === "profile-04" ? await issuedStudioProfile04() : null;
   const profile = kind === "profile" ? currentRoomProfile() : null;
-  const profileDigest = profile ? roomProjectionDigest(profile) : null;
-  const tovDigest = kind === "tov" ? currentRoomTov()?.publicationHash ?? null : null;
+  const profileDigest = profile04?.digest ?? (profile ? roomProjectionDigest(profile) : null);
+  const tovDigest = kind === "tov" && await tovRevision04Available() ? currentRoomTov()?.publicationHash ?? null : null;
   const source = kind === "bafoula" ? await readInstitutionalBafoula() : null;
-  const position = kind === "profile" ? profilePosition : kind === "bafoula" ? 3 : 7;
+  const position = (kind === "profile" || kind === "profile-04") ? profilePosition : kind === "bafoula" ? 3 : 7;
   if (!room || room.state !== "DRAFT" || (!profileDigest && !tovDigest && !source)) throw new Error("Draft Room and canonical source required");
   await db.$transaction(async tx => {
     const [current] = await tx.$queryRaw<{ state: string }[]>`
       SELECT state FROM "StudioRoomManifest" WHERE "roomId" = ${room.roomId} FOR UPDATE
     `;
     if (current?.state !== "DRAFT") throw new Error("Room changed");
+    if ((kind === "profile-04" && (await issuedStudioProfile04(tx))?.digest !== profileDigest) ||
+        (kind === "tov" && !await tovRevision04Available(tx))) throw new Error("Publication standing changed");
     await tx.$executeRaw`
       INSERT INTO "StudioRoomPublication" (id, "roomId", position, "profileDigest", "tovDigest", "versionId", "sourceDigest")
       VALUES (${crypto.randomUUID()}, ${room.roomId}, ${position}, ${profileDigest}, ${tovDigest}, ${source?.versionId ?? null}, ${source?.digest ?? null})

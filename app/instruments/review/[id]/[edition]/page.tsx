@@ -27,7 +27,7 @@ export default async function RecipientReview({ params, searchParams }: { params
   });
   if (!access.allowed) notFound();
   const record = await getEdition(prisma, id, number);
-  if (!record || !isIssued(record)) notFound();
+  if (!record || !isIssued(record) || (record.instrument.reference === "FW-PROFILE-2026-001" && number === 4)) notFound();
   const back = <RoomReturn reference={(await searchParams).studioRoom} readerPath={path} principal={actor} />;
   if (record.instrument.reference === "FWI-26-RP-PO" && record.version.number === 1) {
     return <>{back}<ArpOrientation publicationHref={path + "/pdf"} /></>;

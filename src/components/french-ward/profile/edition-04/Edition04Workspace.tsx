@@ -202,7 +202,7 @@ export default function Edition04Workspace({ domains, desk, reference }: {
       </div>
     </main>
     <footer className={styles.colophon}>
-      <div>French-Ward, Inc. · Prospective Edition 04<small>{reference}</small></div>
+      <div>French-Ward, Inc. · Edition 04<small>{reference}</small></div>
       <div>Institutional architecture &amp; composition<small>Realized through AXPT</small></div>
       <span>MÎXCS</span>
     </footer>

@@ -1,3 +1,5 @@
+import { tovRevision04, tovRevision04Available } from "../tovStanding";
+import { tovReader, tovResource } from "@/domains/instruments/studio-room/releasedPublication";
 import { getEdition, isIssued, editionResource } from "@/domains/instruments/atelier/commands";
 import { atelierRecipient } from "@/domains/instruments/atelier/paths";
 import { bafoulaResource, readInstitutionalBafoula } from "@/domains/instruments/studio-room/releasedPublication";
@@ -14,8 +16,10 @@ export const documentaryCatalog = [
     digest: "c3bd9ee3eb60a3ce049b780eba8f55492ae4cf92e71597b9e74775271a415089" },
   { reference: "FW-BAF-RESELLER-2026-001", version: 1, kind: "STUDIO_EDITION", title: "Reseller Agreement",
     digest: "3f3021ae8e6af6052a18a9579ae5e54948f1a1af4a2ceec68d3e7378f90077eb" },
-  { reference: "FW-AOI-2024-001", version: 1, kind: "STUDIO_EDITION", title: "Certified Articles of Incorporation" },
-  { reference: "FW-KG-PA-DOC-2026-001", version: 1, kind: "STUDIO_EDITION", title: "Komaas Partnership Agreement" },
+  { reference: "FW-AOI-2024-001", version: 1, kind: "STUDIO_EDITION", title: "Certified Articles of Incorporation",
+    digest: "db7333e1e970588a0b215cc9f0b578f4c3a81d36263ffbd851a4c81294520bf6" },
+  { reference: "FW-KG-PA-DOC-2026-001", version: 1, kind: "STUDIO_EDITION", title: "Komaas Partnership Agreement",
+    digest: "f0bbdd3251888f3a5ff825429113dd8a71a8dc987b04921199f04eb482130bb9" },
 ] as const;
 
 export const documentaryContexts = [
@@ -30,9 +34,9 @@ type Entry = (typeof documentaryCatalog)[number];
 type Viewer = Pick<Principal, "email" | "userId">;
 type Binding = {
   digest: string;
-  versionId: string;
+  versionId: string | null;
   href: string;
-  resource: ReturnType<typeof editionResource> | typeof bafoulaResource;
+  resource: ReturnType<typeof editionResource> | typeof bafoulaResource | typeof tovResource;
 };
 export type Association = {
   id: string;
@@ -48,8 +52,8 @@ export type Association = {
 };
 
 export async function resolveDocumentaryBinding(client: Prisma.TransactionClient, entry: Entry): Promise<Binding | null> {
-  // The canonical publication-wide standing check for Revision 04 is separately governed.
-  if (entry.kind === "TOV_REVISION") return null;
+  if (entry.kind === "TOV_REVISION") return await tovRevision04Available(client)
+    ? { digest: tovRevision04.digest, versionId: null, href: tovReader, resource: tovResource } : null;
   if (entry.kind === "SOURCE_PROJECTION") {
     const source = await readInstitutionalBafoula(undefined, client);
     return source && {
@@ -68,8 +72,7 @@ export async function resolveDocumentaryBinding(client: Prisma.TransactionClient
   const primary = edition.document?.contentHash;
   const artifacts = (await listEditionArtifacts(client, edition.version.id))
     .filter(item => item.mediaType === "application/pdf" && item.sealedAt?.getTime() === edition.version.issuedAt?.getTime());
-  const digest = "digest" in entry ? entry.digest : primary ?? (artifacts.length === 1 ? artifacts[0].sha256 : null);
-  if (!digest) return null;
+  const digest = entry.digest;
   const artifact = primary === digest ? null : artifacts.find(item => item.sha256 === digest);
   if (primary !== digest && !artifact) return null;
   const path = atelierRecipient(instrument.id, entry.version);

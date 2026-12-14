@@ -1,3 +1,6 @@
+import { issuedStudioProfile04 } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import { edition04 } from "@/domains/institutions/french-ward/profileEdition04/composition";
+import { tovRevision04Available } from "@/domains/institutions/french-ward/tovStanding";
 import { withSourceAuthorityJoinGraph } from "@/infrastructure/db/sourceAuthorityJoinGraph";
 import { loadSourceAuthorityPresentationWithClient } from "../source-authority/presentation/loadSourceAuthorityPresentationWithClient";
 import { TOV_PUBLICATION } from "@/domains/institutions/french-ward/tovPublication";
@@ -38,6 +41,16 @@ export async function resolveRoomProfile(digest: string, viewer?: Pick<Principal
 }
 
 
+export async function resolveRoomProfile04(digest: string, viewer?: Pick<Principal, "userId" | "email">): Promise<AuthorizedPublication | null> {
+  const publication = await issuedStudioProfile04();
+  if (!publication || publication.digest !== digest) return null;
+  if (viewer && !(await resolveInstitutionalAccessWithClient({
+    client: prisma, identity: viewer, ...edition04.resource, action: "VIEW",
+  })).allowed) return null;
+  return { title: publication.title, reference: edition04.resource.resourceReference,
+    edition: "4", readerPath: edition04.path };
+}
+
 export const tovReader = "/instruments/publications/fw-tov/revision-04";
 export const tovResource = {
   scope: "SUPPORTING_DOCUMENT_VIEW", resourceReference: "institutional-publication:FW-TOV-2026-001", resourceVersion: 4,
@@ -52,7 +65,7 @@ export function currentRoomTov() {
 
 export async function resolveRoomTov(digest: string, viewer?: Pick<Principal, "userId" | "email">): Promise<AuthorizedPublication | null> {
   const source = currentRoomTov();
-  if (!source || source.publicationHash !== digest) return null;
+  if (!source || source.publicationHash !== digest || !await tovRevision04Available()) return null;
   if (viewer && !(await resolveInstitutionalAccessWithClient({
     client: prisma, identity: viewer, ...tovResource, action: "VIEW",
   })).allowed) return null;

@@ -44,7 +44,7 @@ export async function changeDocumentaryPlacement(actor: Pick<Principal, "userId"
         const binding = input.action === "ADD" || input.action === "RESTORE"
           ? await resolveDocumentaryBinding(tx, entry) : null;
         if ((input.action === "ADD" || input.action === "RESTORE") &&
-            (!binding || binding.digest !== input.digest || binding.versionId !== input.versionId ||
+            (!binding || binding.digest !== input.digest || (binding.versionId ?? "") !== input.versionId ||
               (row && (row.publicationDigest !== binding.digest || row.instrumentVersionId !== binding.versionId)))) {
           throw new Error("Approved publication binding is unavailable or changed");
         }

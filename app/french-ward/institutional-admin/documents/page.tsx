@@ -56,13 +56,13 @@ export default async function ProfileDocumentsPage({ searchParams }: {
           <input type="hidden" name="reference" value={entry.reference} />
           <input type="hidden" name="revision" value="0" />
           <input type="hidden" name="digest" value={binding.digest} />
-          <input type="hidden" name="versionId" value={binding.versionId} />
+          <input type="hidden" name="versionId" value={binding.versionId ?? ""} />
           <label>Context <select name="context">
             {documentaryContexts.map(context => <option key={context.key} value={context.key}>{context.title}</option>)}
           </select></label>{" "}
           <label>Position <input required type="number" name="position" min="1" max="2147483647" defaultValue="1" /></label>{" "}
           <button>Add placement</button>
-        </form> : <p>{entry.kind === "TOV_REVISION" ? "Canonical withdrawal standing pending." : "Exact issued binding unavailable."}</p>}
+        </form> : <p>{entry.kind === "TOV_REVISION" ? "Canonical publication unavailable." : "Exact issued binding unavailable."}</p>}
       </li>)}
     </ul>
     <h2>Placements</h2>

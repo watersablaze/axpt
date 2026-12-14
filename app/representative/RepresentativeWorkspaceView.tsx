@@ -1,3 +1,5 @@
+import { loadRepresentativeCommercialPaper } from "@/domains/instruments/representative-program/commercial-utility-pack/commercial-papers/loadRepresentativeCommercialPaper";
+import { tovRevision04 } from "@/domains/institutions/french-ward/tovStanding";
 import { findCommercialPaper } from "@/domains/instruments/representative-program/commercial-utility-pack/commercial-papers/catalog";
 import CupTimingCheck from "./CupTimingCheck";
 import CupMaterialUse from "./CupMaterialUse";
@@ -101,7 +103,7 @@ export default async function RepresentativeWorkspaceView({
 
   const [
     workspace,
-    commercialUtilityPack,
+    rawCommercialUtilityPack,
     previewField,
   ] =
     await Promise.all([
@@ -120,6 +122,21 @@ export default async function RepresentativeWorkspaceView({
           })
         : Promise.resolve(null),
     ]);
+
+  const hiddenTov = new Set<string>();
+  await Promise.all(rawCommercialUtilityPack?.modules.flatMap(module => module.resources)
+    .filter(resource => resource.resourceId === tovRevision04.reference)
+    .map(async resource => {
+      if (!await loadRepresentativeCommercialPaper({ client: prisma, userId, resourceReleaseId: resource.id })) {
+        hiddenTov.add(resource.id);
+      }
+    }) ?? []);
+  const commercialUtilityPack = rawCommercialUtilityPack && {
+    ...rawCommercialUtilityPack,
+    modules: rawCommercialUtilityPack.modules.map(module => ({
+      ...module, resources: module.resources.filter(resource => !hiddenTov.has(resource.id)),
+    })),
+  };
 
   if (!workspace) {
     return (

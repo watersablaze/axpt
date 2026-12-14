@@ -1,3 +1,5 @@
+import { tovRevision04Available } from "@/domains/institutions/french-ward/tovStanding";
+import { notFound } from "next/navigation";
 import type {
   Metadata,
 } from "next";
@@ -75,6 +77,8 @@ FrenchWardHomeTovDocumentPage() {
       "/french-ward/home",
     );
   }
+
+  if (!await tovRevision04Available()) notFound();
 
   return (
     <main

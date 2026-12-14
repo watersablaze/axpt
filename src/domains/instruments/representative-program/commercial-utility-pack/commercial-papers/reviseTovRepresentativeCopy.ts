@@ -1,3 +1,4 @@
+import { tovRevision04Available } from "@/domains/institutions/french-ward/tovStanding";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 type JsonValueInput = string | number | boolean | null | JsonObjectInput | readonly JsonValueInput[];
@@ -10,6 +11,7 @@ const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&
 const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):object(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,canonical(x)])):v;
 const digest=(v:unknown)=>createHash("sha256").update(JSON.stringify(canonical(v))).digest("hex");
 export async function reviewTovRepresentativeRevision(input:{client:Reader;resourceReleaseId:string;at?:Date}) {
+ if (!await tovRevision04Available()) throw new Error("[TOV_PUBLICATION_UNAVAILABLE]");
  const at=input.at??new Date();
  const resource=await input.client.commercialUtilityPackResourceRelease.findUnique({where:{id:input.resourceReleaseId},include:{package:{include:{modules:true,participant:true}}}});
  const paper=commercialPapers().find(p=>p.key==="TRANSACTION_OVERVIEW")!;
