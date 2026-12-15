@@ -36,7 +36,12 @@ export default async function PublicationOperations() {
     <h1>French-Ward publication operations</h1>
     <h2>Institutional Profile · Edition 04</h2>
     <p>{issued ? `Issued · ${issued.digest}` : edition?.publication ? `Draft · ${edition.publication.digest}` : "Draft preparation required"}</p>
-    {edition?.publication && <Link href={`/admin/instruments/atelier/${edition.instrument.id}/preview?edition=4`}>Studio edition preview</Link>}
+    {edition?.publication && <nav aria-label="Edition 04 previews">
+      {edition.version.status === "DRAFT" && <p>
+        <Link href={`${path}/preview?digest=${encodeURIComponent(edition.publication.digest)}`}>Preview Institutional Experience</Link>
+      </p>}
+      <p><Link href={`${path}/preview?digest=${encodeURIComponent(edition.publication.digest)}&view=documentary`}>Preview Documentary View</Link></p>
+    </nav>}
     {!issued && <form action={execute.bind(null, edition?.publication ? "issue" : "prepare")}>
       <input type="hidden" name="digest" value={edition?.publication?.digest ?? ""} />
       <label><input type="checkbox" required name="confirmed" value="yes" /> Confirm exact Edition 04 operation</label>{" "}
