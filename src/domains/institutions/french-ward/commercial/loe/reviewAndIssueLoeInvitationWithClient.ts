@@ -1,3 +1,4 @@
+import { parseManifestoBinding, verifiedManifestoManuscript, type ManifestoBinding } from "./manifestoReception";
 import { sealLoeDraft } from "./loeCorrespondenceCustody";
 import type { InvitationDraft } from "./loeCorrespondence";
 import { FW_DIRECT_LOE_REFERENCE_PREFIX, directLoeEventKey, resolveFrenchWardDirectLoeScope, directLoeMemberScope } from "./resolveFrenchWardDirectLoeScope";
@@ -11,6 +12,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   client: PrismaClient;
   raw: unknown;
   correspondence?: InvitationDraft;
+  manifestoRequired?: boolean;
   userId: string;
   sessionId: string;
 }): Promise<{
@@ -63,12 +65,19 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   };
   const invitationId = randomUUID();
   const credential = deriveLoeInvitationCredential(invitationId);
-  const declarationSnapshot = buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership");
+  const manifesto = params.manifestoRequired ? parseManifestoBinding({
+    reference: process.env.ECN_MANIFESTO_REFERENCE, edition: 1,
+    versionId: process.env.ECN_MANIFESTO_VERSION_ID, digest: process.env.ECN_MANIFESTO_PUBLICATION_DIGEST,
+  }) : undefined;
+  const declarationSnapshot = { ...buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership"),
+    ...(manifesto ? { manifesto } : {}),
+  };
   const { digest } = require("./loeDigest.cjs") as { digest(value: unknown): string };
   const receipt = await ownLoeIssuance(client, {
     nominationId: nomination.id, issuerUserId: userId, governingReference,
     state: nomination.state, existingInvitationCount: 0,
   }, access, {
+    manifesto,
     sealedCorrespondence: params.correspondence ? sealLoeDraft(params.correspondence, invitationId) : undefined,
     invitationId, reference: "LOE-" + invitationId, governingOfficerId: officerId,
     credentialHash: createHash("sha256").update(credential).digest("hex"),
@@ -134,6 +143,7 @@ import type { LoeAccessMappingInput } from "../../../../institutional-access/man
  * This function neither establishes authority nor persists data. */
 export function mapLoeIssuance(input: IssueInput, access: LoeAccessMappingInput, detail: Readonly<{
   sealedCorrespondence?: ReturnType<typeof sealLoeDraft>;
+  manifesto?: ManifestoBinding;
   invitationId:string; reference:string; governingOfficerId:string; credentialHash:string;
   declarationSnapshot:Prisma.InputJsonObject; declarationDigest:string; eventKey:string;
 }>) {
@@ -150,7 +160,7 @@ export function mapLoeIssuance(input: IssueInput, access: LoeAccessMappingInput,
     status:"PREPARED",issuedAt:null,expiresAt:access.expiresAt,createdAt:access.now} satisfies Prisma.FrenchWardLoeInvitationUncheckedCreateInput;
   const issueWhere = {id:detail.invitationId,nominationId:input.nominationId,requestId:access.requestId,grantId:access.grantId,status:"PREPARED",issuedAt:null,revokedAt:null,consumedAt:null,expiresAt:{gt:access.now}} satisfies Prisma.FrenchWardLoeInvitationWhereInput;
   const issueData = {status:"ISSUED",issuedAt:access.now} satisfies Prisma.FrenchWardLoeInvitationUncheckedUpdateManyInput;
-  const event = {invitationId:detail.invitationId,nominationId:input.nominationId,actorUserId:input.issuerUserId,kind:"ISSUED",eventKey:detail.eventKey,metadata:{requestId:access.requestId,grantId:access.grantId,...(detail.sealedCorrespondence ? {sealedCorrespondence:detail.sealedCorrespondence} : {})},occurredAt:access.now} satisfies Prisma.FrenchWardLoeEventUncheckedCreateInput;
+  const event = {invitationId:detail.invitationId,nominationId:input.nominationId,actorUserId:input.issuerUserId,kind:"ISSUED",eventKey:detail.eventKey,metadata:{requestId:access.requestId,grantId:access.grantId,...(detail.manifesto ? {manifesto:detail.manifesto} : {}),...(detail.sealedCorrespondence ? {sealedCorrespondence:detail.sealedCorrespondence} : {})},occurredAt:access.now} satisfies Prisma.FrenchWardLoeEventUncheckedCreateInput;
   return {approvalWhere,approvalData,invitation,issueWhere,issueData,event};
 }
 
@@ -238,6 +248,7 @@ async function ownLoeIssuance(client:PrismaClient, input:IssueInput, access:LoeA
     // Verify the candidate declaration against the existing canonical hash. The
     // trusted partnership-specific snapshot producer still requires qualification.
     const {digest}=require("./loeDigest.cjs") as {digest(value:unknown):string};
+    if (detail.manifesto) await verifiedManifestoManuscript(tx, detail.manifesto);
     if(digest(detail.declarationSnapshot)!==detail.declarationDigest) throw new Error("LOE_DECLARATION_DIGEST_MISMATCH");
     await writeLoeIssuanceInTransaction(tx,current,{...access,now},detail);
     return {reference:detail.reference};

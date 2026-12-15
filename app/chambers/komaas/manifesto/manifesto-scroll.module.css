@@ -1,0 +1,17 @@
+.scroll {
+  background: #162c25;
+  color: #fff2d7;
+  padding: clamp(1.25rem, 6vw, 6rem);
+  font: 1.125rem/1.75 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.scroll header, .scroll form { max-width: 42rem; margin-inline: auto; }
+.scroll header { padding-block: clamp(2rem, 12vw, 10rem); }
+.scroll h1 { font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.05; }
+.scroll section { margin-block: 3rem; }
+.movement { border-block-start: 1px solid #b8935b; padding-block-start: 2rem; }
+.scroll label { display: flex; gap: .65rem; align-items: start; min-height: 2.75rem; margin-top: 1.25rem; }
+.scroll input { accent-color: #e2ba7f; margin-top: .5rem; }
+.scroll :focus-visible { outline: 3px solid #e2ba7f; outline-offset: 4px; }
+.confirm button { color: #162c25; background: #ffe0ac; padding: .65rem 1rem; font: inherit; border: 0; }
+.confirm button:disabled { background: #dfd4bc; }

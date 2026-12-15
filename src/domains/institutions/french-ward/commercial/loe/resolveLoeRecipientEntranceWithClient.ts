@@ -1,10 +1,11 @@
+import { parseManifestoBinding, readManifestoReception, loadManifestoPublication } from "./manifestoReception";
 import { assertLoeRuntimeEnabled } from "./loeRuntimeBoundary";
 import type { PrismaClient } from "@prisma/client";
 import { FW_DIRECT_LOE_REFERENCE_PREFIX } from "./resolveFrenchWardDirectLoeScope";
 import { buildLoeDeclarationSnapshot } from "./loeDeclarationSnapshot";
 
 type RecipientEntranceClient = Pick<
-  PrismaClient, "session" | "frenchWardLoeInvitation"
+  PrismaClient, "session" | "frenchWardLoeInvitation" | "frenchWardLoeEvent" | "instrumentNativePublication"
 >;
 
 type RecipientEntranceInput = {
@@ -79,12 +80,26 @@ export async function resolveLoeRecipientEntranceWithClient(input: RecipientEntr
     throw new Error("LOE_ACCESS_DENIED");
   }
   const direct = invitation.nomination.reference.startsWith(FW_DIRECT_LOE_REFERENCE_PREFIX);
-  const declaration = buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership");
+  const stored = invitation.declarationSnapshot;
+  const manifesto = stored && typeof stored === "object" && !Array.isArray(stored) && "manifesto" in stored
+    ? parseManifestoBinding(stored.manifesto) : undefined;
+  const declaration = { ...buildLoeDeclarationSnapshot(direct ? undefined : "the Komaas–French-Ward partnership"),
+    ...(manifesto ? { manifesto } : {}),
+  };
   const { digest } = require("./loeDigest.cjs") as { digest(value: unknown): string };
   if (digest(invitation.declarationSnapshot) !== invitation.declarationDigest ||
       digest(declaration) !== invitation.declarationDigest) throw new Error("LOE_ACCESS_DENIED");
 
+  let reception;
+  if (manifesto) {
+    await loadManifestoPublication(client, manifesto);
+    reception = await readManifestoReception(client, {
+      invitationId: invitation.id, nominationId: invitation.nominationId, requestId: invitation.requestId,
+      grantId: invitation.grantId, recipientUserId, institutionPartyId: invitation.nomination.member.institutionPartyId,
+    }, manifesto);
+  }
   return {
+    manifesto, reception,
     reference: invitation.reference, declaration,
     organization: invitation.request.institutionalAffiliation,
     invitationId: invitation.id, nominationId: invitation.nominationId,
@@ -115,7 +130,7 @@ export function mapLoeRecipientEntranceQuery(input: Readonly<{
   const select = {id:true,reference:true,nominationId:true,requestId:true,grantId:true,recipientUserId:true,recipientEmail:true,
     issuedByUserId:true,governingOfficerId:true,issuedAt:true,expiresAt:true,declarationVersion:true,declarationSnapshot:true,declarationDigest:true,
     request:{select:{decidedByUserId:true,decidedAt:true,institutionalAffiliation:true}},grant:{select:{issuedByUserId:true,issuedAt:true,expiresAt:true}},
-    nomination:{select:{reference:true,reviewedByUserId:true,reviewedAt:true}}
+    nomination:{select:{reference:true,reviewedByUserId:true,reviewedAt:true,member:{select:{institutionPartyId:true}}}}
   } satisfies Prisma.FrenchWardLoeInvitationSelect;
   return {where,select};
 }
