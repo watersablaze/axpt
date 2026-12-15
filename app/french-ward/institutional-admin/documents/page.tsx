@@ -8,6 +8,8 @@ import {
   readAssociations, resolveDocumentaryBinding,
 } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
 
+import styles from "./documents.module.css";
+
 const path = "/french-ward/institutional-admin/documents";
 
 async function place(action: "ADD" | "REMOVE" | "RESTORE" | "REORDER", form: FormData) {
@@ -42,7 +44,7 @@ export default async function ProfileDocumentsPage({ searchParams }: {
     viewer ? projectDocumentaryCollection(atelierPrisma, { userId: viewer.id, email: viewer.email }) : [],
   ]);
 
-  return <main style={{ maxWidth: "72rem", margin: "auto", padding: "2rem" }}>
+  return <main className={styles.administration}>
     <Link href="/admin/institutional-access">Institutional Access Register</Link>
     <h1>Edition 04 documentary administration</h1>
     {result === "saved" && <p role="status">Placement saved.</p>}

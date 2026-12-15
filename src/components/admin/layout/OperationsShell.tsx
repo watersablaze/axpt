@@ -14,6 +14,11 @@ export default function OperationsShell({
   permissions: readonly string[]
 }) {
   const pathname = usePathname()
+  // Profile previews use the recipient viewport and their own return control.
+  if (pathname === '/admin/instruments/atelier/profile-edition-04/preview') {
+    return <>{children}</>
+  }
+
   const studioCanvas = /^\/admin\/instruments\/atelier\/[^/]+\/compose$/.test(pathname)
   const sharedSurface = pathname === '/admin' || pathname === '/admin/incoming'
   // FW-TXN-1B.6O: External Registration owns its full admin surface.
