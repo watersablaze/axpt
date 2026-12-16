@@ -7,7 +7,7 @@ export const edition04 = {
 
 type Block =
   | { kind: "p" | "h3" | "h4"; text: string }
-  | { kind: "ul" | "ol" | "dl"; items: readonly string[] };
+  | { kind: "ul" | "ol" | "dl" | "mineral-register"; items: readonly string[] };
 
 export type ProfileDomain = {
   id: string;
@@ -100,7 +100,7 @@ export const domains: readonly ProfileDomain[] = [
           },
           {
             "kind": "p",
-            "text": "President · Chief Strategic Officer"
+            "text": "Chief Strategic Officer"
           },
           {
             "kind": "p",
@@ -507,7 +507,7 @@ export const domains: readonly ProfileDomain[] = [
         "blocks": [
           { "kind": "h3", "text": "Mineral Portfolio" },
           { "kind": "p", "text": "French-Ward's commercial field encompasses precious metals, gemstones, industrial minerals and strategic mineral resources." },
-          { "kind": "p", "text": "Gold · Diamonds · Coal · Chrome · Lithium · Rare Earth Minerals" },
+          { "kind": "mineral-register", "items": ["Gold", "Diamonds", "Coal", "Chrome", "Lithium", "Rare Earth Minerals"] },
           { "kind": "p", "text": "Our engagement is grounded in institutional relationships, respect for source authority and the responsible coordination of international commercialization." }
         ]
       }

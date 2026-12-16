@@ -142,10 +142,9 @@
   height: 2px;
   background: linear-gradient(90deg, transparent, #b0e5fa 35%, #f5fdff 55%, transparent);
   box-shadow: 0 0 8px #a8d9f5a0;
-  animation: transmission 5.4s linear infinite;
+  animation: transmission 4.5s linear 1 both;
 }
 .signal:has(details[open]) .signalRail::after { animation-duration: 2.25s; }
-.workspace[data-motion="false"] .signalRail::after { animation: none; }
 @keyframes transmission {
   from { transform: translateX(-100%); }
   to { transform: translateX(385%); }
@@ -180,7 +179,6 @@
 .closeSignal, .signal details[open] .openSignal { display: none; }
 .signal details[open] .closeSignal { display: inline; }
 .declaration { padding: .25rem 0 1rem; max-width: 65rem; }
-.motion { font-size: .8rem !important; }
 .examination {
   display: grid;
   grid-template-columns: minmax(13rem, .55fr) minmax(0, 1.45fr);
@@ -287,6 +285,20 @@
 .subject h3 { font-size: clamp(1.3rem, 2.4vw, 2.15rem); font-weight: 450; line-height: 1.18; }
 .subject p { margin-block: .85em 1.25em; }
 .subject dl div { display: grid; grid-template-columns: minmax(6rem, .65fr) minmax(0, 1fr); gap: .75rem; border-bottom: 1px solid var(--line); padding: .4rem 0; }
+.mineralRegister {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.mineralRegister li {
+  border-bottom: 1px solid var(--line);
+  color: var(--champagne);
+  font-size: .94rem;
+  padding: .4rem 0;
+}
 .subject dd { margin: 0; }
 .documentDesk {
   display: grid;
@@ -351,6 +363,7 @@
 .colophon > span { color: #89a5b1; font-size: 15px; letter-spacing: .15em; text-shadow: 0 -1px #06151d, 0 1px #d1e4ed26; }
 
 @media (max-width: 760px) {
+  .mineralRegister { grid-template-columns: minmax(0, 1fr); }
   .subjects { display: block; }
   .subjectExamination { display: block; }
   .desktopSubjectIndex { display: none; }

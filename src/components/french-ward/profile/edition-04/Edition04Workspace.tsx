@@ -29,7 +29,6 @@ export default function Edition04Workspace({ domains, desk, reference }: {
   const [domainId, setDomainId] = useState("ethos");
   const [index, setIndex] = useState(0);
   const [orientation, setOrientation] = useState(0);
-  const [motion, setMotion] = useState(true);
   const [subjectMenu, setSubjectMenu] = useState(false);
   const subjectTrigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -58,7 +57,7 @@ export default function Edition04Workspace({ domains, desk, reference }: {
     subjectTrigger.current?.focus();
   }
 
-  return <div className={styles.workspace} data-motion={motion}>
+  return <div className={styles.workspace}>
     <a className={styles.skip} href="#profile-examination">Skip to institutional domains</a>
     <header className={styles.masthead}>
       <div><strong>FRENCH-WARD</strong><small>INSTITUTIONAL PROFILE · EDITION 04</small></div>
@@ -134,9 +133,6 @@ export default function Edition04Workspace({ domains, desk, reference }: {
               </div>
             </div>
           </details>
-          <button className={styles.motion} type="button" aria-pressed={!motion} onClick={() => setMotion(!motion)}>
-            {motion ? "Stop motion" : "Resume motion"}
-          </button>
         </section>
       </div>
       <div className={styles.examination} id="profile-examination">

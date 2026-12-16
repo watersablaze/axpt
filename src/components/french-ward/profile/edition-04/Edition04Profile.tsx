@@ -1,5 +1,6 @@
 import { domains, edition04, type ProfileDomain } from "@/domains/institutions/french-ward/profileEdition04/composition";
 import Edition04Workspace from "./Edition04Workspace";
+import styles from "./edition04.module.css";
 
 import type { projectDocumentaryCollection } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
 
@@ -16,8 +17,8 @@ function EditorialBlock({ block }: { block: Block }) {
       <div key={index}><dt>{term}</dt><dd>{block.items[index * 2 + 1]}</dd></div>
     ))}</dl>;
   }
-  const Tag = block.kind;
-  return <Tag>{block.items.map((item, index) => <li key={index}>{item}</li>)}</Tag>;
+  const Tag = block.kind === "mineral-register" ? "ul" : block.kind;
+  return <Tag className={block.kind === "mineral-register" ? styles.mineralRegister : undefined} role={block.kind === "mineral-register" ? "list" : undefined}>{block.items.map((item, index) => <li key={index}>{item}</li>)}</Tag>;
 }
 
 export default function Edition04Profile({ documents }: { documents: Documents }) {
