@@ -3,6 +3,16 @@
 import { useRef, useState, type ReactNode } from "react";
 import styles from "./edition04.module.css";
 
+const domainInscriptions: Readonly<Record<string, string>> = {
+  ethos: "Institutional foundation",
+  verification: "Institutional foundation",
+  relations: "Institutional relationships",
+  desk: "The Institutional Record",
+  leadership: "Institutional representation",
+  presence: "Purpose in practice",
+  source: "The Integrity of Standing",
+};
+
 type DomainPanel = {
   id: string;
   title: string;
@@ -12,9 +22,10 @@ type DomainPanel = {
 
 export default function Edition04Workspace({ domains, desk, reference }: {
   domains: readonly DomainPanel[];
-  desk: ReactNode;
+  desk: readonly { reference: string; title: string; version: number; href: string }[];
   reference: string;
 }) {
+  const [documentReference, setDocumentReference] = useState<string>();
   const [domainId, setDomainId] = useState("ethos");
   const [index, setIndex] = useState(0);
   const [orientation, setOrientation] = useState(0);
@@ -25,9 +36,13 @@ export default function Edition04Workspace({ domains, desk, reference }: {
   const signal = useRef<HTMLDetailsElement>(null);
   const domain = domains.find(item => item.id === domainId) ?? domains[0];
   const subject = domain.subjects[index];
+  const record = desk.find(entry => entry.reference === documentReference) ?? desk[0];
 
   function focusPanel() {
-    requestAnimationFrame(() => panel.current?.focus());
+    requestAnimationFrame(() => {
+      panel.current?.scrollIntoView({ block: "start" });
+      panel.current?.focus({ preventScroll: true });
+    });
   }
 
   function examine(id: string) {
@@ -69,7 +84,7 @@ export default function Edition04Workspace({ domains, desk, reference }: {
           </div>
           <nav className={styles.orientation} aria-label="Institutional orientation">
             <p className={styles.eyebrow}>Institutional orientation</p>
-            <div className={styles.orientationChoices} role="group" aria-label="Orientation selections">
+            <div className={styles.orientationChoices} data-orientation={orientation} role="group" aria-label="Orientation selections">
               {["Standing", "Relationships", "Records"].map((label, number) => (
                 <button key={label} type="button" aria-pressed={orientation === number}
                   onClick={() => setOrientation(number)}>0{number + 1} · {label}</button>
@@ -83,28 +98,29 @@ export default function Edition04Workspace({ domains, desk, reference }: {
                 <button type="button" onClick={() => examine("verification")}>Examine institutional identity →</button>
               </>}
               {orientation === 1 && <>
-                <small>Institutional relationships</small>
+                <small>Entrusted relationships</small>
                 <strong>Origin &amp; Cooperation</strong>
                 <span>Coopérative de Bafoula · Mali<br />Komaas Network · Southern Africa</span>
-                <button type="button" onClick={() => examine("relations")}>Examine commercial relations →</button>
+                <button type="button" onClick={() => examine("relations")}>Examine our relationships →</button>
               </>}
               {orientation === 2 && <>
-                <small>Institutional records</small>
+                <small>Institutional record</small>
                 <strong>Document Desk</strong>
-                <span>Governing instruments</span>
-                <button type="button" onClick={() => examine("desk")}>Enter Document Desk →</button>
+                <span>Governing instruments<br />Authorized institutional publications</span>
+                <button type="button" onClick={() => examine("desk")}>Enter documentary environment →</button>
               </>}
             </div>
           </nav>
         </section>
         <section id="edition04-source" className={styles.signal} aria-label="Authority Signal">
+          <div className={styles.signalRail} aria-hidden="true" />
           <details ref={signal} onKeyDown={event => {
             if (event.key !== "Escape" || !signal.current?.open) return;
             signal.current.open = false;
             signal.current.querySelector("summary")?.focus();
           }}>
             <summary>
-              <span className={styles.eyebrow}>Source Authority</span>
+              <span className={styles.signalAnchor}><i aria-hidden="true" /> <span className={styles.eyebrow}>Source Authority</span></span>
               <strong>The source remains the source.</strong>
               <span className={styles.openSignal}>Open declaration +</span>
               <span className={styles.closeSignal}>Close declaration ×</span>
@@ -139,6 +155,7 @@ export default function Edition04Workspace({ domains, desk, reference }: {
             onClick={() => examine(item.id)}>{item.title}</button>)}
         </nav>
         <section className={styles.panel} ref={panel} tabIndex={-1} aria-labelledby="edition04-domain">
+          <p className={styles.eyebrow}>{domainInscriptions[domain.id]}</p>
           <h2 id="edition04-domain">{domain.title}</h2>
           {subject ? <>
             <div className={styles.subjects} role="group" aria-label="Subject navigation" onKeyDown={event => {
@@ -195,7 +212,28 @@ export default function Edition04Workspace({ domains, desk, reference }: {
           </> : <>
             <p>Examine institutional instruments and publications made available according to your established authorization.</p>
             <p>Each record retains its own identity, provenance and publication edition.</p>
-            {desk}
+            <div className={styles.documentDesk}>
+              <section aria-labelledby="desk-collection">
+                <h3 id="desk-collection">Available Collection</h3>
+                {desk.length ? <ul>{desk.map(entry => <li key={entry.reference}>
+                  <button type="button" aria-pressed={record?.reference === entry.reference}
+                    onClick={() => setDocumentReference(entry.reference)}>
+                    <strong>{entry.title}</strong><small>{entry.reference}</small>
+                  </button>
+                </li>)}</ul> : <p>No documentary records are available for this access.</p>}
+              </section>
+              {record && <section aria-labelledby="desk-examination" className={styles.documentRecord}>
+                <h3 id="desk-examination">Documentary Examination</h3>
+                <div aria-live="polite">
+                  <h4>{record.title}</h4>
+                  <dl><dt>Institutional reference</dt><dd>{record.reference}</dd>
+                    <dt>Publication {record.version > 1 && record.reference === "FW-TOV-2026-001" ? "revision" : "edition"}</dt>
+                    <dd>{String(record.version).padStart(2, "0")}</dd></dl>
+                </div>
+                <a href={record.href} target="_blank" rel="noopener noreferrer">Open authorized record ↗</a>
+                <p>Opens in a new tab. Return here to continue examining the collection.</p>
+              </section>}
+            </div>
             <button type="button" onClick={() => examine("presence")}>Return to Commercial Presence →</button>
           </>}
         </section>

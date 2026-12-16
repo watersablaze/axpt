@@ -1,6 +1,6 @@
 import { atelierPrisma } from "@/domains/instruments/atelier/db";
 import { atelierWhere, getEdition, isIssued } from "@/domains/instruments/atelier/commands";
-import { publicationDigest } from "@/domains/instruments/atelier/nativeContent";
+import { publicationDigest, readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { requirePublicationExecutor } from "../publicationDecision";
 import { expectedProfile04Digest, profile04CompositionDigest, profile04Edition, profile04NativePayload, profile04Reference } from "./issuedIdentity";
 import type { Prisma } from "@axpt/source-authority-join";
@@ -84,5 +84,46 @@ export async function prepareStudioProfile04(executorId: string) {
       streamType: "FrenchWardProfileEdition", streamId: version.id, eventType: "PROFILE_EDITION_04_PREPARED",
       payload: { actorUserId: executorId, profile04CompositionDigest, digest, instrumentId: instrument.id },
     } });
+  }, { isolationLevel: "Serializable" });
+}
+
+export const profile04DraftBeforePortfolio = "a6fd556f4b358923831aab09ae7ed7b07e22bc85f81e88dcdb994b616f362296";
+
+export async function prepareProfile04PortfolioAmendment(executorId: string, reviewedDigest: string) {
+  return atelierPrisma.$transaction(async tx => {
+    await requirePublicationExecutor(tx, executorId);
+    const edition = await loadStudioProfile04(tx);
+    const prior = edition?.publication;
+    if (!edition || edition.document || !prior || edition.version.status !== "DRAFT" ||
+        edition.version.issuedAt || prior.sealedAt || reviewedDigest !== profile04DraftBeforePortfolio ||
+        prior.digest !== reviewedDigest) throw new Error("Exact unissued P04 draft required");
+
+    const existingDecision = await tx.domainEvent.findUnique({
+      where: { id: "fw-publication-decision:ISSUE_PROFILE_ED04:" + edition.version.id },
+      select: { id: true },
+    });
+    if (existingDecision) throw new Error("Existing issuance decision requires governing reconciliation");
+
+    const previousPayload = readNativePayload(prior);
+    const payload = profile04NativePayload({
+      instrumentId: edition.instrument.id, versionId: edition.version.id,
+      title: edition.instrument.title, origin: edition.origin.displayName,
+    });
+    const digest = publicationDigest(payload);
+    const updated = await tx.instrumentNativePublication.updateMany({
+      where: { versionId: edition.version.id, digest: prior.digest, revision: prior.revision, sealedAt: null },
+      data: { payload, digest, revision: { increment: 1 } },
+    });
+    if (updated.count !== 1) throw new Error("Prepared draft changed. Review it again.");
+    await tx.domainEvent.create({ data: {
+      streamType: "FrenchWardProfileEdition", streamId: edition.version.id,
+      eventType: "PROFILE_EDITION_04_PORTFOLIO_AMENDMENT_PREPARED",
+      payload: {
+        actorUserId: executorId, previousDigest: prior.digest, previousRevision: prior.revision,
+        previousProfile: prior.profile, previousPayload, digest, compositionDigest: profile04CompositionDigest,
+        revision: prior.revision + 1,
+      },
+    } });
+    return { digest, compositionDigest: profile04CompositionDigest };
   }, { isolationLevel: "Serializable" });
 }

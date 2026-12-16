@@ -500,6 +500,16 @@ export const domains: readonly ProfileDomain[] = [
             "text": "We seek to translate realized economic value into enduring capacity and opportunity."
           }
         ]
+      },
+      {
+        "id": "mineral-portfolio",
+        "title": "Mineral Portfolio",
+        "blocks": [
+          { "kind": "h3", "text": "Mineral Portfolio" },
+          { "kind": "p", "text": "French-Ward's commercial field encompasses precious metals, gemstones, industrial minerals and strategic mineral resources." },
+          { "kind": "p", "text": "Gold · Diamonds · Coal · Chrome · Lithium · Rare Earth Minerals" },
+          { "kind": "p", "text": "Our engagement is grounded in institutional relationships, respect for source authority and the responsible coordination of international commercialization." }
+        ]
       }
     ]
   },

@@ -37,5 +37,5 @@ export default function Edition04Profile({ documents }: { documents: Documents }
       content: subject.blocks.map((block, index) => <EditorialBlock key={index} block={block} />),
     })),
   }));
-  return <Edition04Workspace domains={panels} desk={list(documents)} reference={edition04.resource.resourceReference} />;
+  return <Edition04Workspace domains={panels} desk={documents} reference={edition04.resource.resourceReference} />;
 }
