@@ -8,12 +8,39 @@ import { loadStudioProfile04, prepareStudioProfile04, issuedStudioProfile04, pre
 import { tovRevision04Available, withdrawTovRevision04 } from "@/domains/institutions/french-ward/tovStanding";
 import { edition04 } from "@/domains/institutions/french-ward/profileEdition04/composition";
 import { documentaryCatalog, projectDocumentaryCollection, readAssociations, resolveDocumentaryBinding } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
+import { changeDocumentaryPlacement } from "@/domains/institutions/french-ward/profileEdition04/documentaryCommands";
 import { invitationSender } from "@/domains/instruments/atelier/correspondenceTransport";
 import InvitationComposer from "../[id]/invitation/[grantId]/InvitationComposer";
 import styles from "../atelier.module.css";
 import { field, requireAtelierOperator } from "../operator";
 
 const path = "/admin/instruments/atelier/profile-edition-04";
+
+const approvedDeskPlacements = [
+  { reference: "FW-TOV-2026-001", version: 4, position: 1 },
+  { reference: "FW-AOI-2024-001", version: 1, position: 2 },
+] as const;
+
+async function addDeskPlacement(editionDigest: string, form: FormData) {
+  "use server";
+  const actor = await requireAtelierOperator();
+  const approved = approvedDeskPlacements.find(item => item.reference === field(form, "reference"));
+  const entry = approved && documentaryCatalog.find(item =>
+    item.reference === approved.reference && item.version === approved.version);
+  if (!approved || !entry || field(form, "confirmPlacement") !== "yes" ||
+      (await issuedStudioProfile04())?.digest !== editionDigest) {
+    redirect(path + "?placement=refused#documentary-collection");
+  }
+  try {
+    await changeDocumentaryPlacement(actor, {
+      action: "ADD", context: "desk", reference: entry.reference, position: approved.position,
+      revision: 0, digest: field(form, "bindingDigest"), versionId: field(form, "bindingVersionId"),
+    });
+  } catch {
+    redirect(path + "?placement=refused#documentary-collection");
+  }
+  redirect(path + "?placement=saved#documentary-collection");
+}
 
 async function execute(operation: "prepare" | "issue" | "withdraw" | "grant" | "amend", form: FormData) {
   "use server";
@@ -54,10 +81,10 @@ async function dispatch(grantId: string, digest: string, deliveryKey: string, em
 export const dynamic = "force-dynamic";
 
 export default async function PublicationOperations({ searchParams }: {
-  searchParams: Promise<{ recipient?: string; delivery?: string }>;
+  searchParams: Promise<{ recipient?: string; delivery?: string; placement?: string }>;
 }) {
   const actor = await requireAtelierOperator();
-  const { recipient, delivery } = await searchParams;
+  const { recipient, delivery, placement } = await searchParams;
   const email = typeof recipient === "string" && recipient.length <= 254 ? recipient.trim().toLowerCase() : "";
   const [edition, issued, available] = await Promise.all([loadStudioProfile04(), issuedStudioProfile04(), tovRevision04Available()]);
   const needsAmendment = edition?.version.status === "DRAFT" && edition.publication?.digest === profile04DraftBeforeFinalCorrections.digest &&
@@ -93,6 +120,16 @@ export default async function PublicationOperations({ searchParams }: {
     });
     return { entry, latest, eligible: desk.some(item => item.reference === entry.reference) };
   }))).flatMap(item => item ? [item] : []) : [];
+  const deskRows = issued ? (await readAssociations(atelierPrisma, true))
+    .filter(row => row.contextKey === "desk") : [];
+  const approvedDesk = issued ? await Promise.all(approvedDeskPlacements.flatMap(approved => {
+    const entry = documentaryCatalog.find(item => item.reference === approved.reference && item.version === approved.version);
+    if (!entry) return [];
+    return [resolveDocumentaryBinding(atelierPrisma, entry).then(binding => ({
+      approved, entry, binding, row: deskRows.find(row => row.publicationReference === entry.reference &&
+        row.publicationVersion === entry.version && row.publicationKind === entry.kind),
+    }))];
+  })) : [];
   const choices = documents.filter(item => !item.eligible);
   return <main className={styles.workspace}>
     <Link href="/admin/instruments/atelier">Instrument Register</Link>
@@ -117,6 +154,26 @@ export default async function PublicationOperations({ searchParams }: {
       <button>{edition?.publication ? "Execute authorized issuance" : "Prepare exact draft"}</button>
     </form>}
     </section>
+    {issued && <section id="documentary-collection">
+      <h2>Edition 04 Document Desk</h2>
+      {placement === "saved" && <p role="status">Desk placement saved.</p>}
+      {placement === "refused" && <p role="alert">Desk placement refused. Review the publication binding and current standing.</p>}
+      <ol>{approvedDesk.map(({ approved, entry, binding, row }) => <li key={entry.reference}>
+        <h3>{entry.title}</h3>
+        <p>{entry.reference} · Version {entry.version} · Approved position {approved.position}</p>
+        <p>{row ? `${row.removedAt ? "Removed" : "Active"} · Position ${row.position} · Revision ${row.rowRevision}` : "No placement"}</p>
+        <p>{binding ? <>Eligible binding · <code>{binding.digest}</code></> : "Exact publication binding unavailable."}</p>
+        {row && binding && (row.publicationDigest !== binding.digest || row.instrumentVersionId !== binding.versionId) &&
+          <p>Recorded placement binding differs from the current publication.</p>}
+        {!row && binding && <form action={addDeskPlacement.bind(null, issued.digest)}>
+          <input type="hidden" name="reference" value={entry.reference} />
+          <input type="hidden" name="bindingDigest" value={binding.digest} />
+          <input type="hidden" name="bindingVersionId" value={binding.versionId ?? ""} />
+          <label><input type="checkbox" name="confirmPlacement" value="yes" required /> Confirm this exact Document Desk placement</label>{" "}
+          <button>Add {entry.title} to Document Desk</button>
+        </form>}
+      </li>)}</ol>
+    </section>}
     <section id="reception">
       <h2>Standalone reception</h2>
       {!issued ? <p>Reception becomes available after governed issuance of the exact Edition 04 publication.</p> : <>
