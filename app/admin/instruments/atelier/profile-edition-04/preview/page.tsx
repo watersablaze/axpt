@@ -6,7 +6,7 @@ import { atelierPrisma } from "@/domains/instruments/atelier/db";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { projectDocumentaryCollection } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
 import { expectedProfile04Digest } from "@/domains/institutions/french-ward/profileEdition04/issuedIdentity";
-import { loadStudioProfile04, profile04DraftBeforePortfolio } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import { loadStudioProfile04, profile04DraftBeforeFinalCorrections } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
 import { requireAtelierOperator } from "../../operator";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,8 @@ export default async function PreviewInstitutionalExperience({ searchParams }: {
   if (!edition || !publication || publication.digest !== digest ||
       (!documentary && (edition.version.status !== "DRAFT" || edition.version.issuedAt || publication.sealedAt)) ||
       (publication.digest !== expectedProfile04Digest(edition) &&
-        !(documentary && publication.digest === profile04DraftBeforePortfolio))) notFound();
+        !(documentary && publication.digest === profile04DraftBeforeFinalCorrections.digest &&
+          publication.revision === profile04DraftBeforeFinalCorrections.revision))) notFound();
   let content;
   try {
     content = readNativePayload(publication);

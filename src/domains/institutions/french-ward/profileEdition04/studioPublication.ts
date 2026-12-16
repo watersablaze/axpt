@@ -87,16 +87,19 @@ export async function prepareStudioProfile04(executorId: string) {
   }, { isolationLevel: "Serializable" });
 }
 
-export const profile04DraftBeforePortfolio = "a6fd556f4b358923831aab09ae7ed7b07e22bc85f81e88dcdb994b616f362296";
+export const profile04DraftBeforeFinalCorrections = {
+  digest: "2444d1b9a21d2ba3eabd7f6ebba1da9ef68f9ed5a2ae5b179720e0ca33d00f12",
+  revision: 2,
+} as const;
 
-export async function prepareProfile04PortfolioAmendment(executorId: string, reviewedDigest: string) {
+export async function prepareProfile04FinalCorrections(executorId: string, reviewedDigest: string) {
   return atelierPrisma.$transaction(async tx => {
     await requirePublicationExecutor(tx, executorId);
     const edition = await loadStudioProfile04(tx);
     const prior = edition?.publication;
     if (!edition || edition.document || !prior || edition.version.status !== "DRAFT" ||
-        edition.version.issuedAt || prior.sealedAt || reviewedDigest !== profile04DraftBeforePortfolio ||
-        prior.digest !== reviewedDigest) throw new Error("Exact unissued P04 draft required");
+        edition.version.issuedAt || prior.sealedAt || reviewedDigest !== profile04DraftBeforeFinalCorrections.digest ||
+        prior.digest !== reviewedDigest || prior.revision !== profile04DraftBeforeFinalCorrections.revision) throw new Error("Exact unissued P04 draft required");
 
     const existingDecision = await tx.domainEvent.findUnique({
       where: { id: "fw-publication-decision:ISSUE_PROFILE_ED04:" + edition.version.id },
@@ -117,7 +120,7 @@ export async function prepareProfile04PortfolioAmendment(executorId: string, rev
     if (updated.count !== 1) throw new Error("Prepared draft changed. Review it again.");
     await tx.domainEvent.create({ data: {
       streamType: "FrenchWardProfileEdition", streamId: edition.version.id,
-      eventType: "PROFILE_EDITION_04_PORTFOLIO_AMENDMENT_PREPARED",
+      eventType: "PROFILE_EDITION_04_FINAL_CORRECTIONS_PREPARED",
       payload: {
         actorUserId: executorId, previousDigest: prior.digest, previousRevision: prior.revision,
         previousProfile: prior.profile, previousPayload, digest, compositionDigest: profile04CompositionDigest,
