@@ -37,6 +37,7 @@ function getSafeDestination() {
       /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requested) ||
       [
         '/french-ward/profile',
+        '/french-ward/profile/edition-04',
         '/french-ward',
         '/french-ward/home',
         '/french-ward/orientation',
@@ -214,7 +215,7 @@ export default function LoginPage() {
           : (requestedPath === '/french-ward/instruments/gsam-sco' || requestedPath === JVC_REVIEW_PATH)
           ? requestedDestination
           :
-        requestedPath === '/french-ward/profile'
+        (requestedPath === '/french-ward/profile' || requestedDestination === '/french-ward/profile/edition-04')
           ? requestedDestination
           : data.audience === 'FRENCH_WARD_GOVERNING'
             ? (

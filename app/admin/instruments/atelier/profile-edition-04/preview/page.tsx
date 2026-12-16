@@ -6,7 +6,8 @@ import { atelierPrisma } from "@/domains/instruments/atelier/db";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { projectDocumentaryCollection } from "@/domains/institutions/french-ward/profileEdition04/documentaryCollection";
 import { expectedProfile04Digest } from "@/domains/institutions/french-ward/profileEdition04/issuedIdentity";
-import { loadStudioProfile04, profile04DraftBeforeFinalCorrections } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import { issuedStudioProfile04, loadStudioProfile04, profile04DraftBeforeFinalCorrections } from "@/domains/institutions/french-ward/profileEdition04/studioPublication";
+import styles from "../../atelier.module.css";
 import { requireAtelierOperator } from "../../operator";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,10 @@ export default async function PreviewInstitutionalExperience({ searchParams }: {
   const publication = edition?.publication;
   const documentary = view === "documentary";
   if (view !== undefined && !documentary) notFound();
+  const draft = edition?.version.status === "DRAFT" && !edition.version.issuedAt && !publication?.sealedAt;
+  const issued = draft ? null : await issuedStudioProfile04();
   if (!edition || !publication || publication.digest !== digest ||
-      (!documentary && (edition.version.status !== "DRAFT" || edition.version.issuedAt || publication.sealedAt)) ||
+      (!documentary && !draft && issued?.digest !== digest) ||
       (publication.digest !== expectedProfile04Digest(edition) &&
         !(documentary && publication.digest === profile04DraftBeforeFinalCorrections.digest &&
           publication.revision === profile04DraftBeforeFinalCorrections.revision))) notFound();
@@ -48,10 +51,10 @@ export default async function PreviewInstitutionalExperience({ searchParams }: {
     : [];
 
   return <>
-    <aside aria-label="Administrator preview" style={{ padding: "1rem" }}>
+    <aside aria-label="Administrator preview" className={styles.workspace}>
       <Link href="/admin/instruments/atelier/profile-edition-04">Return to Edition 04 operations</Link>
       <h1>Preview Institutional Experience</h1>
-      <p>Prepared draft · <code style={{ overflowWrap: "anywhere" }}>{publication.digest}</code></p>
+      <p>{issued ? "Issued recipient eligibility preview" : "Prepared draft"} · <code style={{ overflowWrap: "anywhere" }}>{publication.digest}</code></p>
       <form>
         <input type="hidden" name="digest" value={publication.digest} />
         <label>Desk recipient email <input name="recipient" type="email" maxLength={254} /></label>{" "}
