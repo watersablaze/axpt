@@ -60,6 +60,7 @@ export async function sendInstitutionalAccessNoticeWithClient(
     render: () => { subject: string; text: string; html: string };
     onStage?: (stage: "claim" | "grant-recheck" | "provider" | "outcome") => void;
     sealProfileComposition?: boolean;
+    revalidatePublication?: () => Promise<boolean>;
     sealedCorrespondence?: { version: number; iv: string; tag: string; ciphertext: string };
   },
 ) {
@@ -218,7 +219,8 @@ export async function sendInstitutionalAccessNoticeWithClient(
     select: { id: true },
   });
 
-  if (!liveGrant || (input.scopedActor && !await canAdministerFrenchWardProfile(client, input.scopedActor))) {
+  if (!liveGrant || (input.scopedActor && !await canAdministerFrenchWardProfile(client, input.scopedActor)) ||
+      (resource.revalidatePublication && !await resource.revalidatePublication().catch(() => false))) {
     resource.onStage?.("outcome");
     // No message was sent. Close the claim and retain operator provenance.
     await client.$transaction(async (tx: Pick<
