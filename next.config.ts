@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
 
   outputFileTracingIncludes: {
+    "/admin/chambers/komaas/manifesto": [
+      "./private-assets/ecn/edition-01.md",
+    ],
     // Custody stages the pinned edition before building a protected artifact.
     "/french-ward/loe-intake/\\[reference\\]": [
       "./private-assets/ecn/edition-01.md",
