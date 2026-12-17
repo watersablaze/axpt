@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import ReadingContents from "./ReadingContents";
 import styles from "./desk.module.css";
 
-export default function DocumentDesk({ title, origin, reference, edition, profile = "FORMAL", instrumental = false, contents = [], pdfHref, previewBack, embedded = false, children, supportingFiles }: {
-  title: string; origin: string; reference: string; edition: number; profile?: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; instrumental?: boolean;
+export default function DocumentDesk({ title, subtitle, origin, reference, edition, profile = "FORMAL", instrumental = false, contents = [], pdfHref, previewBack, embedded = false, children, supportingFiles }: {
+  title: string; subtitle?: string; origin: string; reference: string; edition: number; profile?: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; instrumental?: boolean;
   contents?: { id: string; title: string }[]; pdfHref?: string; previewBack?: string; embedded?: boolean; children?: ReactNode; supportingFiles?: ReactNode;
 }) {
   const documentary = profile === "DOCUMENTARY";
@@ -36,6 +36,7 @@ export default function DocumentDesk({ title, origin, reference, edition, profil
                 <span>AXPT / I—STUDIO</span>
               </div>
               <h1>{title}</h1>
+              {subtitle && <p className={styles.contractSubtitle}>{subtitle}</p>}
               <dl className={styles.instrumentIdentity}>
                 <div>
                   <dt>Instrument reference</dt>

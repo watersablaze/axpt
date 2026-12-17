@@ -11,16 +11,19 @@ export default function NativePublication({ content, profile, pdfHref, previewBa
     content.reference === "FW-CR-2026-001" ||
     content.reference === "FW-SCO-2026-001";
   const documentary = profile === "DOCUMENTARY";
+  const first = content.blocks[0];
+  const heading = documentary && first?.type === "byline" && first.subtitle ? first : null;
   const sectionTitles = new Map<number, string>();
   content.blocks.forEach((block, index) => {
     if (block.type === "section") sectionTitles.set(index, documentary && !/^\d+[.)\s/]/u.test(block.text)
       ? (sectionTitles.size + 1) + ". " + block.text : block.text);
   });
   return (
-    <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
+    <DocumentDesk title={heading?.text ?? content.title} subtitle={heading?.subtitle} origin={content.origin} reference={content.reference} edition={content.edition}
       profile={profile} instrumental={instrumental} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded} supportingFiles={supportingFiles}
       contents={Array.from(sectionTitles, ([index, title]) => ({ id: "section-" + index, title }))}>
       {content.blocks.map((block, index) => {
+        if (index === 0 && heading) return null;
         const rendered = (() => {
           switch (block.type) {
             case "section": {

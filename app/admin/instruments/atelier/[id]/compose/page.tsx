@@ -67,7 +67,7 @@ export default async function ComposePage({ params, searchParams }: {
   const reviews = await listPreliminaryReviews(id);
   const canAuthorize = draft && publication?.mode === "NATIVE" && !document;
   const preliminary = (canAuthorize || reviews.length > 0) && <section>
-    <h2>Preliminary review access</h2>
+
     {canAuthorize && <form action={authorizeReview.bind(null, id, number, publication.revision, publication.digest)}>
       <p>Share saved draft revision {publication.revision}. Content SHA-256 <code>{publication.digest}</code></p>
       <label>Recipient name <input name="name" maxLength={191} required /></label>
@@ -106,11 +106,11 @@ export default async function ComposePage({ params, searchParams }: {
             } } : undefined}
             savedPreviewHref={publication ? atelierPresentationPreview(id, number) : undefined}
             needsDocumentBinding={Boolean(document && publication?.mode === "HYBRID" && !readyToIssue(edition))}
-            savedReview={savedReview} action={saveComposition.bind(null, id, number)} />
+            savedReview={savedReview} preliminaryReview={preliminary} action={saveComposition.bind(null, id, number)} />
         </>
       )}
       {!draft && savedReview}
-      {preliminary}
+      {!draft && preliminary && <details><summary>Preliminary review access</summary>{preliminary}</details>}
     </main>
   );
 }
