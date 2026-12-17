@@ -1,17 +1,204 @@
 .scroll {
-  background: #162c25;
-  color: #fff2d7;
-  padding: clamp(1.25rem, 6vw, 6rem);
-  font: 1.125rem/1.75 Georgia, serif;
+  --paper: #f3efdf;
+  --glass: #bed9ce;
+  --rule: #759087;
+  --forest: #102720;
+  --sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  background: var(--forest);
+  color: var(--paper);
+  font: clamp(1.075rem, 1.45vw, 1.3rem)/1.7 Georgia, serif;
   overflow-wrap: anywhere;
 }
-.scroll header, .scroll form { max-width: 42rem; margin-inline: auto; }
-.scroll header { padding-block: clamp(2rem, 12vw, 10rem); }
-.scroll h1 { font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.05; }
-.scroll section { margin-block: 3rem; }
-.movement { border-block-start: 1px solid #b8935b; padding-block-start: 2rem; }
-.scroll label { display: flex; gap: .65rem; align-items: start; min-height: 2.75rem; margin-top: 1.25rem; }
-.scroll input { accent-color: #e2ba7f; margin-top: .5rem; }
-.scroll :focus-visible { outline: 3px solid #e2ba7f; outline-offset: 4px; }
-.confirm button { color: #162c25; background: #ffe0ac; padding: .65rem 1rem; font: inherit; border: 0; }
-.confirm button:disabled { background: #dfd4bc; }
+
+.hero {
+  display: grid;
+  align-content: center;
+  gap: clamp(1.5rem, 4vw, 4.75rem);
+  min-height: min(45rem, 92svh);
+  padding: clamp(2rem, 7vw, 7rem) clamp(1.25rem, 8vw, 9rem);
+  background: radial-gradient(ellipse at 82% 98%, #31594f 0%, transparent 64%),
+    linear-gradient(135deg, #102720, #1a352e);
+  border-block-end: 1px solid var(--rule);
+}
+
+.hero h1 {
+  margin: 0;
+  padding-block: .25em .18em;
+  border-block: 1px solid var(--rule);
+  font: 660 clamp(2.8rem, 11.5vw, 12rem)/.92 var(--sans);
+  letter-spacing: -.085em;
+  text-wrap: balance;
+}
+
+.heroCopy {
+  width: min(100%, 37rem);
+  justify-self: end;
+  padding-inline-start: clamp(1rem, 3vw, 2.75rem);
+  border-inline-start: 1px solid var(--rule);
+}
+
+.subtitle {
+  margin: 0 0 1.05rem;
+  color: var(--glass);
+  font: 650 .76rem/1.4 var(--sans);
+  letter-spacing: .19em;
+}
+
+.introduction > p {
+  margin: .75rem 0 0;
+  font-size: clamp(1.45rem, 2.6vw, 2.7rem);
+  line-height: 1.16;
+}
+
+.introduction > p + p {
+  font-size: clamp(1rem, 1.65vw, 1.35rem);
+  color: var(--glass);
+}
+
+.preview {
+  margin: 1.35rem 0 0;
+  color: var(--glass);
+  font: .75rem/1.3 var(--sans);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 44rem);
+  align-items: start;
+  gap: clamp(2rem, 8vw, 8rem);
+  width: min(100%, 86rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 6rem) clamp(1.25rem, 5vw, 5rem);
+}
+
+.navigator {
+  position: sticky;
+  top: 1.25rem;
+  z-index: 2;
+  min-width: 0;
+  max-height: calc(100dvh - 2.5rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border-block-start: 1px solid var(--rule);
+  background: #142e26;
+  font: .79rem/1.3 var(--sans);
+  scrollbar-width: thin;
+}
+
+.navigatorHeader > span, .navigatorHeader > button {
+  color: var(--paper);
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+
+.navigatorHeader > button { display: none; }
+.position {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .36rem .5rem;
+  margin-block: .75rem 1rem;
+  color: var(--glass);
+  font-size: .72rem;
+}
+.position progress { grid-column: 1 / -1; width: 100%; height: .35rem; accent-color: var(--glass); }
+.navigator ul { margin: 0; padding: 0; list-style: none; }
+.navigator a {
+  display: block;
+  padding: .42rem .55rem;
+  border-inline-start: 2px solid transparent;
+  color: var(--glass);
+  text-decoration: none;
+}
+.navigator li[data-nested="true"] a { padding-inline-start: 1.1rem; font-size: .72rem; }
+.navigator a:hover, .navigator a[aria-current="location"] {
+  border-inline-start-color: var(--glass);
+  color: var(--paper);
+  background: #29483f;
+}
+
+.manuscript { min-width: 0; }
+.manuscript section { scroll-margin-block-start: 6rem; }
+.chapter, .movement, .principle {
+  margin-block-end: clamp(3.5rem, 9vw, 8rem);
+  padding-block-start: clamp(1.15rem, 3vw, 2.25rem);
+  border-block-start: 1px solid var(--rule);
+}
+.manuscript h2, .manuscript h3 { margin: 0 0 1.4rem; font-weight: 400; text-wrap: balance; }
+.manuscript h2 {
+  font-family: var(--sans);
+  font-size: clamp(2.2rem, 5.2vw, 5.5rem);
+  font-weight: 640;
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+.manuscript h3 { font-size: clamp(1.65rem, 3.3vw, 3rem); line-height: 1.1; }
+.manuscript p { margin: 0 0 1.15em; }
+.manuscript p > strong { color: var(--glass); font: 650 .82em/1.5 var(--sans); letter-spacing: .07em; }
+.movement { border-color: var(--glass); }
+.movement > .principle:first-of-type { margin-block-start: clamp(3.5rem, 9vw, 8rem); }
+.movement > .principle:last-of-type { margin-block-end: 0; }
+.principle label {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  min-height: 3rem;
+  margin-top: 1.75rem;
+  padding: .65rem .9rem;
+  border: 1px solid var(--rule);
+  color: var(--glass);
+  font: .84rem/1.4 var(--sans);
+}
+.principle input { flex: none; accent-color: var(--glass); width: 1.15rem; height: 1.15rem; }
+.scroll :focus-visible { outline: 2px solid #f9dfaa; outline-offset: 3px; }
+.confirm { border-block-start: 1px solid var(--glass); padding-block-start: 1.5rem; }
+.confirm p { color: var(--glass); font: .9rem/1.4 var(--sans); }
+.confirm button {
+  background: var(--glass);
+  color: var(--forest);
+  border: 1px solid var(--glass);
+  min-height: 2.75rem;
+  padding: .65rem 1rem;
+  font: 650 .9rem/1.4 var(--sans);
+}
+.confirm button:disabled { background: #304840; color: #d6e1d8; border-color: var(--rule); }
+
+@media (max-width: 780px) {
+  .hero { min-height: min(36rem, 87svh); gap: 2.5rem; }
+  .heroCopy { width: min(100%, 31rem); }
+  .layout { display: block; padding-block-start: 0; }
+  .navigator {
+    top: 0;
+    max-height: none;
+    overflow: visible;
+    margin: 0 -1.25rem 2rem;
+    padding: .65rem 1.25rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .navigatorHeader { display: grid; grid-template-columns: auto minmax(7rem, 12rem); justify-content: space-between; gap: 1rem; }
+  .navigatorHeader > span { display: none; }
+  .navigatorHeader > button {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--rule);
+    padding: .4rem .65rem;
+    background: transparent;
+    font: inherit;
+  }
+  .position { margin: auto 0; }
+  .navigator nav { display: none; }
+  .navigator nav[data-open="true"] {
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: 63dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .5rem 1.25rem 1rem;
+    border-block-end: 1px solid var(--rule);
+    background: #142e26;
+  }
+  .navigator a { min-height: 2.75rem; padding-block: .75rem; }
+  .manuscript section { scroll-margin-block-start: 7rem; }
+}
