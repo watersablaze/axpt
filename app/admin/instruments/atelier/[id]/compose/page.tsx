@@ -20,7 +20,7 @@ async function authorizeReview(id: string, edition: number, revision: number, di
   const actor = await requireAtelierOperator();
   await grantPreliminaryReview(id, edition, actor, {
     revision, digest, email: field(form, "email"), name: field(form, "name"),
-    institution: field(form, "institution"), days: Number(field(form, "days")),
+    institution: field(form, "institution"), days: Number(field(form, "days")), agreement: field(form, "agreement") || undefined,
   });
   redirect(atelierWorkspace(id, edition, "/compose"));
 }
@@ -74,6 +74,11 @@ export default async function ComposePage({ params, searchParams }: {
       <label>Recipient email <input name="email" type="email" maxLength={254} required /></label>
       <label>Institution <input name="institution" maxLength={191} required /></label>
       <label>Access days <input name="days" type="number" min={1} max={30} required /></label>
+      <label>Independent agreement PDF <select name="agreement">
+        <option value="">Native review only</option>
+        {artifacts.filter(item => item.mediaType === "application/pdf" && !item.sealedAt).map(item =>
+          <option key={item.id} value={item.id + ":" + item.sha256}>{item.label} · SHA-256 {item.sha256}</option>)}
+      </select></label>
       <button>Authorize preliminary review</button>
     </form>}
     {reviews.map(review => <div key={review.id}>
