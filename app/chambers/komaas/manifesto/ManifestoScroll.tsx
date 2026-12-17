@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { livingLinePaths } from "./manifestoStudy";
 import styles from "./manifesto-scroll.module.css";
 
-type Section = { title: string; content: ReactNode };
+type Section = { title: string; subtitle?: string; content: ReactNode };
 type Movement = Section & { principles: readonly Section[] };
 type Edition = {
   title: string;
@@ -15,6 +16,15 @@ type Edition = {
   commitment: Section;
   standing: Section;
 };
+
+function LivingLine({ field }: { field: 0 | 1 | 2 }) {
+  return <svg className={styles.livingLine} aria-hidden="true" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="currentColor" strokeLinecap="round">
+      {livingLinePaths[field].map(([path, width, opacity]) =>
+        <path key={path} d={path} strokeWidth={width} opacity={opacity} />)}
+    </g>
+  </svg>;
+}
 
 export default function ManifestoScroll({ edition, draftKey, confirm }: {
   edition: Edition;
@@ -32,6 +42,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const scroll = useRef<HTMLElement>(null);
   const navigationToggle = useRef<HTMLButtonElement>(null);
+  const [resume, setResume] = useState<{ id: string; offset: number } | null>(null);
   const sections = useMemo(() => [
     { id: "origin", title: edition.origin.title },
     { id: "preamble", title: edition.preamble.title },
@@ -53,7 +64,17 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
     if (!article) return;
     const anchors = Array.from(article.querySelectorAll<HTMLElement>("[data-reading-anchor]"));
     const reverseAnchors = [...anchors].reverse();
-    const readingLine = () => Math.min(150, window.innerHeight * 0.3);
+    const readingLine = () => window.innerHeight * 0.3;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fields = Array.from(article.querySelectorAll<HTMLElement>("[data-living-line]"));
+    const arrivals = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (!reducedMotion.matches) entry.target.setAttribute("data-arriving", "");
+        arrivals.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -22% 0px" });
+    anchors.forEach(anchor => arrivals.observe(anchor));
     let frame = 0;
     let measured = false;
     let storageTimer = 0;
@@ -64,7 +85,6 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
       if (!measured) return;
       try {
         if (position) localStorage.setItem(readingKey, JSON.stringify(position));
-        else localStorage.removeItem(readingKey);
       } catch { /* Reading remains available without browser storage. */ }
     }
 
@@ -77,6 +97,14 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
         -bounds.top / Math.max(1, bounds.height - window.innerHeight))));
       const current = progress === 100 ? anchors.at(-1)
         : reverseAnchors.find(anchor => anchor.getBoundingClientRect().top <= line);
+      for (const field of fields) {
+        const rect = field.getBoundingClientRect();
+        if (reducedMotion.matches) field.style.removeProperty("--drift");
+        else if (rect.bottom > 0 && rect.top < window.innerHeight) {
+          const drift = (window.innerHeight / 2 - rect.top - rect.height / 2) * 0.045;
+          field.style.setProperty("--drift", `${Math.max(-30, Math.min(30, drift))}px`);
+        }
+      }
       setActiveSection(current?.id ?? "");
       setReadingProgress(progress);
       position = current ? { id: current.id, offset: Math.max(0, line - current.getBoundingClientRect().top), hash: window.location.hash } : null;
@@ -89,20 +117,18 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
     }
 
     const restore = window.requestAnimationFrame(() => {
-      const reload = performance.getEntriesByType("navigation").some(entry =>
-        (entry as PerformanceNavigationTiming).type === "reload");
-      if (!window.location.hash || reload) {
+      if (!window.location.hash) {
         try {
-          const saved: { id?: string; offset?: number; hash?: string } | null = JSON.parse(localStorage.getItem(readingKey) ?? "null");
+          const saved: { id?: string; offset?: number } | null = JSON.parse(localStorage.getItem(readingKey) ?? "null");
           const anchor = anchors.find(element => element.id === saved?.id);
-          if (anchor && (!window.location.hash || saved?.hash === window.location.hash) && typeof saved?.offset === "number" && Number.isFinite(saved.offset)) {
-            const offset = Math.max(0, Math.min(saved.offset, anchor.getBoundingClientRect().height));
-            window.scrollBy({ top: anchor.getBoundingClientRect().top + offset - readingLine() });
+          if (anchor && typeof saved?.offset === "number" && Number.isFinite(saved.offset)) {
+            setResume({ id: anchor.id, offset: Math.max(0, Math.min(saved.offset, anchor.getBoundingClientRect().height)) });
           }
         } catch { /* An absent or invalid record leaves the scroll at its current position. */ }
       }
       update();
     });
+    reducedMotion.addEventListener("change", scheduleUpdate);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener("pagehide", savePosition);
@@ -115,6 +141,8 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
       window.removeEventListener("pagehide", savePosition);
+      reducedMotion.removeEventListener("change", scheduleUpdate);
+      arrivals.disconnect();
       observer.disconnect();
     };
   }, [readingKey]);
@@ -141,77 +169,89 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
     try { localStorage.setItem(draftKey, JSON.stringify(next)); } catch { /* Optional draft storage. */ }
   }
 
-  function section(id: string, section: Section) {
-    return <section id={id} tabIndex={-1} data-reading-anchor className={styles.chapter}><h2>{section.title}</h2>{section.content}</section>;
+  function passage(id: string, section: Section, ordinal: string, kind: string, field?: 1 | 2, acknowledgement?: ReactNode) {
+    const heading = id.startsWith("principle-")
+      ? <h3>{section.title.replace(/^[IVX]+\. /, "")}</h3>
+      : <h2>{section.title.replace(/^[IVX]+\. /, "")}</h2>;
+    return <section id={id} tabIndex={-1} data-reading-anchor data-living-line={field ? "" : undefined}
+      className={`${styles.passage} ${kind}`}>
+      {field && <LivingLine field={field} />}
+      <div className={styles.chapter}>
+        <span className={styles.ordinal} aria-hidden="true">{ordinal}</span>
+        {heading}
+        {section.subtitle && <p className={styles.subtitle}>{section.subtitle}</p>}
+      </div>
+      <div className={styles.prose}>{section.content}{acknowledgement}</div>
+    </section>;
   }
 
+  const activeTitle = sections.find(section => section.id === activeSection)?.title ?? "Opening";
+  const titleParts = edition.title.split("-");
   return (
     <article className={styles.scroll} ref={scroll}>
-      <header className={styles.hero}>
-        <h1>{edition.title}</h1>
-        <div className={styles.heroCopy}>
-          {edition.subtitle && <p className={styles.subtitle}>{edition.subtitle}</p>}
-          <div className={styles.introduction}>{edition.introduction}</div>
-          {!recipient && <p className={styles.preview}>Edition review preview</p>}
-        </div>
-      </header>
-      <div className={styles.layout}>
-        <aside className={styles.navigator} onKeyDown={event => {
-          if (event.key === "Escape" && navigationOpen) {
-            setNavigationOpen(false);
-            navigationToggle.current?.focus();
+      <div className={styles.bar} onKeyDown={event => {
+        if (event.key === "Escape" && navigationOpen) {
+          setNavigationOpen(false);
+          navigationToggle.current?.focus();
+        }
+      }}>
+        <strong>ECO—NOMMO / 01</strong>
+        <span className={styles.where}>{activeTitle}</span>
+        <button type="button" ref={navigationToggle} aria-expanded={navigationOpen} aria-controls="manifesto-contents"
+          onClick={() => setNavigationOpen(open => !open)}>Index</button>
+        <progress className={styles.track} aria-label="Reading position" value={readingProgress} max={100} />
+        <nav id="manifesto-contents" aria-label="Manifesto contents" hidden={!navigationOpen} className={styles.index}>
+          {sections.map(section => <a key={section.id} href={`#${section.id}`}
+            aria-current={activeSection === section.id ? "location" : undefined}
+            onClick={() => setNavigationOpen(false)}>{section.title}</a>)}
+        </nav>
+      </div>
+      {resume && <div className={styles.resume}>Resume your previous reading position?
+        <button type="button" onClick={() => {
+          const anchor = document.getElementById(resume.id);
+          if (anchor) {
+            anchor.focus({ preventScroll: true });
+            window.scrollBy({ top: anchor.getBoundingClientRect().top + resume.offset - window.innerHeight * 0.3 });
           }
-        }}>
-          <div className={styles.navigatorHeader}>
-            <span>Contents</span>
-            <button type="button" ref={navigationToggle} aria-expanded={navigationOpen}
-              aria-controls="manifesto-contents" onClick={() => setNavigationOpen(open => !open)}>
-              Contents <span aria-hidden="true">{navigationOpen ? "−" : "+"}</span>
-            </button>
-            <div className={styles.position}>
-              <label htmlFor="manifesto-reading-position">Reading position</label>
-              <span aria-hidden="true">{readingProgress}%</span>
-              <progress id="manifesto-reading-position" value={readingProgress} max={100} />
-            </div>
-          </div>
-          <nav id="manifesto-contents" aria-label="Manifesto contents" data-open={navigationOpen}>
-            <ul>
-              {sections.map(section => <li key={section.id} data-nested={"nested" in section && section.nested}>
-                <a href={`#${section.id}`} aria-current={activeSection === section.id ? "location" : undefined}
-                  onClick={() => setNavigationOpen(false)}>{section.title}</a>
-              </li>)}
-            </ul>
-          </nav>
-        </aside>
-        <form className={styles.manuscript} action={recipient ? confirm : undefined}>
-          {section("origin", edition.origin)}
-          {section("preamble", edition.preamble)}
-          {edition.movements.map((movement, movementIndex) => (
-            <section key={movementIndex} id={`movement-${movementIndex + 1}`} tabIndex={-1} data-reading-anchor className={styles.movement}>
-              <h2>{movement.title}</h2>
-              {movement.content}
-              {movement.principles.map((principle, index) => {
-                const ordinal = index + (movementIndex ? edition.movements[0].principles.length : 0);
-                return <section key={ordinal} id={`principle-${ordinal + 1}`} tabIndex={-1} data-reading-anchor className={styles.principle}>
-                  <h3>{principle.title}</h3>
-                  {principle.content}
-                  {recipient && <label>
+          setResume(null);
+        }}>Resume</button>
+      </div>}
+      <header className={styles.hero} data-living-line>
+        <LivingLine field={0} />
+        <p className={styles.eyebrow}>Edition 01{!recipient && " · Administrator review"}</p>
+        <h1 aria-label={edition.title}>{titleParts.length === 2 ? <>{titleParts[0]}-<br />{titleParts[1]}</> : edition.title}</h1>
+        {edition.subtitle && <h2>{edition.subtitle}</h2>}
+        <div className={styles.declaration}>{edition.introduction}</div>
+        <a href="#origin">Begin reading <span aria-hidden="true">↓</span></a>
+      </header>
+      <form className={styles.manuscript} action={recipient ? confirm : undefined}>
+        {passage("origin", edition.origin, "01", styles.foundation)}
+        {passage("preamble", edition.preamble, "02", styles.foundation)}
+        {edition.movements.map((movement, movementIndex) => (
+          <Fragment key={movementIndex}>
+            {passage(`movement-${movementIndex + 1}`, movement, movementIndex ? "08" : "03",
+              `${styles.movement} ${movementIndex ? styles.second : ""}`, movementIndex ? 2 : 1)}
+            {movement.principles.map((principle, index) => {
+              const ordinal = index + (movementIndex ? edition.movements[0].principles.length : 0);
+              return <Fragment key={ordinal}>
+                {passage(`principle-${ordinal + 1}`, principle, principle.title.split(".")[0],
+                  `${styles.principle} ${movementIndex ? styles.second : ""}`, undefined,
+                  recipient && <label className={styles.acknowledgement}>
                     <input type="checkbox" name="principle" value={ordinal + 1} checked={checked.includes(ordinal)}
                       onChange={event => toggle(ordinal, event.currentTarget.checked)} />
                     Acknowledge {principle.title}
-                  </label>}
-                </section>;
-              })}
-            </section>
-          ))}
-          {section("living-commitment", edition.commitment)}
-          {section("our-standing", edition.standing)}
-          {recipient && <section className={styles.confirm}>
-            <p role="status">{checked.length} of 9 principles acknowledged in this browser.</p>
-            <button name="finalConfirmation" value="yes" disabled={checked.length !== 9}>Confirm individual acknowledgement</button>
-          </section>}
-        </form>
-      </div>
+                  </label>)}
+              </Fragment>;
+            })}
+          </Fragment>
+        ))}
+        {passage("living-commitment", edition.commitment, "14", styles.closing)}
+        {passage("our-standing", edition.standing, "15", styles.closing)}
+        {recipient && <section className={styles.confirm}>
+          <p role="status">{checked.length} of 9 principles acknowledged in this browser.</p>
+          <button name="finalConfirmation" value="yes" disabled={checked.length !== 9}>Confirm individual acknowledgement</button>
+        </section>}
+      </form>
     </article>
   );
 }

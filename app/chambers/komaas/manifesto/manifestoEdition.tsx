@@ -1,7 +1,29 @@
-function paragraphs(body: string) {
-  return body.trim().split(/\n\n+/).filter(Boolean).map((text, index) => (
-    <p key={index}>{/^\*\*[^\n]+\*\*$/.test(text) ? <strong>{text.slice(2, -2)}</strong> : text}</p>
-  ));
+import { Fragment } from "react";
+import { ethicalAccents } from "./manifestoStudy";
+import styles from "./manifesto-scroll.module.css";
+
+function paragraphs(body: string, passage?: number) {
+  return body.trim().split(/\n\n+/).filter(Boolean).map((text, index) => {
+    const ranges = passage === undefined ? [] : ethicalAccents[passage]?.[index] ?? [];
+    let cursor = 0;
+    const segments = ranges.map(([start, length]) => {
+      const prefix = text.slice(cursor, start);
+      cursor = start + length;
+      return <Fragment key={start}>{prefix}<strong>{text.slice(start, cursor)}</strong></Fragment>;
+    });
+    return <p key={index} className={passage === 13 && index >= 4 ? styles.refrain : undefined}>
+      {segments}{text.slice(cursor)}
+    </p>;
+  });
+}
+
+function sectionBody(body: string, passage: number) {
+  const trimmed = body.trim();
+  const heading = trimmed.match(/^\*\*([^\n]+)\*\*\n\n/);
+  return {
+    subtitle: heading?.[1],
+    content: paragraphs(heading ? trimmed.slice(heading[0].length) : trimmed, passage),
+  };
 }
 
 export function manifestoEdition(raw: string) {
@@ -11,15 +33,15 @@ export function manifestoEdition(raw: string) {
   const expected = ["FOUNDATIONAL MANIFESTO", "ORIGIN", "PREAMBLE", "MOVEMENT I", "MOVEMENT II", "THE LIVING COMMITMENT", "OUR STANDING"];
   if (parts.length !== 15 || expected.some((label, index) => parts[index * 2 + 1] !== label)) throw Error("ECN_MANUSCRIPT_STRUCTURE_INVALID");
 
-  const section = (index: number) => ({ title: parts[index * 2 + 1], content: paragraphs(parts[index * 2 + 2]) });
+  const section = (index: number) => ({ title: parts[index * 2 + 1], ...sectionBody(parts[index * 2 + 2], ({ 1: 0, 2: 1, 5: 13, 6: 14 } as Record<number, number>)[index]) });
   function movement(index: number, numbering: string[]) {
     const sections = parts[index * 2 + 2].split(/^### (.+)\n/gm);
     if (sections.length !== numbering.length * 2 + 1 ||
         numbering.some((number, i) => !sections[i * 2 + 1].startsWith(number + ". "))) throw Error("ECN_MANUSCRIPT_STRUCTURE_INVALID");
     return {
       title: parts[index * 2 + 1],
-      content: paragraphs(sections[0]),
-      principles: numbering.map((_, i) => ({ title: sections[i * 2 + 1], content: paragraphs(sections[i * 2 + 2]) })),
+      ...sectionBody(sections[0], index === 3 ? 2 : 7),
+      principles: numbering.map((_, i) => ({ title: sections[i * 2 + 1], ...sectionBody(sections[i * 2 + 2], (index === 3 ? 3 : 8) + i) })),
     };
   }
 
