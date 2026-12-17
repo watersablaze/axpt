@@ -7,14 +7,24 @@ import styles from "./loe-invitations.module.css";
 const labels = { subject: "Subject", salutation: "Salutation", message: "Message", closing: "Closing", signature: "Signature" };
 
 export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy, issue }: {
-  recipientName: string; recipientEmail: string; busy: boolean; issue: (draft: InvitationDraft) => void;
+  recipientName: string; recipientEmail: string; busy: boolean; issue: (draft: InvitationDraft, pathway: "standalone" | "manifesto") => void;
 }) {
   const [draft, setDraft] = useState({ ...defaultLoeDraft, salutation: ("Dear " + recipientName).slice(0, 179) + "," });
   const [preview, setPreview] = useState<InvitationDraft>();
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
+  const [pathway, setPathway] = useState<"standalone" | "manifesto">("standalone");
   return <details className={styles.correspondence}>
     <summary>Prepare invitation correspondence</summary>
+    <label>Recipient pathway
+      <select value={pathway} disabled={busy} onChange={event => {
+        setPathway(event.currentTarget.value === "manifesto" ? "manifesto" : "standalone");
+        setConfirmed(false);
+      }}>
+        <option value="standalone">Standalone Letter of Expression</option>
+        <option value="manifesto">Eco-Nommo Manifesto followed by Expression</option>
+      </select>
+    </label>
     <p>To {recipientEmail}. Previewing does not issue an invitation or send email.</p>
     {(Object.keys(labels) as (keyof InvitationDraft)[]).map(field => <label key={field}>
       {labels[field]}
@@ -35,7 +45,7 @@ export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy,
       <pre className={styles.mailPreview}>{loeCorrespondence(preview).text}</pre>
       <label className={styles.confirmIssue}><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={event => setConfirmed(event.target.checked)} />I confirm issuance and email dispatch to this recipient.</label>
-      <button type="button" className={styles.primary} disabled={!confirmed || busy} onClick={() => issue(preview)}>
+      <button type="button" className={styles.primary} disabled={!confirmed || busy} onClick={() => issue(preview, pathway)}>
         {busy ? "Issuing…" : "Approve, issue and send"}
       </button>
     </div>}

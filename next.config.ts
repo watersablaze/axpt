@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
 
   outputFileTracingIncludes: {
+    // Custody stages the pinned edition before building a protected artifact.
+    "/french-ward/loe-intake/\\[reference\\]": [
+      "./private-assets/ecn/edition-01.md",
+    ],
+    "/api/french-ward/home/actions/review-loe": [
+      "./private-assets/ecn/edition-01.md",
+    ],
     "/admin/instruments/french-ward-profile/preview/html": [
       "./package.json",
       "./src/components/french-ward/profile/FrenchWardInstitutionalProfileView.module.css",

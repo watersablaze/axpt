@@ -1,5 +1,7 @@
 "use client";
 
+import ManifestoScroll from "../../../chambers/komaas/manifesto/ManifestoScroll";
+import { manifestoEdition } from "../../../chambers/komaas/manifesto/manifestoEdition";
 import { useState } from "react";
 import { LoeIntakeForm } from "../LoeIntakeForm";
 
@@ -12,8 +14,8 @@ const guidance = {
   signIn: "Your session could not be verified. Sign in again with the account that received the invitation.",
   unavailable: "The invitation could not be opened. Contact your French-Ward reviewer if the issue persists.",
 } as const;
-type Invitation = { ok: true; reference: string; organization: string; recipientEmail: string };
-type OpenInvitation = (credential: string) => Promise<Invitation | { ok: false; reason: keyof typeof guidance }>;
+type Invitation = { ok: true; reference: string; organization: string; recipientEmail: string; manifesto?: { manuscript: string; draftKey: string } };
+type OpenInvitation = (credential: string, confirmation?: { principles: number[]; confirmed: boolean }) => Promise<Invitation | { ok: false; reason: keyof typeof guidance }>;
 
 export default function LoeRecipientClient({ openInvitation }: { openInvitation: OpenInvitation }) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
@@ -28,6 +30,24 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
       <p>Receipt <strong>{receipt}</strong></p>
       <p>French-Ward has received your submission for institutional review.</p>
     </section>;
+
+  if (invitation?.manifesto) {
+    return <>
+      {failure && <p role="alert">{guidance[failure]}</p>}
+      <ManifestoScroll edition={manifestoEdition(invitation.manifesto.manuscript)} draftKey={invitation.manifesto.draftKey}
+        confirm={async form => {
+          setFailure(null);
+          try {
+            const result = await openInvitation(credential, {
+              principles: form.getAll("principle").map(Number),
+              confirmed: form.get("finalConfirmation") === "yes",
+            });
+            if (result.ok) setInvitation(result);
+            else setFailure(result.reason);
+          } catch { setFailure("unavailable"); }
+        }} />
+    </>;
+  }
 
   if (invitation) {
     return <LoeIntakeForm
