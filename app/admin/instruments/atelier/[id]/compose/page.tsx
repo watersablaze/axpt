@@ -1,16 +1,35 @@
 import { artifactApprovalDigest, listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import WorkspaceNavigation from "../WorkspaceNavigation";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { getEdition, isEditableEdition, readyToIssue } from "@/domains/instruments/atelier/commands";
 import { readNativePayload } from "@/domains/instruments/atelier/nativeContent";
 import { atelierEditionNumber, atelierPresentationPreview, atelierRegister, atelierWorkspace } from "@/domains/instruments/atelier/paths";
-import { requireAtelierOperator } from "../../operator";
+import { field, requireAtelierOperator } from "../../operator";
 import { issue, saveComposition } from "../actions";
 import styles from "../../atelier.module.css";
 import canvas from "./canvas.module.css";
 import Composer from "./Composer";
+
+import { grantPreliminaryReview, listPreliminaryReviews, revokePreliminaryReview } from "@/domains/instruments/atelier/preliminaryReview";
+import { preliminaryReviewPath } from "@/domains/instruments/atelier/paths";
+
+async function authorizeReview(id: string, edition: number, revision: number, digest: string, form: FormData) {
+  "use server";
+  const actor = await requireAtelierOperator();
+  await grantPreliminaryReview(id, edition, actor, {
+    revision, digest, email: field(form, "email"), name: field(form, "name"),
+    institution: field(form, "institution"), days: Number(field(form, "days")),
+  });
+  redirect(atelierWorkspace(id, edition, "/compose"));
+}
+
+async function revokeReview(id: string, edition: number, grantId: string, form: FormData) {
+  "use server";
+  await revokePreliminaryReview(id, grantId, await requireAtelierOperator(), field(form, "reason"));
+  redirect(atelierWorkspace(id, edition, "/compose"));
+}
 
 export default async function ComposePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ edition?: string; status?: string }>;
@@ -45,6 +64,31 @@ export default async function ComposePage({ params, searchParams }: {
     </section>
   ) : null;
   const document = edition.document;
+  const reviews = await listPreliminaryReviews(id);
+  const canAuthorize = draft && publication?.mode === "NATIVE" && !document;
+  const preliminary = (canAuthorize || reviews.length > 0) && <section>
+    <h2>Preliminary review access</h2>
+    {canAuthorize && <form action={authorizeReview.bind(null, id, number, publication.revision, publication.digest)}>
+      <p>Share saved draft revision {publication.revision}. Content SHA-256 <code>{publication.digest}</code></p>
+      <label>Recipient name <input name="name" maxLength={191} required /></label>
+      <label>Recipient email <input name="email" type="email" maxLength={254} required /></label>
+      <label>Institution <input name="institution" maxLength={191} required /></label>
+      <label>Access days <input name="days" type="number" min={1} max={30} required /></label>
+      <button>Authorize preliminary review</button>
+    </form>}
+    {reviews.map(review => <div key={review.id}>
+      <p>{review.recipientEmail} · Draft revision {review.resourceVersion} · {review.revokedAt ? "Revoked" :
+        review.expiresAt <= new Date() ? "Expired" : "Expires " + review.expiresAt.toISOString()}</p>
+      <p>Content SHA-256 <code>{review.resourceReference.split(":").at(-1)}</code></p>
+      {!review.revokedAt && review.expiresAt > new Date() && <>
+        <Link prefetch={false} href={preliminaryReviewPath(review.id)}>Recipient review link</Link>
+        <form action={revokeReview.bind(null, id, number, review.id)}>
+          <label>Revocation reason <input name="reason" maxLength={500} required /></label>
+          <button>Revoke review access</button>
+        </form>
+      </>}
+    </div>)}
+  </section>;
   return (
     <main className={draft ? canvas.workspace : styles.workspace}>
       {!draft && <WorkspaceNavigation id={id} edition={number} />}
@@ -66,6 +110,7 @@ export default async function ComposePage({ params, searchParams }: {
         </>
       )}
       {!draft && savedReview}
+      {preliminary}
     </main>
   );
 }

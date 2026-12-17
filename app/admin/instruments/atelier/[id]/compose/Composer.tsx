@@ -93,7 +93,7 @@ function BlockFields({ block, update }: { block: Block; update: (block: Block) =
 }
 
 type Entry = { id: number; block: Block };
-type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; bulk: string; advanced: string };
+type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; bulk: string; advanced: string };
 // Tab-memory only. An edition and saved revision must match before restoring a draft.
 const recoverableDrafts = new Map<string, Recovery>();
 
@@ -124,7 +124,7 @@ function SaveButton({ disabled }: { disabled: boolean }) {
 }
 
 export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
-  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; revision: number;
+  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; revision: number;
   draftKey: string; workspaceHref: string; registerHref: string;
   action: (form: FormData) => void;
   edition: Pick<NativePayload, "title" | "origin" | "reference" | "edition">;
@@ -287,7 +287,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
                 </label>
                 <label>Presentation profile
                   <select name="profile" value={presentation} onChange={event => setPresentation(event.target.value as typeof profile)}>
-                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option>
+                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option><option value="DOCUMENTARY">Documentary</option>
                   </select>
                 </label>
               </div>

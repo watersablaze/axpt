@@ -4,16 +4,22 @@ import DocumentDesk from "./DocumentDesk";
 import native from "./desk.module.css";
 
 export default function NativePublication({ content, profile, pdfHref, previewBack, embedded, supportingFiles }: {
-  content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL"; pdfHref?: string; previewBack?: string; embedded?: boolean; supportingFiles?: ReactNode;
+  content: Pick<NativePayload, "title" | "origin" | "reference" | "edition" | "blocks" | "supportingDocument">; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; pdfHref?: string; previewBack?: string; embedded?: boolean; supportingFiles?: ReactNode;
 }) {
   const pdf = content.supportingDocument && pdfHref;
   const instrumental =
     content.reference === "FW-CR-2026-001" ||
     content.reference === "FW-SCO-2026-001";
+  const documentary = profile === "DOCUMENTARY";
+  const sectionTitles = new Map<number, string>();
+  content.blocks.forEach((block, index) => {
+    if (block.type === "section") sectionTitles.set(index, documentary && !/^\d+[.)\s/]/u.test(block.text)
+      ? (sectionTitles.size + 1) + ". " + block.text : block.text);
+  });
   return (
     <DocumentDesk title={content.title} origin={content.origin} reference={content.reference} edition={content.edition}
       profile={profile} instrumental={instrumental} pdfHref={pdf || undefined} previewBack={previewBack} embedded={embedded} supportingFiles={supportingFiles}
-      contents={content.blocks.flatMap((block, index) => block.type === "section" ? [{ id: "section-" + index, title: block.text }] : [])}>
+      contents={Array.from(sectionTitles, ([index, title]) => ({ id: "section-" + index, title }))}>
       {content.blocks.map((block, index) => {
         const rendered = (() => {
           switch (block.type) {
@@ -32,7 +38,7 @@ export default function NativePublication({ content, profile, pdfHref, previewBa
                 </h2>
               ) : (
                 <h2 id={"section-" + index} key={index}>
-                  {block.text}
+                  {sectionTitles.get(index)}
                 </h2>
               );
             }
@@ -67,7 +73,7 @@ export default function NativePublication({ content, profile, pdfHref, previewBa
             );
             case "pathway": return (
               <ol className={native.pathway} key={index}>{block.steps.map(({ title, description }, i) =>
-                <li key={i}><strong>{title}</strong><p>{description}</p></li>
+                <li key={i}><strong>{documentary ? title.replace(/^\d+[.)]\s+/u, "") : title}</strong><p>{description}</p></li>
               )}</ol>
             );
             case "document": return pdf ? <p key={index}><a className={native.document} href={pdf} target="_blank" rel="noreferrer">{block.label}</a></p> : null;

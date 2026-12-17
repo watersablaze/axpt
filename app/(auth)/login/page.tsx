@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useRouter } from 'next/navigation'
 import { JVC_REVIEW_PATH } from '@/domains/institutional-access/jvcEdition01'
-import { atelierRecipientPattern } from '@/domains/instruments/atelier/paths'
+import { atelierRecipientPattern, preliminaryReviewPattern } from '@/domains/instruments/atelier/paths'
 
 import { isCoordinationReturnPath } from "@/domains/auth/coordinationReturnPath";
 
@@ -33,7 +33,7 @@ function getSafeDestination() {
       isCoordinationReturnPath(requested) ||
       requested.startsWith('/admin') ||
       requested.startsWith('/representative') ||
-      atelierRecipientPattern.test(requested) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requested) ||
+      atelierRecipientPattern.test(requested) || preliminaryReviewPattern.test(requested) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requested) ||
       /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requested) ||
       [
         '/french-ward/profile',
@@ -207,7 +207,7 @@ export default function LoginPage() {
       // Preserve explicitly validated buyer-document return paths for every
       // authenticated audience. The dossier/page enforces recipient authorization.
       const destination =
-        (isCoordinationReturnPath(requestedDestination) || atelierRecipientPattern.test(requestedDestination) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requestedDestination))
+        (isCoordinationReturnPath(requestedDestination) || atelierRecipientPattern.test(requestedDestination) || preliminaryReviewPattern.test(requestedDestination) || /^\/studio-room\/[A-Z0-9][A-Z0-9-]{2,79}$/.test(requestedDestination))
           ? requestedDestination
           :
         /^\/french-ward\/dossiers\/[A-Za-z0-9-]{1,191}(?:\/publications\/[A-Za-z0-9-]{1,191})?$/.test(requestedPath)

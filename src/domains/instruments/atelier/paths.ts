@@ -16,3 +16,6 @@ export function atelierWorkspace(id: string, number: number, suffix = "", status
 }
 
 export const atelierPresentationPreview = (id: string, number: number) => `/instruments/preview/${id}/${number}`;
+
+export const preliminaryReviewPattern = /^\/instruments\/preliminary-review\/[a-z0-9]{20,32}$/;
+export const preliminaryReviewPath = (grantId: string) => "/instruments/preliminary-review/" + grantId;
