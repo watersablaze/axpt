@@ -479,11 +479,10 @@
   padding-bottom: .6rem;
 }
 .desk[data-profile="DOCUMENTARY"] .instrumentMasthead {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: .5rem;
+  align-items: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: .5rem 1rem;
   margin-bottom: .5rem;
   font-size: .72rem;
   color: var(--muted);
@@ -493,15 +492,17 @@
 .desk[data-profile="DOCUMENTARY"] .instrumentIdentity {
   display: flex;
   flex-wrap: wrap;
-  gap: .65rem 1.5rem;
+  justify-content: flex-end;
+  gap: .35rem 1rem;
   margin: 0;
-  font-size: .78rem;
+  text-align: end;
+  font-size: .72rem;
 }
 .desk[data-profile="DOCUMENTARY"] .instrumentIdentity dt { color: var(--muted); }
 .desk[data-profile="DOCUMENTARY"] .instrumentIdentity dd { margin: 0; font-weight: 650; }
 .desk[data-profile="DOCUMENTARY"] .paper :is(h1, h2, h3) { font-family: system-ui, sans-serif; }
 .desk[data-profile="DOCUMENTARY"] .instrumentMasthead img { width: 1.5rem; height: 1.5rem; }
-.desk[data-profile="DOCUMENTARY"] .paper h1 { font-size: clamp(1.25rem, 2.3vw, 1.65rem); font-weight: 700; margin: 0 0 .5rem; }
+.desk[data-profile="DOCUMENTARY"] .paper h1 { font-size: clamp(1.25rem, 2.3vw, 1.65rem); font-weight: 700; margin: 0 0 .5rem; text-align: center; }
 .desk[data-profile="DOCUMENTARY"] .paper h2 { font-size: 1.04rem; font-weight: 700; margin: 1.2rem 0 .4rem; color: var(--ink); }
 .desk[data-profile="DOCUMENTARY"] .paper h3 { font-size: .94rem; font-weight: 700; margin: .95rem 0 .35rem; }
 .desk[data-profile="DOCUMENTARY"] .paper :is(p, ol, ul, blockquote) { max-width: none; margin: 0 0 .6rem; }
@@ -529,4 +530,4 @@
   .desk[data-profile="DOCUMENTARY"] .paper { padding: clamp(.8rem, 4vw, 1.25rem); }
 }
 
-.desk[data-profile="DOCUMENTARY"] .paper .contractSubtitle { color: var(--muted); font-size: .88rem; margin-block: 0 .65rem; }
+.desk[data-profile="DOCUMENTARY"] .paper .contractSubtitle { color: var(--muted); font-size: .88rem; margin-block: 0 .65rem; text-align: center; }

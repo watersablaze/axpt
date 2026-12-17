@@ -11,6 +11,18 @@ export default function DocumentDesk({ title, subtitle, origin, reference, editi
   const institutionalHeader = instrumental || documentary;
   const frenchWard = documentary && origin === "French-Ward, Inc.";
   const Container = embedded ? "div" : "main";
+  const identity = (
+    <dl className={styles.instrumentIdentity}>
+      <div>
+        <dt>Instrument reference</dt>
+        <dd>{reference}</dd>
+      </div>
+      <div>
+        <dt>Edition</dt>
+        <dd>{String(edition).padStart(2, "0")}</dd>
+      </div>
+    </dl>
+  );
   return (
     <Container className={styles.desk} data-embedded={embedded || undefined} data-profile={profile} data-treatment={instrumental && !documentary ? "INSTRUMENTAL" : undefined}>
       {!embedded && <div className={styles.bar}>
@@ -33,20 +45,11 @@ export default function DocumentDesk({ title, subtitle, origin, reference, editi
                 {frenchWard ? <strong className={styles.documentaryIdentity}>
                   <Image src="/FW/french-ward_V3.2.png" width={40} height={40} alt="" />{origin}
                 </strong> : <span>{origin}</span>}
-                <span>AXPT / I—STUDIO</span>
+                {documentary ? identity : <span>AXPT / I—STUDIO</span>}
               </div>
               <h1>{title}</h1>
               {subtitle && <p className={styles.contractSubtitle}>{subtitle}</p>}
-              <dl className={styles.instrumentIdentity}>
-                <div>
-                  <dt>Instrument reference</dt>
-                  <dd>{reference}</dd>
-                </div>
-                <div>
-                  <dt>Edition</dt>
-                  <dd>{String(edition).padStart(2, "0")}</dd>
-                </div>
-              </dl>
+              {!documentary && identity}
             </header>
           ) : !embedded && <header><h1>{title}</h1></header>}
           {children ?? <p>{pdfHref ? "Review the exact edition in its original PDF format." : "The edition PDF is unavailable."}</p>}
