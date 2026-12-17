@@ -117,3 +117,6 @@ frontend/tsconfig.json
 .vercel
 .env*
 /private-assets/arp/
+
+# Eco-Nommo manuscript staged privately by publication custody
+/private-assets/ecn/edition-01.md
