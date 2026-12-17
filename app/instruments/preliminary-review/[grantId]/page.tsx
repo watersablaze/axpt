@@ -21,6 +21,8 @@ export default async function PreliminaryReview({ params }: { params: Promise<{ 
       <strong>Nonbinding preliminary review · Draft revision {pin.revision}</strong>
       <p>For discussion only. No signature or transaction action is available.</p>
       <small>Content SHA-256 <code style={{ overflowWrap: "anywhere" }}>{pin.digest}</code></small>
+      {pin.agreement && <p><a href={path + "/agreement/" + pin.agreement.id + "?download=1"}>Download agreement PDF</a>
+        {" · "}PDF SHA-256 <code style={{ overflowWrap: "anywhere" }}>{pin.agreement.sha256}</code></p>}
     </aside>
     <NativePublication content={pin.content} profile={pin.profile} />
   </>;

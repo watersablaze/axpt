@@ -6,22 +6,27 @@ import { institutionalOperatorWhere } from "@/domains/institutional-access/frenc
 import { decideInstitutionalAccessWithClient } from "@/domains/institutional-access/manageInstitutionalAccessWithClient";
 import { revokeInstitutionalAccessWithClient } from "@/domains/institutional-access/consumeInstitutionalAccessWithClient";
 import { resolveInstitutionalAccessWithClient } from "@/domains/institutional-access/resolveInstitutionalAccessWithClient";
+import { listEditionArtifacts } from "@/domains/instruments/studio-room/artifactBindings";
 import { getEdition, isEditableEdition, serializable } from "./commands";
 import { atelierPrisma } from "./db";
 import { nativePayload, publicationDigest, readNativePayload } from "./nativeContent";
 
 const scope = "SUPPORTING_DOCUMENT_VIEW" as const;
 const prefix = (id: string) => "atelier-preliminary:" + id + ":";
+const fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
+const artifactID = z.string().regex(/^[a-z0-9]{20,32}$/);
 const snapshot = z.object({
   policy: z.literal("ATELIER_NATIVE_PRELIMINARY_V1"),
   content: nativePayload,
-  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  digest: fingerprint,
+  agreement: z.object({ id: artifactID, sha256: fingerprint }).strict().optional(),
   revision: z.number().int().positive(),
   profile: z.enum(["EDITORIAL", "FORMAL", "DOCUMENTARY"]),
 }).strict();
 
 function resource(pin: z.infer<typeof snapshot>) {
-  return { scope, resourceReference: prefix(pin.content.instrumentId) + pin.content.versionId + ":" + pin.profile + ":" + pin.digest,
+  return { scope, resourceReference: prefix(pin.content.instrumentId) + pin.content.versionId + ":" + pin.profile + ":" +
+    (pin.agreement ? pin.agreement.id + ":" + pin.agreement.sha256 + ":" : "") + pin.digest,
     resourceVersion: pin.revision };
 }
 
@@ -39,7 +44,7 @@ export function readPreliminarySnapshot(value: unknown, binding: ReturnType<type
 }
 
 export async function grantPreliminaryReview(id: string, edition: number, actor: Principal, input: {
-  revision: number; digest: string; email: string; name: string; institution: string; days: number;
+  revision: number; digest: string; email: string; name: string; institution: string; days: number; agreement?: string;
 }) {
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
@@ -55,9 +60,20 @@ export async function grantPreliminaryReview(id: string, edition: number, actor:
     if (!record || !isEditableEdition(record) || !publication || publication.sealedAt ||
         publication.revision !== input.revision || publication.digest !== input.digest ||
         publication.mode !== "NATIVE" || record.document) throw new Error("Exact saved native draft required");
+    const selected = input.agreement?.split(":");
+    let agreement: { id: string; sha256: string } | undefined;
+    if (selected) {
+      const [id, sha256] = selected;
+      if (selected.length !== 2 || !artifactID.safeParse(id).success || !fingerprint.safeParse(sha256).success ||
+          !(await listEditionArtifacts(tx, record.version.id)).some(item =>
+            item.id === id && item.sha256 === sha256 && item.mediaType === "application/pdf" && !item.sealedAt)) {
+        throw new Error("Exact admitted draft PDF required");
+      }
+      agreement = { id, sha256 };
+    }
     const pin = snapshot.parse({
       policy: "ATELIER_NATIVE_PRELIMINARY_V1", content: readNativePayload(publication),
-      revision: publication.revision, digest: publication.digest, profile: publication.profile,
+      revision: publication.revision, digest: publication.digest, profile: publication.profile, ...(agreement && { agreement }),
     });
     const binding = resource(pin);
     if (!readPreliminarySnapshot(pin, binding) || pin.content.instrumentId !== id ||
@@ -113,7 +129,8 @@ export async function revokePreliminaryReview(id: string, grantId: string, actor
   return revokeInstitutionalAccessWithClient({ client: accessClient, actor, grantId, reason, expectedScope: scope });
 }
 
-export async function viewPreliminaryReview(grantId: string, actor: Pick<Principal, "userId" | "email">) {
+export async function viewPreliminaryReview(grantId: string, actor: Pick<Principal, "userId" | "email">,
+    download?: { id: string; recordAccess: boolean }) {
   return atelierPrisma.$transaction(async tx => {
     // Canonical revocation takes the same recipient lock.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${actor.userId} FOR UPDATE`;
@@ -132,12 +149,19 @@ export async function viewPreliminaryReview(grantId: string, actor: Pick<Princip
     });
     const pin = events.length === 1 ? readPreliminarySnapshot(events[0].metadata, binding) : null;
     if (!pin) return null;
+    const agreement = pin.agreement;
+    const artifact = download && agreement && agreement.id === download.id
+      ? (await listEditionArtifacts(tx, pin.content.versionId)).find(item =>
+        item.id === agreement.id && item.sha256 === agreement.sha256 && item.mediaType === "application/pdf")
+      : undefined;
+    if (download && !artifact) return null;
+    if (download && !download.recordAccess) return { ...pin, artifact };
     await tx.institutionalAccessGrant.update({ where: { id: grantId }, data: { lastAccessAt: now } });
     await tx.institutionalAccessGrant.updateMany({ where: { id: grantId, firstAccessAt: null }, data: { firstAccessAt: now } });
     await tx.institutionalAccessEvent.create({
       data: { requestId: access.grant.requestId, grantId, type: "VIEWED", actorUserId: actor.userId,
-        occurredAt: now, metadata: { ...binding, digest: pin.digest, action: "VIEW" } },
+        occurredAt: now, metadata: { ...binding, digest: pin.digest, action: download ? "DOWNLOAD_AGREEMENT" : "VIEW", ...(artifact && { artifactId: artifact.id, artifactSha256: artifact.sha256 }) } },
     });
-    return pin;
+    return { ...pin, artifact };
   });
 }
