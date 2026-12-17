@@ -77,6 +77,8 @@
   .outline { max-height:14rem; border-right:0; border-bottom:1px solid var(--line); }
   .reading { max-height:72dvh; }
   .command { position:sticky; top:0; z-index:2; }
+  .command[data-view="read"] { position:relative; top:auto; }
+  .command[data-view="read"] .settingsPanel { position:static; min-width:0; box-shadow:none; }
 }
 @media (max-width:480px) {
   .command { gap:.25rem; }

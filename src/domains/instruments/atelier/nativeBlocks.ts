@@ -11,7 +11,7 @@ const block = z.discriminatedUnion("type", [
   z.object({ type: z.literal("section"), text: label }).strict(),
   z.object({ type: z.literal("subsection"), text: label }).strict(),
   z.object({ type: z.literal("paragraph"), text }).strict(),
-  z.object({ type: z.literal("byline"), text }).strict(),
+  z.object({ type: z.literal("byline"), text, subtitle: label.optional() }).strict(),
   z.object({ type: z.literal("declaration"), text }).strict(),
   z.object({ type: z.literal("list"), ordered: z.boolean().default(false), items: z.array(text).min(1).max(100) }).strict(),
   table,
@@ -20,6 +20,9 @@ const block = z.discriminatedUnion("type", [
 ]);
 export const nativeBlocks = z.array(block).min(1).max(200).superRefine((blocks, ctx) => {
   blocks.forEach((item, index) => {
+    if (item.type === "byline" && item.subtitle && index !== 0) {
+      ctx.addIssue({ code: "custom", path: [index, "subtitle"], message: "A document heading must be the first element." });
+    }
     if (item.type === "table" && item.rows.some(row => row.length !== item.columns.length)) {
       ctx.addIssue({ code: "custom", path: [index, "rows"], message: "Each row must match the column count." });
     }

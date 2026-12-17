@@ -85,6 +85,12 @@ function BlockFields({ block, update }: { block: Block; update: (block: Block) =
         <button type="button" disabled={block.steps.length >= 30}
           onClick={() => update({ ...block, steps: [...block.steps, { title: "", description: "" }] })}>Add stage</button>
       </>;
+    case "byline":
+      return <>
+        <label>{block.subtitle ? "Document heading" : "Byline"} <input value={block.text} onChange={event => update({ ...block, text: event.target.value })} /></label>
+        <label>Document subtitle (first element only) <input maxLength={191} value={block.subtitle ?? ""}
+          onChange={event => update({ ...block, subtitle: event.target.value || undefined })} /></label>
+      </>;
     default:
       return block.type === "paragraph" || block.type === "declaration"
         ? <label>Text <textarea rows={4} value={block.text} onChange={event => update({ ...block, text: event.target.value })} /></label>
@@ -93,7 +99,7 @@ function BlockFields({ block, update }: { block: Block; update: (block: Block) =
 }
 
 type Entry = { id: number; block: Block };
-type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; bulk: string; advanced: string };
+type Recovery = { revision: number; entries: Entry[]; editing?: number; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; bulk: string; advanced: string };
 // Tab-memory only. An edition and saved revision must match before restoring a draft.
 const recoverableDrafts = new Map<string, Recovery>();
 
@@ -123,13 +129,13 @@ function SaveButton({ disabled }: { disabled: boolean }) {
   return <button type="submit" disabled={disabled || pending}>{pending ? "Saving…" : "Save draft"}</button>;
 }
 
-export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
-  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL"; revision: number;
+export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, preliminaryReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
+  initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; revision: number;
   draftKey: string; workspaceHref: string; registerHref: string;
   action: (form: FormData) => void;
   edition: Pick<NativePayload, "title" | "origin" | "reference" | "edition">;
   pdf?: { href: string; binding: NonNullable<NativePayload["supportingDocument"]> };
-  savedPreviewHref?: string; savedReview?: ReactNode; needsDocumentBinding?: boolean;
+  savedPreviewHref?: string; savedReview?: ReactNode; preliminaryReview?: ReactNode; needsDocumentBinding?: boolean;
 }) {
   const [surface, setSurface] = useState<"split" | "compose" | "read">("split");
   const [outlineOpen, setOutlineOpen] = useState(true);
@@ -265,7 +271,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
           setError(typeof index === "number" ? `Check element ${index + 1} for missing or oversized fields.` : "Check the number and total size of the elements.");
         }
       }}>
-        <header className={canvas.command}>
+        <header className={canvas.command} data-view={surface}>
           <div className={canvas.commandRow}>
             <div className={canvas.brand}><strong>I—STUDIO</strong><span>Composition</span></div>
             <nav aria-label="Studio navigation">
@@ -287,7 +293,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
                 </label>
                 <label>Presentation profile
                   <select name="profile" value={presentation} onChange={event => setPresentation(event.target.value as typeof profile)}>
-                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option>
+                    <option value="EDITORIAL">Editorial</option><option value="FORMAL">Formal</option><option value="DOCUMENTARY">Documentary</option>
                   </select>
                 </label>
               </div>
@@ -447,6 +453,10 @@ export default function Composer({ initial, mode, profile, revision, action, edi
           </div>
         </div>
       </form>
+      {surface === "compose" && preliminaryReview && <details className={canvas.issuance}>
+        <summary>Preliminary review access</summary>
+        {preliminaryReview}
+      </details>}
       {!dirty && savedReview && <details className={canvas.issuance}><summary>Review and issue saved draft</summary>{savedReview}</details>}
     </>
   );

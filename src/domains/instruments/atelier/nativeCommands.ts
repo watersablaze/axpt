@@ -7,7 +7,7 @@ import { createInstrumentDraftVersionWithClient } from "../commands/createInstru
 export async function saveNativeDraft(client: PrismaClient, id: string, number: number, expectedRevision: number, mode: string, profile: string, input: string) {
   const blocks = parseNativeBlocks(input);
   if (mode !== "NATIVE" && mode !== "HYBRID") throw new Error("Invalid native representation");
-  if (profile !== "EDITORIAL" && profile !== "FORMAL") throw new Error("Invalid presentation profile");
+  if (profile !== "EDITORIAL" && profile !== "FORMAL" && profile !== "DOCUMENTARY") throw new Error("Invalid presentation profile");
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Invalid draft revision");
 
   await client.$transaction(async tx => {
