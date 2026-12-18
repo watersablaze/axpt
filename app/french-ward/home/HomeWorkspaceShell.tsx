@@ -26,6 +26,7 @@ import refinement from "./home-refinement.module.css";
 
 type Props = {
   institutionalAdminHref?: string;
+  documentInboxHref?: string;
   commercialAdmission?: ReactNode;
   loePresentationPreview?: boolean;
   loeExecutionEnabled?: boolean;
@@ -136,6 +137,7 @@ function humanize(value: string) {
 
 export default function HomeWorkspaceShell({
   institutionalAdminHref,
+  documentInboxHref,
   commercialAdmission,
   home,
   actions,
@@ -551,6 +553,7 @@ export default function HomeWorkspaceShell({
                 </li>
               );
             })}
+            {documentInboxHref && <li className={styles.institutionalAdminItem}><Link className={styles.directoryLink} href={documentInboxHref}>Document Inbox</Link></li>}
             {institutionalAdminHref && (
               <li className={styles.institutionalAdminItem}>
                 <Link className={styles.directoryLink} href={institutionalAdminHref}>
