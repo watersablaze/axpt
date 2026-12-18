@@ -3,6 +3,7 @@
 import ManifestoScroll from "../../../chambers/komaas/manifesto/ManifestoScroll";
 import { manifestoEdition } from "../../../chambers/komaas/manifesto/manifestoEdition";
 import { useState } from "react";
+import { ExpressionReceipt, ReceptionThreshold } from "../../../chambers/komaas/manifesto/ReceptionPresentation";
 import { LoeIntakeForm } from "../LoeIntakeForm";
 
 import styles from "./recipient-entrance.module.css";
@@ -14,7 +15,7 @@ const guidance = {
   signIn: "Your session could not be verified. Sign in again with the account that received the invitation.",
   unavailable: "The invitation could not be opened. Contact your French-Ward reviewer if the issue persists.",
 } as const;
-type Invitation = { ok: true; reference: string; organization: string; recipientEmail: string; manifesto?: { manuscript: string; draftKey: string } };
+type Invitation = { ok: true; reference: string; organization: string; recipientEmail: string; recipientName: string; manifestoPathway: boolean; manifesto?: { manuscript: string; draftKey: string } };
 type OpenInvitation = (credential: string, confirmation?: { principles: number[]; confirmed: boolean }) => Promise<Invitation | { ok: false; reason: keyof typeof guidance }>;
 
 export default function LoeRecipientClient({ openInvitation }: { openInvitation: OpenInvitation }) {
@@ -25,6 +26,8 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<keyof typeof guidance | null>(null);
 
+  if (receipt && invitation?.manifestoPathway) return <ExpressionReceipt justSubmitted
+    receipt={{ reference: receipt, institution: invitation.organization, submittedBy: invitation.recipientName }} />;
   if (receipt) return <section className={styles.entrance} role="status">
       <h2>Letter of Expression received</h2>
       <p>Receipt <strong>{receipt}</strong></p>
@@ -89,7 +92,7 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
     />;
   }
 
-  return <form className={styles.entrance} onSubmit={async event => {
+  return <ReceptionThreshold><form className={styles.entrance} onSubmit={async event => {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
@@ -111,12 +114,11 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
       setPending(false);
     }
   }}>
-    <h2>Open your Letter of Expression</h2>
-    <p id="loe-entrance-help">Open the invitation link and sign in with the account that received it. Then paste the private credential from the invitation message.</p>
+    <p id="loe-entrance-help">Enter the private credential from your invitation message.</p>
     <label htmlFor="loe-credential">Private invitation credential</label>
     <input id="loe-credential" name="credential" type="password" autoComplete="off"
       aria-describedby="loe-entrance-help" aria-invalid={failure === "invalid"} required />
-    <button type="submit" disabled={pending}>{pending ? "Checking…" : "Open LOE invitation"}</button>
+    <button type="submit" disabled={pending}>{pending ? "Checking…" : "Enter your invitation"}</button>
     {failure && <p role="alert">{guidance[failure]}</p>}
-  </form>;
+  </form></ReceptionThreshold>;
 }

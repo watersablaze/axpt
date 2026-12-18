@@ -1,0 +1,84 @@
+.pillars, .movement {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.movement { opacity: .46; }
+
+.receipt {
+  display: grid;
+  place-items: center;
+  min-block-size: 100svh;
+  padding: clamp(2rem, 7vw, 6rem) clamp(1rem, 5vw, 4rem);
+  background: radial-gradient(ellipse at 70% 10%, #2f5244, #123128 65%);
+  color: #f0e9d5;
+}
+
+.receiptInner { max-inline-size: 47.5rem; inline-size: 100%; text-align: center; }
+.signature { color: #dcc69b; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; }
+.receipt h1 { font: 400 clamp(2.4rem, 6vw, 5rem)/1.03 Georgia, serif; margin: 0; }
+.welcome { font: 400 clamp(1.1rem, 2vw, 1.4rem)/1.55 Georgia, serif; max-inline-size: 38rem; margin: 1.5rem auto; }
+.fine { font-size: .875rem; line-height: 1.55; color: #d2dacd; }
+
+.register {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 2rem;
+  border-block: 1px solid #decc9f66;
+  text-align: start;
+}
+
+.register div { min-inline-size: 0; padding: .85rem; }
+.register dt { font-size: .72rem; letter-spacing: .08em; color: #dcc69b; }
+.register dd { margin: .3rem 0 0; overflow-wrap: anywhere; }
+.seal, .animatedSeal { display: block; inline-size: 7rem; margin: 1rem auto; fill: #d6c397; }
+.ring { fill: none; stroke: #d6c39780; stroke-width: .85; }
+.check { fill: none; stroke: #ead7ad; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .animatedSeal .ring { animation: trace 660ms ease-out both; }
+  .animatedSeal circle { animation: appear 480ms ease-out 160ms both; }
+  .animatedSeal .check { animation: trace 420ms ease-out 680ms both; }
+}
+
+@keyframes trace {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 34rem) {
+  .register { grid-template-columns: minmax(0, 1fr); }
+  .register div + div { border-block-start: 1px solid #decc9f33; }
+}
+
+.threshold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-block-size: 100svh;
+  background: #f7f3e9;
+  color: #173128;
+}
+
+.thresholdArt {
+  display: grid;
+  align-content: center;
+  background: radial-gradient(ellipse at 62% 35%, #294638, #113228 65%);
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+
+.thresholdArt svg { max-block-size: 29rem; }
+.thresholdContent { align-self: center; padding: clamp(1.5rem, 7vw, 6rem); }
+.thresholdContent h1 { font: 400 clamp(2.3rem, 5vw, 4rem)/1.06 Georgia, serif; }
+.thresholdContent > p { max-inline-size: 34rem; line-height: 1.55; }
+.entranceLabel { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+
+@media (max-width: 44rem) {
+  .threshold { grid-template-columns: minmax(0, 1fr); }
+  .thresholdArt svg { max-block-size: 12rem; }
+}

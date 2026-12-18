@@ -16,7 +16,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   userId: string;
   sessionId: string;
 }): Promise<{
-  reference: string; credential: string; invitationId: string; nominationId: string; recipientEmail: string;
+  reference: string; credential: string; invitationId: string; nominationId: string; recipientEmail: string; manifestoPathway: boolean;
 }> {
   assertLoeRuntimeEnabled();
   const { client, userId, sessionId } = params;
@@ -86,7 +86,7 @@ export async function reviewAndIssueLoeInvitationWithClient(params: {
   }, sessionId, bindingReference, nomination.reference);
   return {
     ...receipt, credential, invitationId, nominationId: nomination.id,
-    recipientEmail: access.recipientEmail,
+    recipientEmail: access.recipientEmail, manifestoPathway: Boolean(manifesto),
   };
 }
 

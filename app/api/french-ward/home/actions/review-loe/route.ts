@@ -1,3 +1,4 @@
+import { openThresholdCorrespondence, openThresholdDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { recoverLoeDraft, requireLoeCorrespondenceKey } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondenceCustody";
 import { parseLoeDraft, loeCorrespondence, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
@@ -98,7 +99,9 @@ export async function POST(request: Request): Promise<Response> {
       if (!issued) throw Error("LOE_ISSUANCE_EVENT_MISSING");
       correspondence = recoverLoeDraft(issued.metadata, receipt.invitationId);
     }
-    const mail = correspondence ? loeCorrespondence(correspondence, { url, credential: receipt.credential }) : {
+    const invitation = { url, credential: receipt.credential };
+    const mail = receipt.manifestoPathway ? openThresholdCorrespondence(correspondence ?? openThresholdDraft, invitation)
+      : correspondence ? loeCorrespondence(correspondence, invitation) : {
       subject: "French-Ward Letter of Expression invitation",
       text: [
         "You have been invited to submit a Letter of Expression to French-Ward.",

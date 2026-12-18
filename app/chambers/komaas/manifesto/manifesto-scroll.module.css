@@ -195,3 +195,12 @@
 @media (prefers-reduced-motion: reduce) {
   .livingLine { transform: none; }
 }
+
+/* Documentary measure for the verified manuscript; display headings remain ceremonial. */
+.prose {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1rem, 1.34vw, 1.17rem);
+  line-height: 1.72;
+  letter-spacing: .006em;
+}
+.prose p { max-inline-size: 66ch; }

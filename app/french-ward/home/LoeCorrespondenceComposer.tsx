@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { defaultLoeDraft, loeCorrespondence, loeMailFields, parseLoeDraft, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
+import { defaultLoeDraft, loeCorrespondence, loeMailFields, openThresholdCorrespondence, openThresholdDraft, parseLoeDraft, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import styles from "./loe-invitations.module.css";
 
 const labels = { subject: "Subject", salutation: "Salutation", message: "Message", closing: "Closing", signature: "Signature" };
@@ -14,11 +14,24 @@ export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy,
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [pathway, setPathway] = useState<"standalone" | "manifesto">("standalone");
+  const previewMail = preview && (pathway === "manifesto"
+    ? openThresholdCorrespondence(preview, { url: "[Secure invitation link added at issuance]", credential: "[Private credential added at issuance]" })
+    : loeCorrespondence(preview));
   return <details className={styles.correspondence}>
     <summary>Prepare invitation correspondence</summary>
     <label>Recipient pathway
       <select value={pathway} disabled={busy} onChange={event => {
-        setPathway(event.currentTarget.value === "manifesto" ? "manifesto" : "standalone");
+        const next = event.currentTarget.value === "manifesto" ? "manifesto" : "standalone";
+        const previousDefaults = pathway === "manifesto" ? openThresholdDraft : defaultLoeDraft;
+        const nextDefaults = next === "manifesto" ? openThresholdDraft : defaultLoeDraft;
+        setDraft(current => ({
+          ...current,
+          subject: current.subject === previousDefaults.subject ? nextDefaults.subject : current.subject,
+          message: current.message === previousDefaults.message ? nextDefaults.message : current.message,
+          signature: current.signature === previousDefaults.signature ? nextDefaults.signature : current.signature,
+        }));
+        setPathway(next);
+        setPreview(undefined);
         setConfirmed(false);
       }}>
         <option value="standalone">Standalone Letter of Expression</option>
@@ -40,9 +53,9 @@ export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy,
       catch { setError("Complete all correspondence fields and check the subject."); }
     }}>Preview email</button>
     {error && <p role="alert">{error}</p>}
-    {preview && <div>
-      <strong>{loeCorrespondence(preview).subject}</strong>
-      <pre className={styles.mailPreview}>{loeCorrespondence(preview).text}</pre>
+    {preview && previewMail && <div>
+      <strong>{previewMail.subject}</strong>
+      <pre className={styles.mailPreview}>{previewMail.text}</pre>
       <label className={styles.confirmIssue}><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={event => setConfirmed(event.target.checked)} />I confirm issuance and email dispatch to this recipient.</label>
       <button type="button" className={styles.primary} disabled={!confirmed || busy} onClick={() => issue(preview, pathway)}>

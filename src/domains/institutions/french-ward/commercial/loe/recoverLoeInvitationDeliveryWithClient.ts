@@ -63,7 +63,8 @@ export async function recoverLoeInvitationDeliveryWithClient(input: {
       throw new Error("LOE_RECOVERY_DENIED");
     }
     const declaration = invitation.declarationSnapshot;
-    if (declaration && typeof declaration === "object" && !Array.isArray(declaration) && "manifesto" in declaration) {
+    const manifestoPathway = declaration && typeof declaration === "object" && !Array.isArray(declaration) && "manifesto" in declaration;
+    if (manifestoPathway) {
       const binding = parseManifestoBinding(declaration.manifesto);
       await assertManifestoIssuance(tx, {
         invitationId: seed.id, nominationId: seed.nominationId, requestId: seed.requestId,
@@ -90,6 +91,6 @@ export async function recoverLoeInvitationDeliveryWithClient(input: {
       throw new Error("LOE_CREDENTIAL_UNRECOVERABLE");
     }
     return { reference, credential, invitationId: seed.id, nominationId: seed.nominationId,
-      recipientEmail: invitation.recipientEmail };
+      recipientEmail: invitation.recipientEmail, manifestoPathway: Boolean(manifestoPathway) };
   });
 }

@@ -54,7 +54,11 @@ export default async function LoeRecipientPage({ params }: { params: Promise<{ r
           }
           return qualified;
         }, { isolationLevel: "ReadCommitted" });
-      const detail = { ok: true, reference: invitation.reference, organization: invitation.organization, recipientEmail: principal.email } as const;
+      const recipient = invitation.manifesto
+        ? await prisma.user.findUnique({ where: { id: principal.userId }, select: { name: true } })
+        : null;
+      const detail = { ok: true, manifestoPathway: Boolean(invitation.manifesto),
+        recipientName: recipient?.name?.trim() || principal.email, reference: invitation.reference, organization: invitation.organization, recipientEmail: principal.email } as const;
       if (!invitation.manifesto || invitation.reception?.acknowledged || confirmation !== undefined) return detail;
       const manuscript = await verifiedManifestoManuscript(prisma, invitation.manifesto);
       const draftKey = "ecn-manifesto:" + createHash("sha256").update(JSON.stringify([

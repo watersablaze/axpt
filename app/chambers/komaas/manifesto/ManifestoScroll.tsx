@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { livingLinePaths } from "./manifestoStudy";
+import { LivingPillars } from "./ReceptionPresentation";
 import styles from "./manifesto-scroll.module.css";
 
 type Section = { title: string; subtitle?: string; content: ReactNode };
@@ -17,14 +17,6 @@ type Edition = {
   standing: Section;
 };
 
-function LivingLine({ field }: { field: 0 | 1 | 2 }) {
-  return <svg className={styles.livingLine} aria-hidden="true" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
-    <g fill="none" stroke="currentColor" strokeLinecap="round">
-      {livingLinePaths[field].map(([path, width, opacity]) =>
-        <path key={path} d={path} strokeWidth={width} opacity={opacity} />)}
-    </g>
-  </svg>;
-}
 
 export default function ManifestoScroll({ edition, draftKey, confirm }: {
   edition: Edition;
@@ -175,7 +167,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
       : <h2>{section.title.replace(/^[IVX]+\. /, "")}</h2>;
     return <section id={id} tabIndex={-1} data-reading-anchor data-living-line={field ? "" : undefined}
       className={`${styles.passage} ${kind}`}>
-      {field && <LivingLine field={field} />}
+      {field && <div className={styles.livingLine}><LivingPillars movement acknowledged={checked.map(index => index + 1)} /></div>}
       <div className={styles.chapter}>
         <span className={styles.ordinal} aria-hidden="true">{ordinal}</span>
         {heading}
@@ -217,7 +209,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
         }}>Resume</button>
       </div>}
       <header className={styles.hero} data-living-line>
-        <LivingLine field={0} />
+        <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
         <p className={styles.eyebrow}>Edition 01{!recipient && " · Administrator review"}</p>
         <h1 aria-label={edition.title}>{titleParts.length === 2 ? <>{titleParts[0]}-<br />{titleParts[1]}</> : edition.title}</h1>
         {edition.subtitle && <h2>{edition.subtitle}</h2>}

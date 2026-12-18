@@ -274,6 +274,6 @@ async function ownLoeAcceptance(
       firstAccessAt: invitation.grant.firstAccessAt,
       authentication, declaration: { version: snapshot.version, snapshot, digest: declarationDigest }, particulars,
     }, context);
-    return { reference, submittedAt: now.getTime() };
+    return { reference, submittedAt: now.getTime(), manifestoPathway: Boolean(qualified.manifesto), invitationId, nominationId };
   });
 }
