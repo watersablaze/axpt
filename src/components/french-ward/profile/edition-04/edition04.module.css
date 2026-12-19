@@ -461,7 +461,7 @@
   .colophon { font-size: 14px; padding-block: 1.5rem; }
   .colophon > span { font-size: 12px; }
 }
-@media (max-width: 450px) {
+@media (max-width: 520px) {
   .workspace { --dock-height: 148px; }
   .mobileDomainControls { grid-template-columns: minmax(0, 1fr); }
   .mobileDomains .deskEntrance { text-align: left; padding-inline: .75rem; }
