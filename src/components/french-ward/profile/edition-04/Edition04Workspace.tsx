@@ -34,6 +34,8 @@ export default function Edition04Workspace({ domains, desk, reference }: {
   const panel = useRef<HTMLElement>(null);
   const signal = useRef<HTMLDetailsElement>(null);
   const domain = domains.find(item => item.id === domainId) ?? domains[0];
+  const institutionalDomains = domains.filter(item => item.id !== "desk");
+  const deskDomain = domains.find(item => item.id === "desk");
   const subject = domain.subjects[index];
   const record = desk.find(entry => entry.reference === documentReference) ?? desk[0];
 
@@ -55,6 +57,14 @@ export default function Edition04Workspace({ domains, desk, reference }: {
     setIndex(index);
     setSubjectMenu(false);
     subjectTrigger.current?.focus();
+  }
+
+  function renderDeskEntrance() {
+    return deskDomain && <button className={styles.deskEntrance} type="button"
+      aria-pressed={domain.id === deskDomain.id} onClick={() => examine(deskDomain.id)}>
+      {deskDomain.title}
+      <small>Institutional Record</small>
+    </button>;
   }
 
   return <div className={styles.workspace}>
@@ -138,17 +148,23 @@ export default function Edition04Workspace({ domains, desk, reference }: {
       <div className={styles.examination} id="profile-examination">
         <nav className={styles.mobileDomains} aria-label="Mobile institutional domains">
           <label htmlFor="edition04-mobile-domain">Institutional domains</label>
-          <div>
-            <i aria-hidden="true" className={styles.layers}><span /></i>
-            <select id="edition04-mobile-domain" value={domain.id} onChange={event => examine(event.target.value)}>
-              {domains.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
+          <div className={styles.mobileDomainControls}>
+            <div className={styles.domainSelector}>
+              <i aria-hidden="true" className={styles.layers}><span /></i>
+              <select id="edition04-mobile-domain" value={domain.id === "desk" ? "" : domain.id}
+                onChange={event => examine(event.target.value)}>
+                <option value="" disabled>Choose a domain</option>
+                {institutionalDomains.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </div>
+            {renderDeskEntrance()}
           </div>
         </nav>
         <nav className={styles.domains} aria-label="Institutional domains">
           <p className={styles.eyebrow}>Institutional domains</p>
-          {domains.map(item => <button key={item.id} type="button" aria-pressed={domain.id === item.id}
+          {institutionalDomains.map(item => <button key={item.id} type="button" aria-pressed={domain.id === item.id}
             onClick={() => examine(item.id)}>{item.title}</button>)}
+          {renderDeskEntrance()}
         </nav>
         <section className={styles.panel} ref={panel} tabIndex={-1} aria-labelledby="edition04-domain">
           <p className={styles.eyebrow}>{domainInscriptions[domain.id]}</p>
