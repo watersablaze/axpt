@@ -1,3 +1,18 @@
  .main{max-width:580px;margin:0 auto;padding:32px 20px 64px;display:grid;gap:18px;color:#eeeae3;min-height:100vh;align-content:start;background:#141613;box-sizing:border-box;font-family:inherit}
 .brand{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;letter-spacing:.18em;color:#c8b88d}.brand span{letter-spacing:0;color:#bcbcb6}
 .main h1{font-size:clamp(30px,6vw,42px);font-weight:500;line-height:1.12;margin:0}.main h2{font-size:20px;margin:0}.main p,.main small{color:#bcbcb6;overflow-wrap:anywhere;margin:0}.main button,.main input,.main textarea{font:inherit}.main button{border:1px solid #827a69;padding:12px;border-radius:12px;color:inherit;min-height:48px;cursor:pointer}.main button:disabled{opacity:.45;cursor:default}.main :focus-visible{outline:2px solid #e2cd9d;outline-offset:3px}.main .picker{display:grid;justify-items:center;gap:12px;border:1px dashed #918c7a;border-radius:20px;padding:32px 16px;text-align:center;background:#20251f}.plus{display:grid;place-items:center;border-radius:50%;background:#333b30;color:#c8b88d;width:60px;height:60px;font-size:36px}.main label{display:grid;gap:8px;font-size:14px}.main input:not([type=file]),.main textarea{border:1px solid #65685f;background:#191e1c;border-radius:8px;padding:12px;color:inherit;font-size:16px;width:100%;box-sizing:border-box}.main .submit{background:#c8b88d;color:#151a18;font-weight:600}.file,.panel{display:grid;gap:10px;border:1px solid #424740;border-radius:14px;background:#20251f;padding:16px;overflow-wrap:anywhere}.fileHeading{display:flex;gap:12px;align-items:center;min-width:0}.fileType{font-size:10px;color:#c8b88d;border:1px solid #827a69;border-radius:6px;padding:8px;flex-shrink:0}.file progress{width:100%;accent-color:#c8b88d}.main summary{cursor:pointer;color:#c8b88d}
+
+.main .picker {
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.main .picker[data-dragging="true"] {
+  border-color: #e2cd9d;
+  background: #303b2e;
+  outline: 2px solid #c8b88d;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .main .picker { transition: none; }
+}

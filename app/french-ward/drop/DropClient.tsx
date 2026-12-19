@@ -2,6 +2,7 @@
 import { put } from "@vercel/blob/client";
 import { useEffect,useState,useRef } from "react";
 import { credentialPattern, formats, parseFile } from "@/domains/institutions/french-ward/document-drop/contract";
+import DocumentDropzone from "@/components/documents/DocumentDropzone";
 import styles from "./drop.module.css";
 type Item={id:string;file:File;status:string;progress:number;received:boolean;rejected?:boolean;details?:{id:string;name:string;size:number;context:string;notes:string}};
 export default function DropClient(){
@@ -15,7 +16,6 @@ export default function DropClient(){
   const [removedRejected,setRemovedRejected]=useState(0);
   const [busy,setBusy]=useState(false);
   const guard=useRef(false);
-  const input=useRef<HTMLInputElement>(null);
   async function call(key:string,data:unknown){
     const r=await fetch("/api/french-ward/drop",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify(data)});
     if(!r.ok)throw Error("Not confirmed");
@@ -93,12 +93,19 @@ export default function DropClient(){
     {!ready?<p role="status" className={styles.panel}>{message}</p>:<>
       {complete&&!busy?<section className={styles.panel}><h2>✓ {received} {received===1?"file":"files"} received</h2><p>You can close this page or send more files.</p>
         {removedRejected>0&&<p role="status">{removedRejected} rejected {removedRejected===1?"file was":"files were"} removed and not delivered.</p>}</section>:<>
-      <button type="button" className={styles.picker} disabled={busy} onClick={()=>input.current?.click()}><span aria-hidden="true" className={styles.plus}>+</span><strong>Add files</strong><small>Documents · Photos · Videos · ZIPs</small></button>
-      <input ref={input} type="file" hidden multiple accept={Object.keys(formats).map(x=>"."+x).join(",")} disabled={busy} aria-label="Choose files"
-          onChange={e=>{const picked=Array.from(e.target.files??[]);e.target.value="";
-            const valid:Item[]=[];let invalid=0;
-            for(const file of picked){try{const id=crypto.randomUUID();parseFile({id,name:file.name,size:file.size});valid.push({id,file,status:"Ready",progress:0,received:false});}catch{invalid++;}}
-            setFiles(old=>[...old,...valid]);setMessage(invalid?"Some files were unsupported or exceeded 250 MiB.":"");}}/>
+      <DocumentDropzone
+        className={styles.picker}
+        iconClassName={styles.plus}
+        disabled={busy}
+        accept={Object.keys(formats).map(x=>"."+x).join(",")}
+        description="Documents · Photos · Videos · ZIPs"
+        onFiles={picked=>{
+          if(guard.current)return;
+          const valid:Item[]=[];let invalid=0;
+          for(const file of picked){try{const id=crypto.randomUUID();parseFile({id,name:file.name,size:file.size});valid.push({id,file,status:"Ready",progress:0,received:false});}catch{invalid++;}}
+          setFiles(old=>[...old,...valid]);setMessage(invalid?"Some files were unsupported or exceeded 250 MiB.":"");
+        }}
+      />
       <small>Up to 250 MiB per file. PDF, JPG, PNG, Office, ZIP, MP4 and MOV.</small>
       </>}
       {files.map(x=><section className={styles.file} key={x.id}>
