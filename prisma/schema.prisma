@@ -4983,3 +4983,55 @@ model FrenchWardDropFile {
   @@index([grantId, reservedAt])
   @@index([receivedAt])
 }
+
+enum DocumentInspectionDisposition {
+  PENDING_SCAN
+  SCAN_PASSED
+  THREAT_DETECTED
+  UNSCANNABLE
+  SCAN_FAILED
+  INTEGRITY_FAILED
+}
+
+model DocumentInspection {
+  id String @id
+  sourceDomain String
+  receiptId String
+  originKind String
+  principalId String
+  grantId String?
+  storageKey String
+  sha256 String
+  etag String
+  byteLength Int
+  mediaType String
+  receivedAt DateTime
+  disposition DocumentInspectionDisposition @default(PENDING_SCAN)
+  attempt Int @default(0)
+  leaseId String?
+  workerId String?
+  leaseExpiresAt DateTime?
+  nextAttemptAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  effectiveEventId String?
+  createdAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  events DocumentInspectionEvent[] @relation("DocumentInspectionHistory")
+  effectiveEvent DocumentInspectionEvent? @relation("DocumentInspectionEffective", fields: [id, effectiveEventId], references: [inspectionId,id], onDelete: Restrict, onUpdate: NoAction, map: "DocumentInspection_effective_event_fk")
+  @@unique([sourceDomain, receiptId], map: "DocumentInspection_receipt_key")
+  @@index([disposition, nextAttemptAt, createdAt], map: "DocumentInspection_claim_idx")
+  @@index([leaseExpiresAt], map: "DocumentInspection_expiry_idx")
+}
+
+model DocumentInspectionEvent {
+  id String @id
+  inspectionId String
+  attempt Int
+  leaseId String
+  workerId String
+  disposition DocumentInspectionDisposition
+  evidence Json
+  createdAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  inspection DocumentInspection @relation("DocumentInspectionHistory", fields: [inspectionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  effectiveFor DocumentInspection[] @relation("DocumentInspectionEffective")
+  @@unique([inspectionId, attempt])
+  @@unique([inspectionId,id])
+}
