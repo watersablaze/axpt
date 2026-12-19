@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import styles from "./transaction-intake.module.css";
+import { COMMODITY_CATEGORIES } from "@/domains/institutions/french-ward/commercial/intakeCommodityCategories";
 
 type Props = {
   readOnly?: boolean;
@@ -26,11 +27,7 @@ const roleOptions = [
   "Other",
 ];
 
-const programOptions = [
-  "French-Ward Gold",
-  "General",
-  "Other",
-];
+const programOptions: readonly string[] = COMMODITY_CATEGORIES;
 
 const transactionPurposeOptions = [
   "Trial Purchase",
@@ -43,7 +40,12 @@ const transactionPurposeOptions = [
 const deliveryPathwayOptions = [
   "CIP / Carriage and Insurance Paid To",
   "FOB / Buyer-coordinated export",
+  "CIF / Cost, Insurance and Freight",
+  "FCA / Free Carrier",
+  "EXW / Ex Works",
+  "DAP / Delivered at Place",
   "Local refinery delivery",
+  "Local facility delivery",
   "Local collection / handover",
   "To be determined with French-Ward",
   "Other",
@@ -53,6 +55,9 @@ const assayPostureOptions = [
   "Final assay at receiving refinery",
   "Independent assay before delivery",
   "Source assay with receiving verification",
+  "Inspection / quality verification at receiving facility",
+  "Independent inspection before delivery",
+  "Not applicable",
   "To be determined",
   "Other",
 ];
@@ -60,6 +65,7 @@ const assayPostureOptions = [
 const settlementPathwayOptions = [
   "Direct settlement",
   "Escrow-controlled settlement",
+  "Documentary credit (letter of credit)",
   "Other proposed arrangement",
   "To be determined",
 ];
@@ -98,6 +104,7 @@ export default function TransactionIntakeForm({
     status: "idle",
   });
 
+  const referredProgram = initialProgram === "Bafoula Cooperative" ? "French-Ward Gold" : initialProgram;
   const [buyerName, setBuyerName] = useState("");
   const [
     buyerRepresentativeName,
@@ -595,7 +602,7 @@ export default function TransactionIntakeForm({
     }
 
     if (payload.settlementPathway === "Other proposed arrangement" && !payload.settlementTimingRequirement) {
-      setSubmitState({status: "error", message: "Please describe the other proposed settlement arrangement in the settlement timing / arrangement details field."});
+      setSubmitState({status: "error", message: "Please describe the other proposed settlement arrangement in Payment timing and conditions."});
       return;
     }
 
@@ -707,22 +714,17 @@ export default function TransactionIntakeForm({
       onSubmit={onSubmit}
     >
       <fieldset disabled={readOnly && !interactivePreview} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      {/* 01 — STATUS */}
+      {/* 01 — IDENTITY */}
 
       <section
         className={styles.section}
-        id="status"
+        id="counterparty"
       >
         <header className={styles.sectionHeader}>
           <span>01</span>
 
           <div>
-            <p className={styles.stageCode}>
-              Instrument Status
-            </p>
-            <h2>
-              Controlled Commercial Intake
-            </h2>
+            <h2>Identity &amp; Representation</h2>
           </div>
         </header>
 
@@ -743,917 +745,8 @@ export default function TransactionIntakeForm({
           </p>
         </div>
 
-        <div className={styles.progression}>
-          <span>Submission</span>
-          <i>→</i>
-          <span>Review</span>
-          <i>→</i>
-          <span>Qualification</span>
-          <i>→</i>
-          <span>Dossier</span>
-          <i>→</i>
-          <span>Execution</span>
-        </div>
-
-        <p className={styles.helper}>Referral details identify who introduced this opportunity to French-Ward. Record the buyer and its authorized representative separately in Section 02. If the introducer is also the buyer’s authorized representative, enter their details in both sections.</p>
-
-        <div className={styles.grid}>
-          <label>
-            Program
-            <select
-              name="program"
-              defaultValue={initialProgram === "Bafoula Cooperative" ? "French-Ward Gold" : initialProgram}
-            >
-              <option value="">
-                Select program
-              </option>
-
-              {initialProgram && initialProgram !== "Bafoula Cooperative" && !programOptions.includes(initialProgram) ? <option value={initialProgram}>{initialProgram} (referred program)</option> : null}
-              {programOptions.map((program) => (
-                <option
-                  key={program}
-                  value={program}
-                >
-                  {program}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Referral code
-            <input
-              name="referralCode"
-              defaultValue={initialReferralCode}
-            />
-          </label>
-
-          <label>
-            Introduced by — full name
-            <input
-              name="referredByName"
-              defaultValue={
-                initialRepresentativeName
-              }
-            />
-          </label>
-
-          <label>
-            Introducer organization
-            <input name="referredByCompany" />
-          </label>
-
-          <label>
-            Introducer email
-            <input
-              name="referredByEmail"
-              type="email"
-            />
-          </label>
-
-          <label>
-            Introducer role / capacity
-            <input
-              name="referredByRole"
-              placeholder="Introducer, mandate, coordinator..."
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* 02 — COUNTERPARTY */}
-
-      <section
-        className={styles.section}
-        id="counterparty"
-      >
-        <header className={styles.sectionHeader}>
-          <span>02</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Counterparty
-            </p>
-            <h2>
-              Identity & Authority
-            </h2>
-          </div>
-        </header>
-
-        <h3 className={styles.subheading}>
-          Buyer — Legal Purchasing Entity
-        </h3>
-
-        <div className={styles.grid}>
-          <label className={styles.wide}>
-            Full legal name *
-            <input
-              name="buyerName"
-              required
-              value={buyerName}
-              onChange={(event) =>
-                setBuyerName(event.target.value)
-              }
-            />
-            <span className={styles.fieldHelp}>
-              Enter the purchasing entity exactly as it
-              appears in its corporate or registration
-              records.
-            </span>
-          </label>
-
-          <label>
-            Registration / incorporation number
-            <input name="buyerRegistrationNumber" />
-          </label>
-
-          <label>
-            Country of incorporation
-            <input name="buyerCountryOfIncorporation" />
-          </label>
-
-          <label className={styles.wide}>
-            Registered address
-            <input name="buyerRegisteredAddress" />
-          </label>
-
-          <label className={styles.wide}>
-            Principal business address
-            <input name="buyerBusinessAddress" />
-          </label>
-
-          <label>
-            Corporate email
-            <input
-              name="buyerCorporateEmail"
-              type="email"
-            />
-          </label>
-
-          <label>
-            Corporate telephone
-            <input name="buyerCorporatePhone" />
-          </label>
-        </div>
-
-        <h3 className={styles.subheading}>
-          Authorized Buyer Representative
-        </h3>
-        <p className={styles.helper}>Identify the individual authorized to act for the legal buyer above. This person may differ from the introducer and the person completing this form. Specify their capacity below.</p>
-
-        <div className={styles.grid}>
-          <label>
-            Full legal name
-            <input
-              name="buyerRepresentativeName"
-              value={buyerRepresentativeName}
-              onChange={(event) =>
-                setBuyerRepresentativeName(
-                  event.target.value,
-                )
-              }
-            />
-          </label>
-
-          <label>
-            Position / title
-            <input name="buyerRepresentativeTitle" />
-          </label>
-
-          <label>
-            Represented entity
-            <input name="buyerRepresentativeEntity" />
-          </label>
-
-          <label>
-            Relationship to transaction
-            <input name="buyerRepresentativeRelationship" />
-          </label>
-
-          <label>
-            Email
-            <input
-              name="buyerRepresentativeEmail"
-              type="email"
-            />
-          </label>
-
-          <label>
-            Telephone / WhatsApp
-            <input name="buyerRepresentativePhone" />
-          </label>
-        </div>
-
-        <div className={styles.choiceBlock}>
-          <p className={styles.choiceLabel}>
-            Buyer Representative — Declared Authority / Capacity
-          </p>
-
-          <p className={styles.choiceHelp}>
-            Identify what the representative is actually
-            empowered to do on behalf of the purchasing
-            entity. Representation, negotiation, and
-            signature authority are separate capacities.
-          </p>
-
-          <div className={styles.checkboxGrid}>
-            <label className={styles.checkbox}>
-              <input
-                name="authorityToRepresent"
-                type="checkbox"
-              />
-              Authorized to represent purchasing
-              entity
-            </label>
-
-            <label className={styles.checkbox}>
-              <input
-                name="authorityToNegotiate"
-                type="checkbox"
-              />
-              Authorized to negotiate commercial
-              terms
-            </label>
-
-            <label className={styles.checkbox}>
-              <input
-                name="authorityToSign"
-                type="checkbox"
-              />
-              Authorized signatory
-            </label>
-          </div>
-
-          <label>
-            Other authority / limitation
-            <input name="authorityOther" />
-          </label>
-        </div>
-
-        <h3 className={styles.subheading}>
-          External Participant
-        </h3>
-
-        <p className={styles.helper}>
-          Identify a mandate, introducer, advisor,
-          consultant, external coordinator, or other
-          material participant if applicable.
-        </p>
-
-        <div className={styles.grid}>
-          <label>
-            Full name
-            <input name="externalParticipantName" />
-          </label>
-
-          <label>
-            Organization
-            <input name="externalParticipantOrganization" />
-          </label>
-
-          <label>
-            Role / capacity
-            <input name="externalParticipantRole" />
-          </label>
-
-          <label>
-            Email
-            <input
-              name="externalParticipantEmail"
-              type="email"
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* 03 — TRANSACTION */}
-
-      <section
-        className={styles.section}
-        id="transaction"
-      >
-        <header className={styles.sectionHeader}>
-          <span>03</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Proposed Transaction
-            </p>
-            <h2>
-              Commercial Profile
-            </h2>
-          </div>
-        </header>
-
-        <div className={styles.grid}>
-          <label>
-            Commodity
-            <input
-              name="commodity"
-              defaultValue="Gold Doré Bars"
-            />
-          </label>
-
-          <label>
-            Requested purity / fineness
-            <input
-              name="requestedPurity"
-              placeholder="Example: 96%+ / 960 fineness"
-            />
-          </label>
-
-          <label>
-            Initial / total quantity
-            <input
-              name="quantity"
-              placeholder="Example: 500 KG"
-            />
-          </label>
-
-          <label>
-            Trial / initial tranche
-            <input
-              name="trialQuantity"
-              placeholder="Example: 50 KG"
-            />
-          </label>
-
-          <label>
-            Transaction purpose
-            <select
-              name="transactionPurpose"
-              defaultValue=""
-            >
-              <option value="">
-                Select purpose
-              </option>
-
-              {transactionPurposeOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-
-          <label>
-            Transaction window
-            <input
-              name="transactionWindow"
-              placeholder="Immediate, 7 days, 30 days..."
-            />
-            <span className={styles.fieldHelp}>
-              State the buyer's realistic intended
-              timing for initial execution or progression.
-            </span>
-          </label>
-
-          <label>
-            Origin / source jurisdiction
-            <input name="origin" />
-          </label>
-
-          <label>
-            Destination
-            <input name="destination" />
-          </label>
-
-          <label>
-            Destination status
-            <input
-              name="destinationStatus"
-              placeholder="Confirmed, proposed, TBD..."
-            />
-            <span className={styles.fieldHelp}>
-              Indicate whether the receiving destination
-              or facility is confirmed, proposed, or
-              still under evaluation.
-            </span>
-          </label>
-
-          <label>
-            Continuing supply
-            <select
-              name="continuingSupplyIntent"
-              value={continuingSupplyIntent}
-              onChange={(event) =>
-                setContinuingSupplyIntent(
-                  event.target.value,
-                )
-              }
-            >
-              <option value="">
-                Select status
-              </option>
-              <option value="Yes">
-                Yes
-              </option>
-              <option value="No">
-                No
-              </option>
-              <option value="Under consideration">
-                Under consideration
-              </option>
-            </select>
-            <span className={styles.fieldHelp}>
-              Select Yes or Under consideration if the
-              proposed relationship may continue beyond
-              the initial transaction.
-            </span>
-          </label>
-
-          {(continuingSupplyIntent === "Yes" ||
-            continuingSupplyIntent ===
-              "Under consideration") && (
-            <div className={styles.conditionalGroup}>
-              <p className={styles.conditionalLabel}>
-                Continuing Supply Profile
-              </p>
-
-              <div className={styles.conditionalGrid}>
-                <label>
-                  Recurring quantity
-                  <input
-                    name="recurringQuantity"
-                    placeholder="Example: 100 KG"
-                  />
-                </label>
-
-                <label>
-                  Frequency
-                  <input
-                    name="recurringFrequency"
-                    placeholder="Monthly, quarterly..."
-                  />
-                </label>
-
-                <label>
-                  Desired term
-                  <input
-                    name="desiredTerm"
-                    placeholder="Example: 12 months"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-
-          <label className={styles.wide}>
-            Buyer-specific requirements
-            <textarea
-              name="buyerRequirements"
-              rows={4}
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* 04 — DELIVERY */}
-
-      <section
-        className={styles.section}
-        id="delivery"
-      >
-        <header className={styles.sectionHeader}>
-          <span>04</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Delivery
-            </p>
-            <h2>
-              Logistics & Assay Architecture
-            </h2>
-          </div>
-        </header>
-
-        <p className={styles.helper}>
-          Delivery and assay describe different
-          conditions. Identify both how the commodity
-          is expected to move or be handed over and how
-          final quality will be established.
-        </p>
-
-        <div className={styles.grid}>
-          <label className={styles.wide}>
-            Preferred delivery pathway
-            <select
-              name="deliveryPathway"
-              defaultValue=""
-            >
-              <option value="">
-                Select pathway
-              </option>
-
-              {deliveryPathwayOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-            <span className={styles.fieldHelp}>For CIP, identify the named destination in the delivery-point field below. The final delivery terms are confirmed in the transaction agreement.</span>
-          </label>
-
-          <label className={styles.wide}>
-            Delivery point / port / facility
-            <input name="deliveryPoint" />
-          </label>
-
-          <label>
-            Buyer representatives present
-            <select
-              name="buyerRepresentativesPresent"
-              defaultValue=""
-            >
-              <option value="">
-                Select
-              </option>
-              <option value="Yes">
-                Yes
-              </option>
-              <option value="No">
-                No
-              </option>
-              <option value="To be confirmed">
-                To be confirmed
-              </option>
-            </select>
-          </label>
-
-          <label>
-            Representative 1
-            <input name="buyerRepresentative1" />
-          </label>
-
-          <label>
-            Representative 2
-            <input name="buyerRepresentative2" />
-          </label>
-
-          <label>
-            Preferred refinery / assay facility
-            <input name="refineryPreference" />
-          </label>
-
-          <label>
-            Refinery jurisdiction
-            <input name="refineryJurisdiction" />
-          </label>
-
-          <label className={styles.wide}>
-            Assay posture
-            <select
-              name="assayPosture"
-              defaultValue=""
-            >
-              <option value="">
-                Select assay posture
-              </option>
-
-              {assayPostureOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-
-          <label className={styles.wide}>
-            Additional assay / refinery requirements
-            <textarea
-              name="additionalAssayRequirements"
-              rows={4}
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* 05 — SETTLEMENT */}
-
-      <section
-        className={styles.section}
-        id="settlement"
-      >
-        <header className={styles.sectionHeader}>
-          <span>05</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Settlement
-            </p>
-            <h2>
-              Financial Capacity & Settlement
-            </h2>
-          </div>
-        </header>
-
-        <p className={styles.helper}>
-          Record the buyer's proposed settlement
-          architecture. Selection of a pathway, rail,
-          currency, or asset does not constitute
-          acceptance of that method by French-Ward.
-        </p>
-
-        <div className={styles.grid}>
-          <label>
-            Settlement pathway
-            <select
-              name="settlementPathway"
-              defaultValue=""
-            >
-              <option value="">
-                Select pathway
-              </option>
-
-              {settlementPathwayOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-
-          <label>
-            Settlement rail
-            <select
-              name="settlementRail"
-              value={settlementRail}
-              onChange={(event) =>
-                setSettlementRail(event.target.value)
-              }
-            >
-              <option value="">
-                Select rail
-              </option>
-
-              {settlementRailOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-            <span className={styles.fieldHelp}>
-              The rail is the mechanism through which
-              settlement is expected to move, distinct
-              from the commercial settlement pathway.
-            </span>
-          </label>
-
-          <label>
-            Settlement currency / asset
-            <input
-              name="settlementCurrencyAsset"
-              placeholder="USD, USDT..."
-            />
-          </label>
-
-          <label>
-            Settlement timing / proposed arrangement details
-            <input name="settlementTimingRequirement" placeholder="Payment stage, timing, conditions, or other proposed arrangement" />
-            <span className={styles.fieldHelp}>State when payment is proposed and any conditions. If selecting “Other proposed arrangement,” describe it here. Do not enter bank account numbers or wallet addresses.</span>
-          </label>
-
-          <label>
-            Bank message / payment format
-            <input
-              name="bankMessageFormat"
-              placeholder="MT103, ISO 20022 pacs.008..."
-            />
-          </label>
-
-          {(settlementRail === "Digital asset" ||
-            settlementRail ===
-              "Bank transfer + digital asset") && (
-            <div className={styles.conditionalGroup}>
-              <p className={styles.conditionalLabel}>
-                Digital Settlement Coordinates
-              </p>
-
-              <div className={styles.conditionalGrid}>
-                <label>
-                  Digital asset
-                  <input
-                    name="digitalAsset"
-                    placeholder="USDT, USDC..."
-                  />
-                </label>
-
-                <label>
-                  Blockchain / network
-                  <input
-                    name="digitalAssetNetwork"
-                    placeholder="Ethereum, Tron..."
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-
-          <label>
-            Additional settlement authority required?
-            <select
-              name="additionalSettlementAuthorityRequired"
-              value={
-                additionalSettlementAuthorityRequired
-              }
-              onChange={(event) =>
-                setAdditionalSettlementAuthorityRequired(
-                  event.target.value,
-                )
-              }
-            >
-              <option value="">
-                Select
-              </option>
-              <option value="Yes">
-                Yes
-              </option>
-              <option value="No">
-                No
-              </option>
-              <option value="Unknown">
-                Unknown
-              </option>
-            </select>
-            <span className={styles.fieldHelp}>
-              Examples include a bank, escrow manager,
-              custodian, refinery, treasury authority,
-              or other required approver.
-            </span>
-          </label>
-
-          {additionalSettlementAuthorityRequired ===
-            "Yes" && (
-            <label className={styles.wide}>
-              Additional settlement authority /
-              institution
-              <input
-                name="additionalSettlementAuthorityDetail"
-              />
-            </label>
-          )}
-
-          <label className={styles.wide}>
-            Financial capacity
-            <select
-              name="financialCapacityStatus"
-              defaultValue=""
-            >
-              <option value="">
-                Select status
-              </option>
-
-              {financialCapacityOptions.map(
-                (option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ),
-              )}
-            </select>
-            <span className={styles.fieldHelp}>
-              This records whether evidence of financial
-              capacity can be made available during
-              review. It does not request transfer of
-              funds through this form.
-            </span>
-          </label>
-        </div>
-      </section>
-
-      {/* 06 — READINESS */}
-
-      <section
-        className={styles.section}
-        id="readiness"
-      >
-        <header className={styles.sectionHeader}>
-          <span>06</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Readiness
-            </p>
-            <h2>
-              Compliance & Documentary Readiness
-            </h2>
-          </div>
-        </header>
-
-        <p className={styles.helper}>
-          Indicate materials presently available.
-          Mark a record available only if it can be
-          produced during review. Availability does
-          not mean that French-Ward has verified or
-          approved the record. Additional KYC, KYB,
-          banking, authority, regulatory, refinery,
-          customs, or import records may be requested.
-        </p>
-
-        <div className={styles.checkboxGrid}>
-          <label className={styles.checkbox}>
-            <input
-              name="incorporationRecordAvailable"
-              type="checkbox"
-            />
-            Certificate / incorporation record
-            available
-          </label>
-
-          <label className={styles.checkbox}>
-            <input
-              name="kybRecordAvailable"
-              type="checkbox"
-            />
-            Corporate information / KYB available
-          </label>
-
-          <label className={styles.checkbox}>
-            <input
-              name="representativeIdAvailable"
-              type="checkbox"
-            />
-            Authorized representative ID available
-          </label>
-
-          <label className={styles.checkbox}>
-            <input
-              name="authorityDocumentAvailable"
-              type="checkbox"
-            />
-            Mandate / authority documentation
-            available
-          </label>
-        </div>
-
-        <div className={styles.grid}>
-          <label>
-            Special compliance requirements
-            <input
-              name="specialComplianceRequirements"
-              placeholder="Banking, customs, import, refinery..."
-            />
-          </label>
-
-          <label className={styles.wide}>
-            Compliance / documentary detail
-            <textarea
-              name="specialComplianceDetail"
-              rows={5}
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* 07 — SUBMISSION */}
-
-      <section
-        className={styles.section}
-        id="submission"
-      >
-        <header className={styles.sectionHeader}>
-          <span>07</span>
-
-          <div>
-            <p className={styles.stageCode}>
-              Submission
-            </p>
-            <h2>
-              Submitted By & Declarations
-            </h2>
-          </div>
-        </header>
-
-        <p className={styles.helper}>Enter the details of the person completing and submitting this intake. The submitter may be the buyer’s officer, its authorized representative, or another disclosed participant. Completing this form does not by itself identify that person as the buyer’s signatory.</p>
-
+        <h3 className={styles.subheading}>Person submitting</h3>
+        <p className={styles.helper}>Enter your own details. You may be the Buyer, a representative or another disclosed participant. Submission does not make you the Buyer’s signatory.</p>
         <div className={styles.grid}>
           <label>
             Person submitting — full name *
@@ -1717,27 +810,867 @@ export default function TransactionIntakeForm({
             <input name="submitterCountry" />
           </label>
 
+        </div>
+
+        <h3 className={styles.subheading}>
+          Purchasing Entity
+        </h3>
+
+        <div className={styles.grid}>
+          <label className={styles.wide}>
+            Full legal name *
+            <input
+              name="buyerName"
+              required
+              value={buyerName}
+              onChange={(event) =>
+                setBuyerName(event.target.value)
+              }
+            />
+            <span className={styles.fieldHelp}>
+              Enter the purchasing entity exactly as it
+              appears in its corporate or registration
+              records.
+            </span>
+          </label>
+
           <label>
-            Buyer entity — from Section 02
+            Registration / incorporation number
+            <input name="buyerRegistrationNumber" />
+          </label>
+
+          <label>
+            Country of incorporation
+            <input name="buyerCountryOfIncorporation" />
+          </label>
+
+          <label className={styles.wide}>
+            Registered address
+            <input name="buyerRegisteredAddress" />
+          </label>
+
+          <label className={styles.wide}>
+            Business address (if different)
+            <input name="buyerBusinessAddress" />
+          </label>
+
+          <label>
+            Corporate email
+            <input
+              name="buyerCorporateEmail"
+              type="email"
+            />
+          </label>
+
+          <label>
+            Corporate telephone
+            <input name="buyerCorporatePhone" />
+          </label>
+        </div>
+
+        <h3 className={styles.subheading}>
+          Buyer Representative (if applicable)
+        </h3>
+        <p className={styles.helper}>Identify the individual authorized by the Buyer, if known. This may differ from the introducer or submitter.</p>
+
+        <div className={styles.grid}>
+          <label>
+            Full legal name
+            <input
+              name="buyerRepresentativeName"
+              value={buyerRepresentativeName}
+              onChange={(event) =>
+                setBuyerRepresentativeName(
+                  event.target.value,
+                )
+              }
+            />
+          </label>
+
+          <label>
+            Position / title
+            <input name="buyerRepresentativeTitle" />
+          </label>
+
+          <label>
+            Represented entity
+            <input name="buyerRepresentativeEntity" />
+          </label>
+
+          <label>
+            Relationship to Buyer
+            <input name="buyerRepresentativeRelationship" />
+          </label>
+
+          <label>
+            Email
+            <input
+              name="buyerRepresentativeEmail"
+              type="email"
+            />
+          </label>
+
+          <label>
+            Telephone / WhatsApp
+            <input name="buyerRepresentativePhone" />
+          </label>
+        </div>
+
+        <div className={styles.choiceBlock}>
+          <p className={styles.choiceLabel}>
+            Declared Representative Authority
+          </p>
+
+          <p className={styles.choiceHelp}>
+            Select only the capacities actually held by the representative. These are separate declarations, not verified authority.
+          </p>
+
+          <div className={styles.checkboxGrid}>
+            <label className={styles.checkbox}>
+              <input
+                name="authorityToRepresent"
+                type="checkbox"
+              />
+              Authorized to represent purchasing
+              entity
+            </label>
+
+            <label className={styles.checkbox}>
+              <input
+                name="authorityToNegotiate"
+                type="checkbox"
+              />
+              Authorized to negotiate commercial
+              terms
+            </label>
+
+            <label className={styles.checkbox}>
+              <input
+                name="authorityToSign"
+                type="checkbox"
+              />
+              Authorized signatory
+            </label>
+          </div>
+
+          <label>
+            Other authority / limitation
+            <input name="authorityOther" />
+          </label>
+        </div>
+
+        <h3 className={styles.subheading}>
+          Additional Participant (if applicable)
+        </h3>
+
+        <p className={styles.helper}>
+          Identify a mandate, introducer, advisor,
+          consultant, external coordinator, or other
+          material participant if applicable.
+        </p>
+
+        <div className={styles.grid}>
+          <label>
+            Full name
+            <input name="externalParticipantName" />
+          </label>
+
+          <label>
+            Organization
+            <input name="externalParticipantOrganization" />
+          </label>
+
+          <label>
+            Role / capacity
+            <input name="externalParticipantRole" />
+          </label>
+
+          <label>
+            Email
+            <input
+              name="externalParticipantEmail"
+              type="email"
+            />
+          </label>
+        </div>
+        <h3 className={styles.subheading} id="status">Referral (if applicable)</h3>
+        <p className={styles.helper}>Identify who introduced the opportunity. Record the Buyer and its representative separately above.</p>
+        <div className={styles.grid}>
+          <label>
+            Referral code
+            <input
+              name="referralCode"
+              defaultValue={initialReferralCode}
+            />
+          </label>
+
+          <label>
+            Introduced by — full name
+            <input
+              name="referredByName"
+              defaultValue={
+                initialRepresentativeName
+              }
+            />
+          </label>
+
+          <label>
+            Introducer organization
+            <input name="referredByCompany" />
+          </label>
+
+          <label>
+            Introducer email
+            <input
+              name="referredByEmail"
+              type="email"
+            />
+          </label>
+
+          <label>
+            Relationship to opportunity
+            <input
+              name="referredByRole"
+              placeholder="Introducer, mandate, coordinator..."
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* 02 — PURCHASE */}
+
+      <section
+        className={styles.section}
+        id="transaction"
+      >
+        <header className={styles.sectionHeader}>
+          <span>02</span>
+
+          <div>
+            <h2>Purchase Requirements</h2>
+          </div>
+        </header>
+
+        <div className={styles.grid}>
+          <label>
+            Commodity category
+            <select
+              name="program"
+              defaultValue={referredProgram}
+            >
+              <option value="">
+                Select category
+              </option>
+
+              {referredProgram && !programOptions.includes(referredProgram) ? <option value={referredProgram}>{referredProgram} (referred program)</option> : null}
+              {programOptions.map((program) => (
+                <option
+                  key={program}
+                  value={program}
+                >
+                  {program}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Commodity
+            <input
+              name="commodity"
+              placeholder="Specify commodity"
+            />
+          </label>
+
+          <label>
+            Grade / specification
+            <input
+              name="requestedPurity"
+              placeholder="Quality, purity or grade"
+            />
+          </label>
+
+          <label>
+            Proposed purchase quantity
+            <input
+              name="quantity"
+              placeholder="Quantity and unit"
+            />
+          </label>
+
+          <label>
+            Initial shipment / trial quantity
+            <input
+              name="trialQuantity"
+              placeholder="Quantity and unit, if applicable"
+            />
+          </label>
+
+          <label>
+            Transaction purpose
+            <select
+              name="transactionPurpose"
+              defaultValue=""
+            >
+              <option value="">
+                Select purpose
+              </option>
+
+              {transactionPurposeOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+
+          <label>
+            Preferred commencement
+            <input
+              name="transactionWindow"
+              placeholder="Immediate, 7 days, 30 days..."
+            />
+            <span className={styles.fieldHelp}>
+              State the buyer's realistic intended
+              timing for initial execution or progression.
+            </span>
+          </label>
+
+          <label>
+            Preferred origin (if applicable)
+            <input name="origin" />
+          </label>
+
+          <label>
+            Continuing supply
+            <select
+              name="continuingSupplyIntent"
+              value={continuingSupplyIntent}
+              onChange={(event) =>
+                setContinuingSupplyIntent(
+                  event.target.value,
+                )
+              }
+            >
+              <option value="">
+                Select status
+              </option>
+              <option value="Yes">
+                Yes
+              </option>
+              <option value="No">
+                No
+              </option>
+              <option value="Under consideration">
+                Under consideration
+              </option>
+            </select>
+            <span className={styles.fieldHelp}>
+              Select Yes or Under consideration if the
+              proposed relationship may continue beyond
+              the initial transaction.
+            </span>
+          </label>
+
+          {(continuingSupplyIntent === "Yes" ||
+            continuingSupplyIntent ===
+              "Under consideration") && (
+            <div className={styles.conditionalGroup}>
+              <p className={styles.conditionalLabel}>
+                Continuing Supply Profile
+              </p>
+
+              <div className={styles.conditionalGrid}>
+                <label>
+                  Recurring quantity
+                  <input
+                    name="recurringQuantity"
+                    placeholder="Quantity and unit per shipment"
+                  />
+                </label>
+
+                <label>
+                  Frequency
+                  <input
+                    name="recurringFrequency"
+                    placeholder="Monthly, quarterly..."
+                  />
+                </label>
+
+                <label>
+                  Desired term
+                  <input
+                    name="desiredTerm"
+                    placeholder="Example: 12 months"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          <label className={styles.wide}>
+            Additional purchase requirements
+            <textarea
+              name="buyerRequirements"
+              placeholder="Proposed price or pricing basis, specifications or other requirements"
+              rows={3}
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* 03 — DELIVERY */}
+
+      <section
+        className={styles.section}
+        id="delivery"
+      >
+        <header className={styles.sectionHeader}>
+          <span>03</span>
+
+          <div>
+            <h2>Delivery &amp; Quality Verification</h2>
+          </div>
+        </header>
+
+        <p className={styles.helper}>
+          Describe the preferred delivery and quality verification arrangements, where applicable.
+        </p>
+
+        <div className={styles.grid}>
+          <label className={styles.wide}>
+            Preferred delivery terms
+            <select
+              name="deliveryPathway"
+              defaultValue=""
+            >
+              <option value="">
+                Select delivery terms
+              </option>
+
+              {deliveryPathwayOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+            <span className={styles.fieldHelp}>Identify the named place or port below. Proposed terms remain subject to agreement.</span>
+          </label>
+
+          <label>
+            Destination
+            <input name="destination" />
+          </label>
+
+          <label>
+            Destination status
+            <input
+              name="destinationStatus"
+              placeholder="Confirmed, proposed, TBD..."
+            />
+            <span className={styles.fieldHelp}>
+              Indicate whether the receiving destination
+              or facility is confirmed, proposed, or
+              still under evaluation.
+            </span>
+          </label>
+
+          <label className={styles.wide}>
+            Named delivery location
+            <input name="deliveryPoint" />
+          </label>
+
+          <label>
+            Buyer attendance required?
+            <select
+              name="buyerRepresentativesPresent"
+              defaultValue=""
+            >
+              <option value="">
+                Select
+              </option>
+              <option value="Yes">
+                Yes
+              </option>
+              <option value="No">
+                No
+              </option>
+              <option value="To be confirmed">
+                To be confirmed
+              </option>
+            </select>
+          </label>
+
+          <label>
+            Representative 1
+            <input name="buyerRepresentative1" />
+          </label>
+
+          <label>
+            Representative 2
+            <input name="buyerRepresentative2" />
+          </label>
+
+          <label>
+            Preferred receiving / verification facility
+            <input name="refineryPreference" />
+          </label>
+
+          <label>
+            Facility jurisdiction
+            <input name="refineryJurisdiction" />
+          </label>
+
+          <label className={styles.wide}>
+            Quality verification procedure
+            <select
+              name="assayPosture"
+              defaultValue=""
+            >
+              <option value="">
+                Select verification procedure
+              </option>
+
+              {assayPostureOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+
+          <label className={styles.wide}>
+            Additional verification requirements
+            <textarea
+              name="additionalAssayRequirements"
+              rows={4}
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* 04 — SETTLEMENT */}
+
+      <section
+        className={styles.section}
+        id="settlement"
+      >
+        <header className={styles.sectionHeader}>
+          <span>04</span>
+
+          <div>
+            <h2>Financial Arrangements</h2>
+          </div>
+        </header>
+
+        <p className={styles.helper}>
+          Describe the proposed payment and settlement arrangements. Selection does not constitute acceptance by French-Ward.
+        </p>
+
+        <div className={styles.grid}>
+          <label>
+            Proposed settlement arrangement
+            <select
+              name="settlementPathway"
+              defaultValue=""
+            >
+              <option value="">
+                Select arrangement
+              </option>
+
+              {settlementPathwayOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+
+          <label>
+            Payment method
+            <select
+              name="settlementRail"
+              value={settlementRail}
+              onChange={(event) =>
+                setSettlementRail(event.target.value)
+              }
+            >
+              <option value="">
+                Select method
+              </option>
+
+              {settlementRailOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+            <span className={styles.fieldHelp}>
+              How payment is expected to be made.
+            </span>
+          </label>
+
+          <label>
+            Settlement currency / asset
+            <input
+              name="settlementCurrencyAsset"
+              placeholder="USD, USDT..."
+            />
+          </label>
+
+          <label>
+            Payment timing and conditions
+            <input name="settlementTimingRequirement" placeholder="Payment stage, timing, conditions, or other proposed arrangement" />
+            <span className={styles.fieldHelp}>State when payment is proposed and any conditions. If selecting “Other proposed arrangement,” describe it here. Do not enter bank account numbers or wallet addresses.</span>
+          </label>
+
+          <label>
+            Bank message / payment format
+            <input
+              name="bankMessageFormat"
+              placeholder="MT103, ISO 20022 pacs.008..."
+            />
+          </label>
+
+          {(settlementRail === "Digital asset" ||
+            settlementRail ===
+              "Bank transfer + digital asset") && (
+            <div className={styles.conditionalGroup}>
+              <p className={styles.conditionalLabel}>
+                Digital asset details
+              </p>
+
+              <div className={styles.conditionalGrid}>
+                <label>
+                  Digital asset
+                  <input
+                    name="digitalAsset"
+                    placeholder="USDT, USDC..."
+                  />
+                </label>
+
+                <label>
+                  Blockchain / network
+                  <input
+                    name="digitalAssetNetwork"
+                    placeholder="Ethereum, Tron..."
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          <label>
+            Third-party settlement approval required?
+            <select
+              name="additionalSettlementAuthorityRequired"
+              value={
+                additionalSettlementAuthorityRequired
+              }
+              onChange={(event) =>
+                setAdditionalSettlementAuthorityRequired(
+                  event.target.value,
+                )
+              }
+            >
+              <option value="">
+                Select
+              </option>
+              <option value="Yes">
+                Yes
+              </option>
+              <option value="No">
+                No
+              </option>
+              <option value="Unknown">
+                Unknown
+              </option>
+            </select>
+            <span className={styles.fieldHelp}>
+              Examples include a bank, escrow manager,
+              custodian, refinery, treasury authority,
+              or other required approver.
+            </span>
+          </label>
+
+          {additionalSettlementAuthorityRequired ===
+            "Yes" && (
+            <label className={styles.wide}>
+              Additional settlement authority /
+              institution
+              <input
+                name="additionalSettlementAuthorityDetail"
+              />
+            </label>
+          )}
+
+          <label className={styles.wide}>
+            Evidence of financial capacity
+            <select
+              name="financialCapacityStatus"
+              defaultValue=""
+            >
+              <option value="">
+                Select status
+              </option>
+
+              {financialCapacityOptions.map(
+                (option) => (
+                  <option
+                    key={option}
+                    value={option}
+                  >
+                    {option}
+                  </option>
+                ),
+              )}
+            </select>
+            <span className={styles.fieldHelp}>
+              This records whether evidence of financial
+              capacity can be made available during
+              review. It does not request transfer of
+              funds through this form.
+            </span>
+          </label>
+        </div>
+      </section>
+
+      {/* 05 — READINESS */}
+
+      <section
+        className={styles.section}
+        id="readiness"
+      >
+        <header className={styles.sectionHeader}>
+          <span>05</span>
+
+          <div>
+            <h2>Documentary Readiness</h2>
+          </div>
+        </header>
+
+        <p className={styles.helper}>
+          Select records that can be provided during review. Availability does not indicate verification or approval. Additional records may be requested.
+        </p>
+
+        <div className={styles.checkboxGrid}>
+          <label className={styles.checkbox}>
+            <input
+              name="incorporationRecordAvailable"
+              type="checkbox"
+            />
+            Certificate / incorporation record
+            available
+          </label>
+
+          <label className={styles.checkbox}>
+            <input
+              name="kybRecordAvailable"
+              type="checkbox"
+            />
+            Corporate information / KYB available
+          </label>
+
+          <label className={styles.checkbox}>
+            <input
+              name="representativeIdAvailable"
+              type="checkbox"
+            />
+            Authorized representative ID available
+          </label>
+
+          <label className={styles.checkbox}>
+            <input
+              name="authorityDocumentAvailable"
+              type="checkbox"
+            />
+            Mandate / authority documentation
+            available
+          </label>
+        </div>
+
+        <div className={styles.grid}>
+          <label>
+            Special compliance requirements
+            <input
+              name="specialComplianceRequirements"
+              placeholder="Banking, customs, import, refinery..."
+            />
+          </label>
+
+          <label className={styles.wide}>
+            Compliance / documentary detail
+            <textarea
+              name="specialComplianceDetail"
+              rows={5}
+            />
+          </label>
+        </div>
+      </section>
+
+      {/* 06 — SUBMISSION */}
+
+      <section
+        className={styles.section}
+        id="submission"
+      >
+        <header className={styles.sectionHeader}>
+          <span>06</span>
+
+          <div>
+            <h2>Review &amp; Submission</h2>
+          </div>
+        </header>
+
+        <p className={styles.helper}>Review the recorded Buyer and representative before confirming your declarations.</p>
+
+        <div className={styles.grid}>
+          <label>
+            Buyer entity — as entered
             <input
               name="authorizedSubmitterEntity"
               value={buyerName}
               readOnly
             />
             <span className={styles.fieldHelp}>
-              The legal buyer recorded in Section 02; this is not the submitter’s organization.
+              The purchasing entity, not necessarily your organization.
             </span>
           </label>
 
           <label>
-            Buyer representative — from Section 02
+            Buyer representative — as entered
             <input
               name="authorizedSubmitterRepresentative"
               value={buyerRepresentativeName}
               readOnly
             />
             <span className={styles.fieldHelp}>
-              The buyer’s representative recorded in Section 02; this may be a different person from the submitter.
+              The Buyer’s representative, who may differ from the submitter.
             </span>
           </label>
 

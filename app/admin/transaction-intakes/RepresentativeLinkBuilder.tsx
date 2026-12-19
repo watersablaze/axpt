@@ -1,5 +1,8 @@
 "use client";
 
+import { INTAKE_PROGRAM_OPTIONS } from "@/domains/institutions/french-ward/commercial/intakeCommodityCategories";
+
+
 import { useEffect, useMemo, useState } from "react";
 
 type RepresentativeOption = {
@@ -14,13 +17,7 @@ type Props = {
   representatives: RepresentativeOption[];
 };
 
-const programOptions = [
-  "French-Ward Gold",
-  "Bafoula Cooperative",
-  "AXPT Strategic Intake",
-  "General",
-  "Other",
-] as const;
+const programOptions = INTAKE_PROGRAM_OPTIONS;
 
 function buildQuery(params: Record<string, string>) {
   const searchParams = new URLSearchParams();
@@ -41,7 +38,7 @@ export default function RepresentativeLinkBuilder({ representatives }: Props) {
   const [selectedRepresentativeId, setSelectedRepresentativeId] = useState("");
   const [referralCode, setReferralCode] = useState("FW-REP-001");
   const [representativeName, setRepresentativeName] = useState("");
-  const [program, setProgram] = useState("French-Ward Gold");
+  const [program, setProgram] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,7 +60,7 @@ export default function RepresentativeLinkBuilder({ representatives }: Props) {
 
     setReferralCode(selectedRepresentative.code);
     setRepresentativeName(selectedRepresentative.name);
-    setProgram(selectedRepresentative.program || "French-Ward Gold");
+    setProgram(selectedRepresentative.program || "");
   }, [selectedRepresentative]);
 
   const publicQuery = buildQuery({
@@ -156,6 +153,8 @@ export default function RepresentativeLinkBuilder({ representatives }: Props) {
             onChange={(event) => setProgram(event.target.value)}
             className="rounded border border-gray-700 bg-black px-3 py-2 text-sm text-white"
           >
+            <option value="">Select category / programme</option>
+            {program && !(programOptions as readonly string[]).includes(program) ? <option value={program}>{program}</option> : null}
             {programOptions.map((option) => (
               <option key={option} value={option}>
                 {option}

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import TransactionIntakeForm from "./TransactionIntakeForm";
 import CommercialIntakeAccessRequest from "./CommercialIntakeAccessRequest";
@@ -33,15 +32,6 @@ export default function CommercialIntakePresentation({
             <span>French-Ward</span>
           </Link>
           <div className={styles.issuer}>
-            <Image
-              className={styles.issuerSeal}
-              src="/FW/french-ward_V3.2.png"
-              alt=""
-              width={44}
-              height={44}
-              priority
-            />
-
             <div>
               <p>French-Ward, Inc.</p>
               <span>
@@ -52,7 +42,7 @@ export default function CommercialIntakePresentation({
 
           <div className={styles.documentMeta}>
             <span>
-              Pre-Contractual / Controlled Intake
+              Preliminary commercial intent
             </span>
             <strong>V4 / 2026</strong>
           </div>
@@ -62,16 +52,13 @@ export default function CommercialIntakePresentation({
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <p className={styles.kicker}>
-            French-Ward / Commercial Intake
+            Commercial Relations
           </p>
 
-          <h1>
-            <span className={styles.desktopTitle}>Letter of Intent &amp; Transaction Intake</span>
-            <span className={styles.mobileTitle}><strong>LOI</strong><span>Transaction Intake</span></span>
-          </h1>
+          <h1>Letter of Intent</h1>
 
           <p className={styles.heroLead}>
-            Complete the particulars below to present a proposed commodity transaction for French-Ward’s review.
+            Present your purchase requirements and proposed commercial arrangements for French-Ward’s review.
           </p>
         </div>
       </section>
@@ -90,25 +77,12 @@ export default function CommercialIntakePresentation({
             aria-label="Transaction intake sections"
           >
             <div>
-              <a href="#status">01 Status</a>
-              <a href="#counterparty">
-                02 Counterparty
-              </a>
-              <a href="#transaction">
-                03 Transaction
-              </a>
-              <a href="#delivery">
-                04 Delivery
-              </a>
-              <a href="#settlement">
-                05 Settlement
-              </a>
-              <a href="#readiness">
-                06 Readiness
-              </a>
-              <a href="#submission">
-                07 Submission
-              </a>
+              <a href="#counterparty">Identity</a>
+              <a href="#transaction">Purchase</a>
+              <a href="#delivery">Delivery</a>
+              <a href="#settlement">Settlement</a>
+              <a href="#readiness">Documents</a>
+              <a href="#submission">Submission</a>
             </div>
           </nav>
 
