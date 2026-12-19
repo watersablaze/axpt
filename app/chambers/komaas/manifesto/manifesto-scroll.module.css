@@ -83,7 +83,7 @@
   background: radial-gradient(ellipse at 84% 32%, #52746630, transparent 53%),
     linear-gradient(130deg, #102b23, #17392e 76%, #203e33);
 }
-.hero > :not(svg), .passage > :not(svg) { position: relative; z-index: 1; }
+.hero > :not(.livingLine), .passage > :not(.livingLine) { position: relative; z-index: 1; }
 .hero h1 {
   margin: .1em 0;
   font: 900 clamp(3rem, 13vw, 12.5rem)/.9 var(--sans);
