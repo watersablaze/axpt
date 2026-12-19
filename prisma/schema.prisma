@@ -16,6 +16,11 @@ datasource db {
 }
 
 model User {
+  fwDropGrantsReceived FrenchWardDropGrant[] @relation("FWDropRecipient")
+  fwDropGrantsIssued FrenchWardDropGrant[] @relation("FWDropIssuer")
+  fwDropGrantsRevoked FrenchWardDropGrant[] @relation("FWDropRevoker")
+  fwDropFilesReviewed FrenchWardDropFile[] @relation("FWDropReviewer")
+  fwDropFilesReconciled FrenchWardDropFile[] @relation("FWDropReconciler")
   frenchWardBulletinPosts FrenchWardBulletinPost[]
   buyerDossiersIssued RepresentativeBuyerDossier[] @relation("BuyerDossierActor")
   buyerDossiersReceived RepresentativeBuyerDossier[] @relation("BuyerDossierRecipient")
@@ -4930,4 +4935,51 @@ model InstrumentEditionArtifact {
   version InstrumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([versionId, sha256])
+}
+
+model FrenchWardDropGrant {
+  id              String   @id
+  recipientUserId String
+  recipientName   String
+  credentialHash  String   @unique
+  issuedByUserId  String
+  issuedAt        DateTime @default(now())
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  revokedByUserId String?
+  metadataProbeCount Int @default(0)
+  metadataProbeUntil DateTime?
+  recipient       User @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+  issuer          User @relation("FWDropIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  revoker         User? @relation("FWDropRevoker", fields: [revokedByUserId], references: [id], onDelete: Restrict)
+  files           FrenchWardDropFile[]
+  @@index([recipientUserId, expiresAt])
+}
+
+model FrenchWardDropFile {
+  verificationAttempts Int @default(0)
+  verificationLeaseId String?
+  verificationLeaseExpiresAt DateTime?
+  rejectedAt DateTime?
+  id             String   @id
+  grantId        String
+  grant          FrenchWardDropGrant @relation(fields: [grantId], references: [id], onDelete: Restrict)
+  originalName   String
+  mediaType      String
+  byteLength     Int
+  storageKey     String   @unique
+  context        String?
+  notes          String?
+  reservedAt     DateTime @default(now())
+  tokenExpiresAt DateTime
+  receivedAt     DateTime?
+  sha256         String?
+  etag           String?
+  reconciledByUserId String?
+  reconciler User? @relation("FWDropReconciler", fields: [reconciledByUserId], references: [id], onDelete: Restrict)
+  reviewedAt     DateTime?
+  reviewedByUserId String?
+  reviewer User? @relation("FWDropReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  @@index([grantId, reservedAt])
+  @@index([receivedAt])
 }

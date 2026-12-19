@@ -1,3 +1,5 @@
+import { dropEnabled } from "@/domains/institutions/french-ward/document-drop/contract";
+import { isAdmin } from "@/domains/auth/isAdmin";
 import { canAdministerFrenchWardProfile, FW_PROFILE_ADMIN_PATH } from "@/domains/institutional-access/frenchWardProfileAdministration";
 import { DirectLoeOrigination } from "./DirectLoeOrigination";
 import { directLoeMemberScope, resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
@@ -288,6 +290,7 @@ export default async function FrenchWardHomePage({
       {" · Administrator review · LOE queue example"}
     </aside>}
     <HomeWorkspaceShell
+      documentInboxHref={!presentationPreview && dropEnabled() && isAdmin(principal) && principal.permissions.includes(PERMISSIONS.SYSTEM_MANAGE_AUTH) ? "/admin/french-ward/document-inbox" : undefined}
       institutionalAdminHref={!presentationPreview && await canAdministerFrenchWardProfile(prisma, principal)
         ? FW_PROFILE_ADMIN_PATH : undefined}
       loePresentationPreview={presentationPreview}
