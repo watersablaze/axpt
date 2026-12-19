@@ -40,3 +40,12 @@ export function hasSignature(mediaType: string, bytes: Uint8Array) {
     ascii(0,2) === "PK" && ((b[2]===3 && b[3]===4) || (b[2]===5 && b[3]===6));
 }
 export function dropEnabled() { return process.env.FW_DOCUMENT_DROP_ENABLED === "true"; }
+
+// Independent DOC-UX-01C construction stays fail-closed until SEC-DOC-01B
+// supplies and qualifies atomic receipt registration and restricted retrieval.
+// CIRG may change this literal only in the coordinated integration candidate.
+export const administrativeContextLifetimeMs = 24 * 60 * 60 * 1000;
+export function administrativeIntakeEnabled(): boolean {
+  const securityIntegrationReady = false;
+  return securityIntegrationReady && dropEnabled() && process.env.FW_DOCUMENT_ADMIN_INTAKE_ENABLED === "true";
+}

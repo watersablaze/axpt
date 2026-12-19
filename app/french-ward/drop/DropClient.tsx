@@ -5,10 +5,10 @@ import { credentialPattern, formats, parseFile } from "@/domains/institutions/fr
 import DocumentDropzone from "@/components/documents/DocumentDropzone";
 import styles from "./drop.module.css";
 type Item={id:string;file:File;status:string;progress:number;received:boolean;rejected?:boolean;details?:{id:string;name:string;size:number;context:string;notes:string}};
-export default function DropClient(){
+export default function DropClient({administrative=false,administrativeContextId=null}:{administrative?:boolean;administrativeContextId?:string|null}={}){
   const [secret,setSecret]=useState("");
-  const [ready,setReady]=useState(false);
-  const [message,setMessage]=useState("Open your private French-Ward link.");
+  const [ready,setReady]=useState(administrative);
+  const [message,setMessage]=useState(administrative?"":"Open your private French-Ward link.");
   const [files,setFiles]=useState<Item[]>([]);
   const [context,setContext]=useState("");
   const [notes,setNotes]=useState("");
@@ -16,8 +16,14 @@ export default function DropClient(){
   const [removedRejected,setRemovedRejected]=useState(0);
   const [busy,setBusy]=useState(false);
   const guard=useRef(false);
-  async function call(key:string,data:unknown){
-    const r=await fetch("/api/french-ward/drop",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify(data)});
+  const intakeContext=useRef<string|null>(administrative?administrativeContextId:null);
+  const [cancelled,setCancelled]=useState(false);
+  async function call(key:string,data:Record<string,unknown>){
+    const endpoint=administrative?"/api/admin/french-ward/document-inbox/intake":"/api/french-ward/drop";
+    const headers:Record<string,string>={"Content-Type":"application/json"};
+    if(!administrative)headers.Authorization="Bearer "+key;
+    const body=administrative&&data.operation!=="open"?{...data,contextId:intakeContext.current}:data;
+    const r=await fetch(endpoint,{method:"POST",cache:"no-store",headers,body:JSON.stringify(body)});
     if(!r.ok)throw Error("Not confirmed");
     return r.json();
   }
@@ -31,20 +37,31 @@ export default function DropClient(){
     throw Error("Recovery busy");
   }
   useEffect(()=>{
+    if(administrative)return;
     const token=window.location.hash.slice(1);
     if(credentialPattern.test(token)){setSecret(token);window.history.replaceState(null,"",window.location.pathname);}
-  },[]);
+  },[administrative]);
   useEffect(()=>{
-    if(!secret)return;
+    if(administrative||!secret)return;
     let active=true;
     call(secret,{operation:"check"}).then(()=>{if(active){setReady(true);setMessage("");}}).catch(()=>{if(active)setMessage("This link is unavailable. Ask your French-Ward administrator for a new link.");});
     return ()=>{active=false;};
-  },[secret]);
+  },[secret,administrative]);
   const update=(id:string,change:Partial<Item>)=>setFiles(old=>old.map(x=>x.id===id?{...x,...change}:x));
   async function send(){
-    if(guard.current||!ready)return;
+    if(guard.current||!ready||cancelled)return;
     guard.current=true;setBusy(true);setMessage("");
     try{
+      if(administrative&&!intakeContext.current){
+        try{
+          const result=await call("",{operation:"open"});
+          if(typeof result.id!=="string")throw Error("Missing intake context");
+          intakeContext.current=result.id;
+        }catch{
+          setMessage("Administrative intake unavailable. Check your session or intake window.");
+          return;
+        }
+      }
       for(const item of files.filter(x=>!x.received&&!x.rejected)){
         const details=item.details??{id:item.id,name:item.file.name,size:item.file.size,context,notes};
         update(item.id,{details,status:"Preparing",progress:0});
@@ -84,13 +101,25 @@ export default function DropClient(){
       setMessage("Files marked Received are recorded. Retry any unconfirmed file before closing this page.");
     }finally{guard.current=false;setBusy(false);}
   }
+  async function cancel(){
+    if(!administrative||!intakeContext.current||guard.current||cancelled)return;
+    if(!window.confirm("Cancel the remaining intake window? Existing receipts remain recorded. A new window is unavailable until this one expires."))return;
+    guard.current=true;setBusy(true);setMessage("");
+    try{
+      await call("",{operation:"cancel"});
+      setCancelled(true);
+      setMessage("Intake cancelled. Existing receipts remain recorded; unconfirmed files are not received.");
+    }catch{setMessage("Cancellation not confirmed — retry.");}
+    finally{guard.current=false;setBusy(false);}
+  }
   const complete=files.length>0&&files.every(x=>x.received);
   const received=files.filter(x=>x.received).length;
-  return <main className={styles.main}>
-    <header className={styles.brand}>FRENCH—WARD <span>Private delivery</span></header>
-    <h1>{complete&&!busy?"Files received":"Send your files"}</h1>
-    <p>{complete&&!busy?"Your delivery has been recorded by French-Ward.":"Share documents, photos and videos directly with our team."}</p>
-    {!ready?<p role="status" className={styles.panel}>{message}</p>:<>
+  const Container=administrative?"section":"main";
+  return <Container className={administrative?styles.main+" "+styles.adminIntake:styles.main}>
+    {!administrative&&<header className={styles.brand}>FRENCH—WARD <span>Private delivery</span></header>}
+    {administrative?<h2>{cancelled?"Intake cancelled":complete&&!busy?"Files received":"Add documents"}</h2>:<h1>{complete&&!busy?"Files received":"Send your files"}</h1>}
+    <p>{administrative?"Private custody. Receipt does not confer inspection clearance or institutional admission.":complete&&!busy?"Your delivery has been recorded by French-Ward.":"Share documents, photos and videos directly with our team."}</p>
+    {cancelled?<p role="status">{message}</p>:!ready?<p role="status" className={styles.panel}>{message}</p>:<>
       {complete&&!busy?<section className={styles.panel}><h2>✓ {received} {received===1?"file":"files"} received</h2><p>You can close this page or send more files.</p>
         {removedRejected>0&&<p role="status">{removedRejected} rejected {removedRejected===1?"file was":"files were"} removed and not delivered.</p>}</section>:<>
       <DocumentDropzone
@@ -123,8 +152,9 @@ export default function DropClient(){
       <button className={styles.submit} disabled={busy||!files.some(x=>!x.received&&!x.rejected)} onClick={send}>{busy?"Sending…":files.some(x=>!x.received&&x.details&&!x.rejected)?"Retry remaining files":"Send files"}</button></>}
       {complete&&!busy&&<button className={styles.submit} onClick={()=>{setFiles([]);setRemovedRejected(0);setContext("");setNotes("");setMessage("");setContextOpen(false);}}>Send more files</button>}
       {!complete&&removedRejected>0&&<small>{removedRejected} rejected {removedRejected===1?"file":"files"} removed — not delivered.</small>}
-      <p role="status">{complete&&!busy?"":message}</p>
+      <p role="status">{!administrative&&complete&&!busy?"":message}</p>
+      {administrative&&intakeContext.current&&<button type="button" disabled={busy} onClick={cancel}>Cancel remaining intake window</button>}
       <small>{complete?"Receipt confirms delivery, not documentary approval.":"Keep this page open until all files are marked Received. Receipt is not documentary approval."}</small>
     </>}
-  </main>;
+  </Container>;
 }

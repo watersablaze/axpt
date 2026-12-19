@@ -16,3 +16,6 @@
 @media (prefers-reduced-motion: reduce) {
   .main .picker { transition: none; }
 }
+
+/* Administrative adoption of the accepted selection and transfer interaction. */
+.main.adminIntake{max-width:760px;width:100%;min-height:0;margin:0;padding:0;background:transparent}

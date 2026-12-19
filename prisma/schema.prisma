@@ -4937,11 +4937,17 @@ model InstrumentEditionArtifact {
   @@unique([versionId, sha256])
 }
 
+enum FrenchWardDropOriginKind {
+  RECIPIENT_INVITATION
+  ADMINISTRATIVE_INTAKE
+}
+
 model FrenchWardDropGrant {
+  originKind      FrenchWardDropOriginKind @default(RECIPIENT_INVITATION)
   id              String   @id
-  recipientUserId String
-  recipientName   String
-  credentialHash  String   @unique
+  recipientUserId String?
+  recipientName   String?
+  credentialHash  String?  @unique
   issuedByUserId  String
   issuedAt        DateTime @default(now())
   expiresAt       DateTime
@@ -4949,11 +4955,12 @@ model FrenchWardDropGrant {
   revokedByUserId String?
   metadataProbeCount Int @default(0)
   metadataProbeUntil DateTime?
-  recipient       User @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+  recipient       User? @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
   issuer          User @relation("FWDropIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   revoker         User? @relation("FWDropRevoker", fields: [revokedByUserId], references: [id], onDelete: Restrict)
   files           FrenchWardDropFile[]
   @@index([recipientUserId, expiresAt])
+  @@index([originKind, issuedByUserId, expiresAt])
 }
 
 model FrenchWardDropFile {

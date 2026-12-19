@@ -8,7 +8,9 @@ import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { getSessionFromCookie } from "@/lib/auth/session";
 import { isAdmin } from "@/domains/auth/isAdmin";
 import { PERMISSIONS } from "@/domains/auth/permissions";
-import { credentialPattern, grantLifetimeMs, uploadLifetimeMs, maxGrantFiles, maxGrantBytes, parseFile, dropEnabled } from "./contract";
+import { grantLifetimeMs, maxGrantBytes, parseFile, dropEnabled, administrativeIntakeEnabled } from "./contract";
+import { lockOperator, recognized, getGrant, activeGrant, openAdministrativeContext, activeAdministrativeContext, cancelAdministrativeContext, fileForAdministrativeContext } from "./intake-context";
+import { reserveFileInContext } from "./reservation";
 import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs, probeDropBlob, metadataProbeDeadlineMs, metadataProbeSlotMs, maxMetadataProbes } from "./verification";
 
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
@@ -21,51 +23,11 @@ export async function operator() {
     isAdmin(actor) && actor.permissions.includes(PERMISSIONS.SYSTEM_MANAGE_AUTH) ? actor : null;
 }
 type Operator = NonNullable<Awaited<ReturnType<typeof operator>>>;
-async function lockOperator(tx:Tx,actor:Operator) {
-  const sessions=await tx.$queryRaw<{id:string}[]>`
-    SELECT id FROM "Session" WHERE id=${actor.sessionId} AND "userId"=${actor.userId}
-      AND status='active' AND "endedAt" IS NULL AND "invalidatedAt" IS NULL
-      AND "expiresAt" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') FOR SHARE`;
-  if(!sessions.length) throw Error("Access unavailable");
-  const roles=await tx.$queryRaw<{key:string}[]>`
-    SELECT r.key FROM "UserRole" ur JOIN "Role" r ON r.id=ur."roleId"
-    WHERE ur."userId"=${actor.userId} AND ur."isActive"=true AND ur."revokedAt" IS NULL FOR SHARE OF ur,r`;
-  const perms=await tx.$queryRaw<{key:string}[]>`
-    SELECT p.key FROM "UserRole" ur JOIN "RolePermission" rp ON rp."roleId"=ur."roleId"
-    JOIN "Permission" p ON p.id=rp."permissionId"
-    WHERE ur."userId"=${actor.userId} AND ur."isActive"=true AND ur."revokedAt" IS NULL FOR SHARE OF ur,rp,p`;
-  if(!isAdmin({roles:roles.map(r=>r.key),permissions:perms.map(p=>p.key)}) ||
-    !perms.some(p=>p.key===PERMISSIONS.SYSTEM_MANAGE_AUTH)) throw Error("Access unavailable");
-}
 export async function revokeGrant(actor:Operator,id:string) {
-  return prisma.$transaction(async tx=>{await lockOperator(tx,actor);return tx.frenchWardDropGrant.updateMany({where:{id,revokedAt:null},data:{revokedAt:new Date(),revokedByUserId:actor.userId}});});
+  return prisma.$transaction(async tx=>{await lockOperator(tx,actor);return tx.frenchWardDropGrant.updateMany({where:{id,originKind:"RECIPIENT_INVITATION",revokedAt:null},data:{revokedAt:new Date(),revokedByUserId:actor.userId}});});
 }
 export async function acknowledgeFile(actor:Operator,id:string) {
   return prisma.$transaction(async tx=>{await lockOperator(tx,actor);return tx.frenchWardDropFile.updateMany({where:{id,receivedAt:{not:null},reviewedAt:null},data:{reviewedAt:new Date(),reviewedByUserId:actor.userId}});});
-}
-// Active recognized standing, locked against concurrent standing termination.
-async function recognized(tx: Tx, userId: string) {
-  const participants = await tx.$queryRaw<{displayName: string}[]>`
-    SELECT "displayName" FROM "FrenchWardInstitutionalParticipant" WHERE "userId" = ${userId}
-      AND status='ACTIVE' AND "endedAt" IS NULL AND "recognizedAt" <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') FOR SHARE`;
-  const officers = await tx.$queryRaw<{displayName: string}[]>`
-    SELECT "displayName" FROM "FrenchWardGoverningOfficer" WHERE "userId" = ${userId}
-      AND status='ACTIVE' AND "endedAt" IS NULL AND "recognizedAt" <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') FOR SHARE`;
-  return officers[0] ?? participants[0] ?? null;
-}
-async function getGrant(tx: Tx, authorization: string | null) {
-  const credential = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!credentialPattern.test(credential)) throw Error("Access unavailable");
-  const rows = await tx.$queryRaw<{id: string}[]>`
-    SELECT id FROM "FrenchWardDropGrant" WHERE "credentialHash" = ${hash(credential)} FOR UPDATE`;
-  if (!rows[0]) throw Error("Access unavailable");
-  return activeGrant(tx,rows[0].id);
-}
-async function activeGrant(tx:Tx,id:string) {
-  await tx.$queryRaw`SELECT id FROM "FrenchWardDropGrant" WHERE id=${id} FOR UPDATE`;
-  const grant = await tx.frenchWardDropGrant.findUniqueOrThrow({where:{id}});
-  if (grant.revokedAt || grant.expiresAt.getTime() <= Date.now() || !(await recognized(tx, grant.recipientUserId))) throw Error("Access unavailable");
-  return grant;
 }
 export async function checkGrant(auth: string | null) {
   return prisma.$transaction(async tx => { await getGrant(tx,auth); return true; });
@@ -78,7 +40,7 @@ export async function issueGrant(userId: string, actor: Operator) {
     const secret = randomBytes(32).toString("hex");
     const now = new Date();
     const grant = await tx.frenchWardDropGrant.create({data:{
-      id:randomUUID(), recipientUserId:userId, recipientName:who.displayName, credentialHash:hash(secret),
+      id:randomUUID(), originKind:"RECIPIENT_INVITATION", recipientUserId:userId, recipientName:who.displayName, credentialHash:hash(secret),
       issuedByUserId:actor.userId, issuedAt:now, expiresAt:new Date(now.getTime()+grantLifetimeMs),
     }});
     return { id:grant.id, link:"https://www.axpt.io/french-ward/drop#"+secret, expiresAt:grant.expiresAt };
@@ -86,29 +48,7 @@ export async function issueGrant(userId: string, actor: Operator) {
 }
 export async function reserve(auth: string | null, raw: unknown) {
   const item = parseFile(raw);
-  return prisma.$transaction(async tx => {
-    const grant = await getGrant(tx,auth);
-    const existing = await tx.frenchWardDropFile.findUnique({where:{id:item.id}});
-    if (existing && (existing.grantId !== grant.id || Object.keys(item).some(k => existing[k as keyof typeof item] !== item[k as keyof typeof item]))) throw Error("File reference conflict");
-    if (existing?.receivedAt) return {received:true, id:item.id};
-    if (existing?.rejectedAt) return {received:false,rejected:true,id:item.id};
-    if (existing && existing.verificationAttempts >= 3) throw Error("File unavailable");
-    const now = new Date();
-    const expires = new Date(Math.min(now.getTime()+uploadLifetimeMs,grant.expiresAt.getTime()));
-    const storageKey = "french-ward/drop/v1/"+grant.id+"/"+item.id;
-    if (!existing) {
-      const total = await tx.frenchWardDropFile.aggregate({where:{grantId:grant.id},_count:{id:true},_sum:{byteLength:true}});
-      if (total._count.id >= maxGrantFiles || (total._sum.byteLength ?? 0)+item.byteLength > maxGrantBytes) throw Error("Intake limit reached");
-      await tx.frenchWardDropFile.create({data:{...item,grantId:grant.id,storageKey,reservedAt:now,tokenExpiresAt:expires}});
-    } else {
-      await tx.frenchWardDropFile.update({where:{id:item.id},data:{tokenExpiresAt:expires}});
-    }
-    const token = await generateClientTokenFromReadWriteToken({
-      pathname:storageKey, allowedContentTypes:[item.mediaType], maximumSizeInBytes:item.byteLength,
-      validUntil:expires.getTime(), addRandomSuffix:false, allowOverwrite:false, cacheControlMaxAge:60,
-    });
-    return {id:item.id,storageKey,token,mediaType:item.mediaType,received:false,existing:Boolean(existing)};
-  });
+  return prisma.$transaction(async tx => reserveFileInContext(tx,await getGrant(tx,auth),item,generateClientTokenFromReadWriteToken));
 }
 async function fileForGrant(tx:Tx, auth:string|null, id:string) {
   const grant = await getGrant(tx,auth);
@@ -123,9 +63,36 @@ export async function reconcileFile(actor:Operator,id:string) {
   return confirmFile(id,async tx=>{
     await lockOperator(tx,actor);
     const file=await tx.frenchWardDropFile.findUniqueOrThrow({where:{id}});
+    const parent=await tx.frenchWardDropGrant.findUniqueOrThrow({where:{id:file.grantId}});
+    if(parent.originKind==="ADMINISTRATIVE_INTAKE"){
+      requireAdministrativeIntake();
+      return fileForAdministrativeContext(tx,actor,parent.id,id);
+    }
     await activeGrant(tx,file.grantId);
     return tx.frenchWardDropFile.findUniqueOrThrow({where:{id}});
   },actor.userId);
+}
+function requireAdministrativeIntake() {
+  if(!administrativeIntakeEnabled()) throw Error("Administrative intake unavailable");
+}
+export async function openAdminIntake(actor:Operator) {
+  requireAdministrativeIntake();
+  return prisma.$transaction(tx=>openAdministrativeContext(tx,actor));
+}
+export async function reserveAdminIntake(actor:Operator,contextId:string,raw:unknown) {
+  requireAdministrativeIntake();
+  const item=parseFile(raw);
+  return prisma.$transaction(async tx=>reserveFileInContext(
+    tx,await activeAdministrativeContext(tx,actor,contextId),item,generateClientTokenFromReadWriteToken
+  ));
+}
+export async function finalizeAdminIntake(actor:Operator,contextId:string,id:string) {
+  requireAdministrativeIntake();
+  return confirmFile(id,tx=>fileForAdministrativeContext(tx,actor,contextId,id));
+}
+export async function cancelAdminIntake(actor:Operator,contextId:string) {
+  requireAdministrativeIntake();
+  return prisma.$transaction(tx=>cancelAdministrativeContext(tx,actor,contextId));
 }
 type DropFile = Awaited<ReturnType<typeof fileForGrant>>;
 async function checkVerificationBudget(tx:Tx,current:DropFile) {
