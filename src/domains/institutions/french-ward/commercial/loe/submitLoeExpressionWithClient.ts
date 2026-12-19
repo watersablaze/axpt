@@ -230,6 +230,7 @@ async function ownLoeAcceptance(
     const qualified = await resolveLoeRecipientEntranceWithClient({
       ...input, client: tx, now, invitationId, nominationId, requestId, grantId,
     });
+    if (qualified.manifesto && !qualified.reception?.acknowledged) throw Error("LOE_ACCESS_DENIED");
     const session = await tx.session.findUnique({
       where: { id: sessionId },
       select: { id: true, userId: true, startedAt: true, expiresAt: true, status: true, invalidatedAt: true, endedAt: true },
@@ -273,6 +274,6 @@ async function ownLoeAcceptance(
       firstAccessAt: invitation.grant.firstAccessAt,
       authentication, declaration: { version: snapshot.version, snapshot, digest: declarationDigest }, particulars,
     }, context);
-    return { reference, submittedAt: now.getTime() };
+    return { reference, submittedAt: now.getTime(), manifestoPathway: Boolean(qualified.manifesto), invitationId, nominationId };
   });
 }

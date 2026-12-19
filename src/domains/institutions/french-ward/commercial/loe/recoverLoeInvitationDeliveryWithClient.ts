@@ -1,3 +1,4 @@
+import { assertManifestoIssuance, parseManifestoBinding, verifiedManifestoManuscript } from "./manifestoReception";
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { assertLoeRuntimeEnabled, acquireLoeRowLocksInTransaction, runLoeOwnedTransaction } from "./loeRuntimeBoundary";
@@ -56,10 +57,20 @@ export async function recoverLoeInvitationDeliveryWithClient(input: {
           } } } },
         } },
       },
-      select: { recipientEmail: true, credentialHash: true, nomination: { select: { recipientEmail: true } } },
+      select: { recipientEmail: true, credentialHash: true, declarationSnapshot: true, nomination: { select: { recipientEmail: true } } },
     });
     if (!invitation || invitation.nomination.recipientEmail !== invitation.recipientEmail) {
       throw new Error("LOE_RECOVERY_DENIED");
+    }
+    const declaration = invitation.declarationSnapshot;
+    const manifestoPathway = declaration && typeof declaration === "object" && !Array.isArray(declaration) && "manifesto" in declaration;
+    if (manifestoPathway) {
+      const binding = parseManifestoBinding(declaration.manifesto);
+      await assertManifestoIssuance(tx, {
+        invitationId: seed.id, nominationId: seed.nominationId, requestId: seed.requestId,
+        grantId: seed.grantId, recipientUserId: seed.recipientUserId,
+      }, binding);
+      await verifiedManifestoManuscript(tx, binding);
     }
     const grant = await tx.institutionalAccessGrant.findFirst({
       where: mapLoeExactGrantWhere({
@@ -80,6 +91,6 @@ export async function recoverLoeInvitationDeliveryWithClient(input: {
       throw new Error("LOE_CREDENTIAL_UNRECOVERABLE");
     }
     return { reference, credential, invitationId: seed.id, nominationId: seed.nominationId,
-      recipientEmail: invitation.recipientEmail };
+      recipientEmail: invitation.recipientEmail, manifestoPathway: Boolean(manifestoPathway) };
   });
 }

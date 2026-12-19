@@ -1,3 +1,4 @@
+import { sendLoeSubmissionNotices } from "@/domains/institutions/french-ward/commercial/loe/sendLoeSubmissionNotices";
 import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
 import { createHash } from "node:crypto";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -55,7 +56,8 @@ export async function POST(request: Request, context: { params: Promise<{ refere
       reference, credentialHash,
       recipientUserId: principal.userId, email: principal.email, rawParticulars: particulars,
     });
-    return Response.json(receipt, { status: 201, headers });
+    if (receipt.manifestoPathway) await sendLoeSubmissionNotices(receipt).catch(() => {});
+    return Response.json({ reference: receipt.reference, submittedAt: receipt.submittedAt }, { status: 201, headers });
   } catch (error) {
     const reason = error instanceof Error ? error.message : "";
     if (reason === "LOE_PARTICULARS_INVALID" || reason === "LOE_PARTICULARS_MISMATCH") {

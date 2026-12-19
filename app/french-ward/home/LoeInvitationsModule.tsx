@@ -49,7 +49,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
   const [feedback, setFeedback] = useState<{ id: string; message: string } | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
 
-  async function issue(nominationId: string, correspondence: InvitationDraft) {
+  async function issue(nominationId: string, correspondence: InvitationDraft, pathway: "standalone" | "manifesto") {
     if (!canExecute || inFlight.current.has(nominationId) || outcomes[nominationId]) return;
     inFlight.current.add(nominationId);
     setPending(old => ({ ...old, [nominationId]: true }));
@@ -58,7 +58,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
       const response = await fetch("/api/french-ward/home/actions/review-loe", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nominationId, decision: "APPROVE_AND_ISSUE", correspondence, confirmed: true }),
+        body: JSON.stringify({ nominationId, decision: "APPROVE_AND_ISSUE", correspondence, confirmed: true, pathway }),
       });
       if (response.ok) {
         const receipt: { reference: string; delivery: string } = await response.json();
@@ -148,7 +148,7 @@ export function LoeInvitationsModule({ rows, presentationPreview = false, execut
         {selected.reviewPending && !selected.invitation && canExecute &&
           <LoeCorrespondenceComposer key={selected.id} recipientName={selected.recipientName}
             recipientEmail={selected.recipientEmail} busy={Boolean(pending[selected.id] || outcomes[selected.id])}
-            issue={draft => void issue(selected.id, draft)} />}
+            issue={(draft, pathway) => void issue(selected.id, draft, pathway)} />}
         {selected.reviewPending && !canExecute && <p>Awaiting review and issuance by the authorized reviewer when execution is enabled.</p>}
         {actionable && <section className={styles.management}>
           <h3>Delivery recovery</h3>

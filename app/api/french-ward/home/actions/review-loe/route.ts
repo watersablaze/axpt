@@ -1,3 +1,4 @@
+import { openThresholdCorrespondence, openThresholdDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { recoverLoeDraft, requireLoeCorrespondenceKey } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondenceCustody";
 import { parseLoeDraft, loeCorrespondence, type InvitationDraft } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import { isSameOriginMutation } from "@/domains/auth/isSameOriginMutation";
@@ -44,6 +45,7 @@ export async function POST(request: Request): Promise<Response> {
       ? Response.json(result, { headers })
       : Response.json({ error: "LOE_REVOCATION_NOT_CONFIRMED" }, { status: 409, headers });
   }
+  let manifestoRequired = false;
   let correspondence: InvitationDraft | undefined;
   let intent: ReturnType<typeof parseReviewIntent> | undefined;
   if (retry) {
@@ -52,7 +54,12 @@ export async function POST(request: Request): Promise<Response> {
     }
   } else {
     try {
-      if (envelope.confirmed !== true || Object.keys(envelope).length !== 4) throw Error("Confirmation required");
+      if (envelope.confirmed !== true || Object.keys(envelope).some(key =>
+        !["nominationId", "decision", "correspondence", "confirmed", "pathway"].includes(key)) ||
+        (Object.hasOwn(envelope, "pathway") && envelope.pathway !== "standalone" && envelope.pathway !== "manifesto")) {
+        throw Error("Confirmation required");
+      }
+      manifestoRequired = envelope.pathway === "manifesto";
       const { nominationId, decision } = envelope;
       intent = parseReviewIntent({ nominationId, decision });
       correspondence = parseLoeDraft(envelope.correspondence);
@@ -74,7 +81,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const receipt = await (retry
     ? recoverLoeInvitationDeliveryWithClient({ ...actor, reference })
-    : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent, correspondence })
+    : reviewAndIssueLoeInvitationWithClient({ ...actor, raw: intent, correspondence, manifestoRequired })
   ).catch(() => null);
   if (!receipt) {
     return Response.json({ error: retry ? "LOE_RECOVERY_NOT_CONFIRMED" : "LOE_ISSUANCE_NOT_CONFIRMED" },
@@ -92,7 +99,9 @@ export async function POST(request: Request): Promise<Response> {
       if (!issued) throw Error("LOE_ISSUANCE_EVENT_MISSING");
       correspondence = recoverLoeDraft(issued.metadata, receipt.invitationId);
     }
-    const mail = correspondence ? loeCorrespondence(correspondence, { url, credential: receipt.credential }) : {
+    const invitation = { url, credential: receipt.credential };
+    const mail = receipt.manifestoPathway ? openThresholdCorrespondence(correspondence ?? openThresholdDraft, invitation)
+      : correspondence ? loeCorrespondence(correspondence, invitation) : {
       subject: "French-Ward Letter of Expression invitation",
       text: [
         "You have been invited to submit a Letter of Expression to French-Ward.",

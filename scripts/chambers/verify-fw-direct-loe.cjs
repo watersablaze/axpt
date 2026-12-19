@@ -115,6 +115,7 @@ const args = { client:{}, userId:"jamal", sessionId:"session", raw:{
     "./loeInvitationCredential": { deriveLoeInvitationCredential: () => "synthetic" },
     "./loeDeclarationSnapshot": load("loeDeclarationSnapshot"),
     "./loeCorrespondenceCustody": { sealLoeDraft() { throw Error("Unexpected correspondence in authority fixture"); } },
+    "./manifestoReception": { parseManifestoBinding() { throw Error("Unexpected Manifesto in standalone fixture"); } },
     "./loeDigest.cjs": require("../../" + root + "loeDigest.cjs"),
     "./resolveLoeActorAuthorityWithClient": { resolveLoeActorAuthorityWithClient: async () => {
       if (!issuanceAllowed) throw Error("ISSUANCE_NOT_AUTHORIZED");
