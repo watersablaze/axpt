@@ -1,7 +1,7 @@
 "use client";
 import { put } from "@vercel/blob/client";
 import { useEffect,useState,useRef } from "react";
-import { credentialPattern, maxFileBytes, formats, parseFile } from "@/domains/institutions/french-ward/document-drop/contract";
+import { credentialPattern, formats, parseFile } from "@/domains/institutions/french-ward/document-drop/contract";
 import styles from "./drop.module.css";
 type Item={id:string;file:File;status:string;progress:number;received:boolean;rejected?:boolean;details?:{id:string;name:string;size:number;context:string;notes:string}};
 export default function DropClient(){
@@ -11,6 +11,8 @@ export default function DropClient(){
   const [files,setFiles]=useState<Item[]>([]);
   const [context,setContext]=useState("");
   const [notes,setNotes]=useState("");
+  const [contextOpen,setContextOpen]=useState(false);
+  const [removedRejected,setRemovedRejected]=useState(0);
   const [busy,setBusy]=useState(false);
   const guard=useRef(false);
   const input=useRef<HTMLInputElement>(null);
@@ -82,31 +84,40 @@ export default function DropClient(){
       setMessage("Files marked Received are recorded. Retry any unconfirmed file before closing this page.");
     }finally{guard.current=false;setBusy(false);}
   }
+  const complete=files.length>0&&files.every(x=>x.received);
+  const received=files.filter(x=>x.received).length;
   return <main className={styles.main}>
-    <div className={styles.brand}>FRENCH—WARD</div>
-    <h1>Document Drop</h1>
-    <p>Send files directly to French-Ward.</p>
-    {!ready?<p role="status">{message}</p>:<>
-      <label className={styles.picker}>Select files
-        <input ref={input} type="file" multiple accept={Object.keys(formats).map(x=>"."+x).join(",")} disabled={busy}
+    <header className={styles.brand}>FRENCH—WARD <span>Private delivery</span></header>
+    <h1>{complete&&!busy?"Files received":"Send your files"}</h1>
+    <p>{complete&&!busy?"Your delivery has been recorded by French-Ward.":"Share documents, photos and videos directly with our team."}</p>
+    {!ready?<p role="status" className={styles.panel}>{message}</p>:<>
+      {complete&&!busy?<section className={styles.panel}><h2>✓ {received} {received===1?"file":"files"} received</h2><p>You can close this page or send more files.</p>
+        {removedRejected>0&&<p role="status">{removedRejected} rejected {removedRejected===1?"file was":"files were"} removed and not delivered.</p>}</section>:<>
+      <button type="button" className={styles.picker} disabled={busy} onClick={()=>input.current?.click()}><span aria-hidden="true" className={styles.plus}>+</span><strong>Add files</strong><small>Documents · Photos · Videos · ZIPs</small></button>
+      <input ref={input} type="file" hidden multiple accept={Object.keys(formats).map(x=>"."+x).join(",")} disabled={busy} aria-label="Choose files"
           onChange={e=>{const picked=Array.from(e.target.files??[]);e.target.value="";
             const valid:Item[]=[];let invalid=0;
             for(const file of picked){try{const id=crypto.randomUUID();parseFile({id,name:file.name,size:file.size});valid.push({id,file,status:"Ready",progress:0,received:false});}catch{invalid++;}}
-            setFiles(old=>[...old,...valid]);setMessage(invalid?"Some files were unsupported or exceeded 250 MiB.":"");
-          }}/>
-      </label>
-      <small>PDF, photographs, Office documents, ZIPs and videos · Up to 250 MiB per file</small>
-      {files.map(x=><div className={styles.file} key={x.id}>
-        <strong>{x.file.name}</strong><small>{(x.file.size/1048576).toFixed(1)} MiB · {x.status}</small>
-        {(busy || x.received)&&<progress max={100} value={x.progress}/>}
-        {x.received&&<small>Receipt: {x.id}</small>}
-        {!busy&&!x.received&&!x.details&&<button type="button" onClick={()=>setFiles(old=>old.filter(f=>f.id!==x.id))}>Remove</button>}
-      </div>)}
-      <label>Company or transaction (optional)<input maxLength={200} value={context} disabled={busy} onChange={e=>setContext(e.target.value)}/></label>
-      <label>Additional notes (optional)<textarea maxLength={1000} value={notes} disabled={busy} onChange={e=>setNotes(e.target.value)}/></label>
-      <button className={styles.submit} disabled={busy||!files.some(x=>!x.received&&!x.rejected)} onClick={send}>{busy?"Submitting…":"Submit documents"}</button>
-      <p role="status">{message}</p>
-      <small>Keep this page open until all files are marked Received. Receipt is not documentary approval.</small>
+            setFiles(old=>[...old,...valid]);setMessage(invalid?"Some files were unsupported or exceeded 250 MiB.":"");}}/>
+      <small>Up to 250 MiB per file. PDF, JPG, PNG, Office, ZIP, MP4 and MOV.</small>
+      </>}
+      {files.map(x=><section className={styles.file} key={x.id}>
+        <div className={styles.fileHeading}><span className={styles.fileType} aria-hidden="true">{x.file.name.split(".").pop()?.toUpperCase()}</span><strong>{x.file.name}</strong></div>
+        <small>{(x.file.size/1048576).toFixed(1)} MiB · {x.status}</small>
+        {(busy || x.received)&&<progress aria-label={"Transfer progress for "+x.file.name} max={100} value={x.progress}/>}
+        {x.received&&<details><summary>Receipt details</summary><small>{x.id}</small></details>}
+        {!busy&&!x.received&&(!x.details||x.rejected)&&<button type="button" onClick={()=>{
+          if(x.rejected)setRemovedRejected(n=>n+1);
+          setFiles(old=>old.filter(f=>f.id!==x.id));
+        }}>Remove</button>}
+      </section>)}
+      {!complete&&<><button type="button" aria-expanded={contextOpen} onClick={()=>setContextOpen(v=>!v)}> {contextOpen?"−":"+"} Add context or a message (optional)</button>
+      {contextOpen&&<section className={styles.panel}><label>Company or transaction<input maxLength={200} value={context} disabled={busy} onChange={e=>setContext(e.target.value)}/></label><label>Additional notes<textarea maxLength={1000} value={notes} disabled={busy} onChange={e=>setNotes(e.target.value)}/></label></section>}
+      <button className={styles.submit} disabled={busy||!files.some(x=>!x.received&&!x.rejected)} onClick={send}>{busy?"Sending…":files.some(x=>!x.received&&x.details&&!x.rejected)?"Retry remaining files":"Send files"}</button></>}
+      {complete&&!busy&&<button className={styles.submit} onClick={()=>{setFiles([]);setRemovedRejected(0);setContext("");setNotes("");setMessage("");setContextOpen(false);}}>Send more files</button>}
+      {!complete&&removedRejected>0&&<small>{removedRejected} rejected {removedRejected===1?"file":"files"} removed — not delivered.</small>}
+      <p role="status">{complete&&!busy?"":message}</p>
+      <small>{complete?"Receipt confirms delivery, not documentary approval.":"Keep this page open until all files are marked Received. Receipt is not documentary approval."}</small>
     </>}
   </main>;
 }

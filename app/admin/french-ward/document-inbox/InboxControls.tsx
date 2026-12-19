@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import styles from "../../../french-ward/drop/drop.module.css";
-type Props={users?:{id:string;label:string}[];grants?:{id:string;recipientName:string;expiresAt:string}[];acknowledgeId?:string;reconcileId?:string};
+import styles from "./inbox.module.css";
+type Props={users?:{id:string;label:string}[];grants?:{id:string;recipientName:string;expiresAt:string;state:string}[];acknowledgeId?:string;reconcileId?:string};
 export function InboxControls({users,grants,acknowledgeId,reconcileId}:Props){
-  const router=useRouter();const [user,setUser]=useState("");const [link,setLink]=useState("");const [status,setStatus]=useState("");const [busy,setBusy]=useState(false);
+  const router=useRouter();const [user,setUser]=useState("");const [link,setLink]=useState("");const [status,setStatus]=useState("");const [busy,setBusy]=useState(false);const [reveal,setReveal]=useState(false);
   async function command(body:unknown){
     setBusy(true);setStatus("");
     try{
       const r=await fetch("/api/admin/french-ward/document-inbox",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!r.ok)throw Error("Failed");const result=await r.json();
-      if(result.link){setLink(result.link);setStatus("Private upload link created. Copy it now; it cannot be retrieved later.");}
+      if(result.link){setLink(result.link);setReveal(false);setStatus("Private upload link created. Copy it now; it cannot be retrieved later.");}
       else if(result.uploadRequired===true)setStatus("Upload not yet stored — no receipt recorded.");
       else if(typeof result.retryAfterMs==="number")setStatus("Recovery check busy — retry shortly.");
       else if(result.rejected===true)setStatus("Rejected — no receipt recorded.");
@@ -27,11 +27,11 @@ export function InboxControls({users,grants,acknowledgeId,reconcileId}:Props){
       <option value="">Choose recipient</option>{users?.map(u=><option key={u.id} value={u.id}>{u.label}</option>)}
     </select></label>
     <button disabled={busy||!user} onClick={()=>command({operation:"issue",userId:user})}>Create seven-day upload link</button>
-    {link&&<><input readOnly value={link} aria-label="Private upload link"/><button onClick={()=>navigator.clipboard.writeText(link).then(()=>setStatus("Link copied. Send it privately.")).catch(()=>setStatus("Select and copy the link manually."))}>Copy private link</button></>}
+    {link&&<><input readOnly type={reveal?"text":"password"} value={link} aria-label="Private upload link"/><button type="button" onClick={()=>setReveal(v=>!v)}>{reveal?"Hide link":"Reveal link"}</button><button onClick={()=>navigator.clipboard.writeText(link).then(()=>setStatus("Link copied. Send it privately.")).catch(()=>setStatus("Select and copy the link manually."))}>Copy private link</button></>}
     <p role="status">{status}</p>
     {grants?.map(g=><div className={styles.file} key={g.id}>
-      <strong>{g.recipientName}</strong><small>Expires {g.expiresAt}</small>
-      <button disabled={busy} onClick={()=>{if(window.confirm("Revoke this upload link?")){setLink("");void command({operation:"revoke",id:g.id});}}}>Revoke link</button>
+      <strong>{g.recipientName}</strong><small>{g.state} · Expires {g.expiresAt}</small>
+      {g.state==="Active"&&<button disabled={busy} onClick={()=>{if(window.confirm("Revoke this upload link?")){setLink("");void command({operation:"revoke",id:g.id});}}}>Revoke link</button>}
     </div>)}
   </section>;
 }
