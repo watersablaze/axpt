@@ -23,7 +23,7 @@ function EditorialBlock({ block }: { block: Block }) {
 
 export default function Edition04Profile({ documents }: { documents: Documents }) {
   const list = (entries: Documents) => entries.length > 0 && (
-    <ul>{entries.map(entry => <li key={entry.reference}>
+    <ul className={styles.documentPlacements}>{entries.map(entry => <li key={entry.reference}>
       <a href={entry.href}>{entry.title} · {entry.reference} · {entry.version}</a>
     </li>)}</ul>
   );
