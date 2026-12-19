@@ -110,20 +110,20 @@
   background: transparent;
 }
 .inscription span, .orientation span { color: var(--muted); }
-.orientation { max-width: 27rem; align-self: center; font-size: 17px; }
+.orientation { max-width: 24rem; align-self: center; font-size: .9375rem; line-height: 1.45; }
 .orientationChoices { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .orientationChoices button, .orientationPanel button, .masthead button, .actions button {
   border: 1px solid transparent;
   background: transparent;
   border-radius: 0;
 }
-.orientationChoices button { flex: 1 1 auto; font-size: 17px; padding-inline: .3rem; }
+.orientationChoices button { flex: 1 0 auto; max-width: 100%; font-size: .875rem; padding-inline: .2rem; }
 .orientationChoices [aria-pressed="true"] { border-bottom-color: var(--metal); background: linear-gradient(0deg, #b1d9e31a, transparent); }
 .orientationChoices[data-orientation="1"] [aria-pressed="true"] { border-bottom-color: var(--champagne); }
 .orientationChoices[data-orientation="2"] [aria-pressed="true"] { border-bottom-color: #e2e8eb; }
-.orientationPanel { display: grid; justify-items: start; gap: .35rem; min-height: 13rem; padding-block: 1rem; }
-.orientationPanel strong { font-size: 1.25rem; font-weight: 450; }
-.orientationPanel button { padding-inline: 0; font-size: 17px; text-align: left; }
+.orientationPanel { display: grid; justify-items: start; gap: .25rem; min-height: 10.5rem; padding-block: .7rem; }
+.orientationPanel strong { font-size: 1.125rem; font-weight: 450; }
+.orientationPanel button { padding-inline: 0; text-align: left; }
 .signal {
   position: relative;
   scroll-margin-top: var(--header-height);
@@ -385,7 +385,14 @@
   .subjects { display: block; }
   .subjectExamination { display: block; }
   .desktopSubjectIndex { display: none; }
-  .workspace { --header-height: 76px; --gutter: clamp(12px, 5vw, 22px); font-size: 18px; }
+  .workspace {
+    --header-height: 76px;
+    --gutter: clamp(12px, 5vw, 22px);
+    --mobile-narrative: 1.0625rem;
+    --mobile-navigation: .9375rem;
+    --mobile-documentary: .875rem;
+    font-size: var(--mobile-narrative);
+  }
   .masthead strong { font-size: 15px; }
   .masthead small { font-size: 12px; }
   .masthead nav { font-size: 14px; gap: .3rem; }
@@ -401,8 +408,15 @@
   .inscription { margin: 1.15rem 0; }
   .actions { gap: .4rem; font-size: 14px; }
   .actions button { padding-inline: .3rem; }
-  .orientation { width: 100%; border-top: 1px solid #a6c3d135; padding-top: 10px; }
+  .orientation { width: 100%; border-top: 1px solid #a6c3d135; padding-top: 8px; font-size: var(--mobile-documentary); }
   .orientationPanel { min-height: 0; }
+  .orientationPanel strong { font-size: 1rem; }
+  .subjectTrigger, .subjectMenu button { font-size: var(--mobile-navigation); }
+  .mineralRegister li { font-size: var(--mobile-narrative); }
+  .documentDesk h3, .documentDesk small, .documentPlacements, .documentRecord dl {
+    font-size: var(--mobile-documentary);
+  }
+  .documentRecord h4 { font-size: 1.25rem; }
   .domains { display: none; }
   .mobileDomains {
     display: block;
@@ -425,14 +439,14 @@
   }
   .domainSelector { position: relative; min-width: 0; }
   .mobileDomains .deskEntrance {
-    font-size: 17px;
+    font-size: var(--mobile-navigation);
     padding: .35rem .5rem;
   }
   .mobileDomains .deskEntrance small { letter-spacing: .04em; }
   .mobileDomains select {
     width: 100%;
     height: 100%;
-    font-size: 17px;
+    font-size: var(--mobile-navigation);
     padding-left: 44px;
     background: linear-gradient(105deg, #203b49, #10232f);
     border-color: #8ab7c68c;
