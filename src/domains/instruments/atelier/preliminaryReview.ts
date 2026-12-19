@@ -113,12 +113,47 @@ export async function grantPreliminaryReview(id: string, edition: number, actor:
   return result.grantId;
 }
 
-export function listPreliminaryReviews(id: string) {
-  return atelierPrisma.institutionalAccessGrant.findMany({
-    where: { scope, resourceReference: { startsWith: prefix(id) } },
-    select: { id: true, recipientEmail: true, resourceVersion: true, resourceReference: true, expiresAt: true, revokedAt: true },
+export async function listPreliminaryReviews(id: string, edition: number, actor: Principal) {
+  const operatorWhere = institutionalOperatorWhere(actor, false);
+  if (!operatorWhere || !await atelierPrisma.user.findFirst({ where: operatorWhere, select: { id: true } })) {
+    throw new Error("Institutional access operator required");
+  }
+  const record = await getEdition(atelierPrisma, id, edition);
+  if (!record) return [];
+  const grants = await atelierPrisma.institutionalAccessGrant.findMany({
+    where: { scope, resourceReference: { startsWith: prefix(id) + record.version.id + ":" } },
+    select: { id: true, recipientEmail: true, recipientUserId: true, requestId: true,
+      resourceVersion: true, resourceReference: true, expiresAt: true, revokedAt: true },
     orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
   });
+  return Promise.all(grants.map(async grant => {
+    const binding = { scope, resourceVersion: grant.resourceVersion, resourceReference: grant.resourceReference };
+    const events = await atelierPrisma.institutionalAccessEvent.findMany({
+      where: { requestId: grant.requestId, type: "REQUESTED", grantId: null },
+      select: { metadata: true }, take: 2,
+    });
+    const snapshot = events.length === 1 ? readPreliminarySnapshot(events[0].metadata, binding) : null;
+    const pinned = snapshot?.content.edition === edition && snapshot.content.reference === record.instrument.reference
+      ? { revision: snapshot.revision, digest: snapshot.digest, profile: snapshot.profile, agreement: snapshot.agreement }
+      : null;
+    const evidence = { grantId: grant.id, requestId: grant.requestId, actorUserId: grant.recipientUserId, type: "VIEWED" as const };
+    const [view, download] = pinned ? await Promise.all([
+      atelierPrisma.institutionalAccessEvent.findFirst({
+        where: { ...evidence, metadata: { path: ["action"], equals: "VIEW" } },
+        orderBy: { occurredAt: "desc" }, select: { occurredAt: true },
+      }),
+      pinned.agreement ? atelierPrisma.institutionalAccessEvent.findFirst({
+        where: { ...evidence, AND: [
+          { metadata: { path: ["action"], equals: "DOWNLOAD_AGREEMENT" } },
+          { metadata: { path: ["artifactSha256"], equals: pinned.agreement.sha256 } },
+        ] },
+        orderBy: { occurredAt: "desc" }, select: { occurredAt: true },
+      }) : null,
+    ]) : [null, null];
+    return { id: grant.id, recipientEmail: grant.recipientEmail, resourceVersion: grant.resourceVersion,
+      expiresAt: grant.expiresAt, revokedAt: grant.revokedAt, pinned,
+      lastViewAt: view?.occurredAt, lastDownloadAt: download?.occurredAt };
+  }));
 }
 
 export async function revokePreliminaryReview(id: string, grantId: string, actor: Principal, reason: string) {

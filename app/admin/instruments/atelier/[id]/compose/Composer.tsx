@@ -129,14 +129,34 @@ function SaveButton({ disabled }: { disabled: boolean }) {
   return <button type="submit" disabled={disabled || pending}>{pending ? "Saving…" : "Save draft"}</button>;
 }
 
-export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, preliminaryReview, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
+export function RecipientReviewLink({ href }: { href: string }) {
+  const [message, setMessage] = useState("");
+  return <div className={canvas.reviewActions}>
+    <Link href={href} prefetch={false}>Recipient review link</Link>
+    <button type="button" onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(new URL(href, window.location.origin).href);
+        setMessage("Link copied");
+      } catch {
+        setMessage("Use Copy Link on the recipient review link.");
+      }
+    }}>Copy link</button>
+    {message && <span role="status">{message}</span>}
+  </div>;
+}
+
+export default function Composer({ initial, mode, profile, revision, action, edition, pdf, savedPreviewHref, savedReview, preliminaryReview, initialTerritory, needsDocumentBinding, draftKey, workspaceHref, registerHref }: {
   initial: Block[]; mode: "NATIVE" | "HYBRID"; profile: "EDITORIAL" | "FORMAL" | "DOCUMENTARY"; revision: number;
   draftKey: string; workspaceHref: string; registerHref: string;
   action: (form: FormData) => void;
   edition: Pick<NativePayload, "title" | "origin" | "reference" | "edition">;
   pdf?: { href: string; binding: NonNullable<NativePayload["supportingDocument"]> };
   savedPreviewHref?: string; savedReview?: ReactNode; preliminaryReview?: ReactNode; needsDocumentBinding?: boolean;
+  initialTerritory?: "review";
 }) {
+  const [territory, setTerritory] = useState<"composition" | "review" | "issuance">(initialTerritory ?? "composition");
+  useEffect(() => { if (initialTerritory) setTerritory(initialTerritory); }, [initialTerritory]);
+  const inComposition = territory === "composition";
   const [surface, setSurface] = useState<"split" | "compose" | "read">("split");
   const [outlineOpen, setOutlineOpen] = useState(true);
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -262,7 +282,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
 
   return (
     <>
-      <form className={canvas.form} action={action} onSubmit={event => {
+      <form className={canvas.form} data-territory={territory} action={action} onSubmit={event => {
         const validation = nativeBlocks.safeParse(blocks);
         if (!validation.success || new TextEncoder().encode(serialized).length > 192 * 1024) {
           event.preventDefault();
@@ -271,14 +291,14 @@ export default function Composer({ initial, mode, profile, revision, action, edi
           setError(typeof index === "number" ? `Check element ${index + 1} for missing or oversized fields.` : "Check the number and total size of the elements.");
         }
       }}>
-        <header className={canvas.command} data-view={surface}>
+        <header className={canvas.command} data-view={inComposition ? surface : "read"}>
           <div className={canvas.commandRow}>
-            <div className={canvas.brand}><strong>I—STUDIO</strong><span>Composition</span></div>
+            <div className={canvas.brand}><strong>I—STUDIO</strong><span>{inComposition ? "Composition" : territory === "review" ? "Preliminary review" : "Formal issuance"}</span></div>
             <nav aria-label="Studio navigation">
               <Link href={registerHref} onClick={confirmNavigation}>Register</Link>
               <Link href={workspaceHref} onClick={confirmNavigation}>Edition workspace</Link>
             </nav>
-            <details className={canvas.settings}>
+            <details hidden={!inComposition} className={canvas.settings}>
               <summary>Settings</summary>
               <div className={canvas.settingsPanel}>
                 <label>Representation
@@ -306,13 +326,18 @@ export default function Composer({ initial, mode, profile, revision, action, edi
             </div>
             <div className={canvas.commands}>
               <span role="status" data-dirty={hasWork || undefined}>{hasWork ? "Unsaved changes" : revision ? `Saved · revision ${revision}` : "New draft"}</span>
-              <SaveButton disabled={!entries.length || (!dirty && !needsDocumentBinding)} />
+              <div hidden={!inComposition}><SaveButton disabled={!entries.length || (!dirty && !needsDocumentBinding)} /></div>
               {savedPreviewHref && <a href={savedPreviewHref} target="_blank" rel="noreferrer">Saved preview ↗</a>}
             </div>
           </div>
-          <div className={canvas.commandRow}>
+          <div className={canvas.modes} role="group" aria-label="Instrument territory">
+            <button type="button" aria-pressed={inComposition} onClick={() => setTerritory("composition")}>Composition</button>
+            {preliminaryReview && <button type="button" aria-pressed={territory === "review"} onClick={() => setTerritory("review")}>Preliminary review</button>}
+            {savedReview && <button type="button" aria-pressed={territory === "issuance"} onClick={() => setTerritory("issuance")}>Formal issuance</button>}
+          </div>
+          <div className={canvas.commandRow} hidden={!inComposition}>
             <div className={canvas.modes} role="group" aria-label="Working view">
-              {[["split", "Side by side"], ["compose", "Composition"], ["read", "Reading"]].map(([value, label]) => (
+              {[["split", "Side by side"], ["compose", "Editor"], ["read", "Reading"]].map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={surface === value} onClick={() => setSurface(value as typeof surface)}>{label}</button>
               ))}
             </div>
@@ -323,7 +348,7 @@ export default function Composer({ initial, mode, profile, revision, action, edi
         </header>
         <input type="hidden" name="revision" value={revision} />
         <input type="hidden" name="blocks" value={serialized} />
-        <div className={canvas.columns} data-view={surface} data-outline={outlineOpen}>
+        <div hidden={!inComposition} className={canvas.columns} data-view={surface} data-outline={outlineOpen}>
           <nav hidden={!outlineOpen || surface === "read"} className={canvas.outline} aria-label="Composition outline">
             <h2>Outline</h2>
             {!entries.length && <p>Insert or import content to begin.</p>}
@@ -453,11 +478,12 @@ export default function Composer({ initial, mode, profile, revision, action, edi
           </div>
         </div>
       </form>
-      {surface === "compose" && preliminaryReview && <details className={canvas.issuance}>
-        <summary>Preliminary review access</summary>
+      {preliminaryReview && <section hidden={territory !== "review"} className={canvas.territory} aria-label="Preliminary review and reception">
         {preliminaryReview}
-      </details>}
-      {!dirty && savedReview && <details className={canvas.issuance}><summary>Review and issue saved draft</summary>{savedReview}</details>}
+      </section>}
+      {savedReview && <section hidden={territory !== "issuance"} className={canvas.territory} aria-label="Formal issuance">
+        {!dirty ? savedReview : <p>Save the composition before reviewing it for formal issuance.</p>}
+      </section>}
     </>
   );
 }

@@ -111,6 +111,41 @@ export async function establishStandaloneProfile04Permission(actor: Principal, i
   });
 }
 
+export async function renewStandaloneProfile04Permission(actor: Principal, input: {
+  grantId: string; email: string; digest: string; expectedExpiry: string; days: number; reason: string;
+}) {
+  const { grantId, email, digest, expectedExpiry, days } = input;
+  const reason = input.reason.trim();
+  if (!Number.isInteger(days) || days < 1 || days > 30 || !reason || reason.length > 500) {
+    throw new Error("Approved duration and renewal basis required");
+  }
+  return atelierPrisma.$transaction(async tx => {
+    await requirePublicationExecutor(tx, actor.userId);
+    if ((await issuedStudioProfile04(tx))?.digest !== digest) throw new Error("Exact issued Edition 04 required");
+    const grant = await tx.institutionalAccessGrant.findFirst({
+      where: { id: grantId, ...edition04.resource, recipientEmail: email },
+    });
+    if (!grant || grant.expiresAt.toISOString() !== expectedExpiry) throw new Error("Exact reviewed Profile permission required");
+    const now = new Date();
+    const access = await resolveInstitutionalAccessWithClient({
+      client: tx, grantId, identity: { userId: grant.recipientUserId, email },
+      ...edition04.resource, action: "VIEW", now,
+    });
+    const expiresAt = new Date(now.getTime() + days * 86_400_000);
+    if (!access.allowed || expiresAt <= grant.expiresAt) throw new Error("Only an active Profile permission can be extended");
+    const updated = await tx.institutionalAccessGrant.updateMany({
+      where: { id: grant.id, revokedAt: null, expiresAt: grant.expiresAt },
+      data: { expiresAt },
+    });
+    if (updated.count !== 1) throw new Error("Profile permission changed. Review it again.");
+    await tx.institutionalAccessEvent.create({ data: {
+      requestId: grant.requestId, grantId, type: "GRANTED", actorUserId: actor.userId, reason,
+      metadata: { action: "RENEW_PROFILE_ACCESS", publicationDigest: digest,
+        previousExpiry: grant.expiresAt.toISOString(), expiresAt: expiresAt.toISOString() },
+    } });
+  }, { isolationLevel: "Serializable" });
+}
+
 export async function prepareStandaloneProfile04Notice(actor: Principal, grantId: string, digest: string) {
   await requirePublicationExecutor(atelierPrisma, actor.userId);
   const publication = await issuedStudioProfile04();
