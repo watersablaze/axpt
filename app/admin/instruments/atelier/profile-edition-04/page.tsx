@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { establishStandaloneProfile04Permission, prepareStandaloneProfile04Notice, sendStandaloneProfile04Notice } from "@/domains/institutions/french-ward/profileEdition04/studioAccess";
+import { establishStandaloneProfile04Permission, prepareStandaloneProfile04Notice, renewStandaloneProfile04Permission, sendStandaloneProfile04Notice } from "@/domains/institutions/french-ward/profileEdition04/studioAccess";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { atelierPrisma } from "@/domains/instruments/atelier/db";
@@ -67,6 +67,21 @@ async function execute(operation: "prepare" | "issue" | "withdraw" | "grant" | "
   redirect(path);
 }
 
+async function renewProfile(grantId: string, digest: string, email: string, expectedExpiry: string, form: FormData) {
+  "use server";
+  const actor = await requireAtelierOperator();
+  if (field(form, "confirmed") !== "yes") throw new Error("Explicit renewal confirmation required");
+  const returnPath = path + "?recipient=" + encodeURIComponent(email);
+  try {
+    await renewStandaloneProfile04Permission(actor, {
+      grantId, digest, email, expectedExpiry, days: Number(field(form, "days")), reason: field(form, "basis"),
+    });
+  } catch {
+    redirect(returnPath + "&renewal=refused#reception");
+  }
+  redirect(returnPath + "&renewal=saved#reception");
+}
+
 async function dispatch(grantId: string, digest: string, deliveryKey: string, email: string, form: FormData) {
   "use server";
   const actor = await requireAtelierOperator();
@@ -81,10 +96,10 @@ async function dispatch(grantId: string, digest: string, deliveryKey: string, em
 export const dynamic = "force-dynamic";
 
 export default async function PublicationOperations({ searchParams }: {
-  searchParams: Promise<{ recipient?: string; delivery?: string; placement?: string }>;
+  searchParams: Promise<{ recipient?: string; delivery?: string; placement?: string; renewal?: string }>;
 }) {
   const actor = await requireAtelierOperator();
-  const { recipient, delivery, placement } = await searchParams;
+  const { recipient, delivery, placement, renewal } = await searchParams;
   const email = typeof recipient === "string" && recipient.length <= 254 ? recipient.trim().toLowerCase() : "";
   const [edition, issued, available] = await Promise.all([loadStudioProfile04(), issuedStudioProfile04(), tovRevision04Available()]);
   const needsAmendment = edition?.version.status === "DRAFT" && edition.publication?.digest === profile04DraftBeforeFinalCorrections.digest &&
@@ -100,10 +115,14 @@ export default async function PublicationOperations({ searchParams }: {
   const active = grants.find(item => !item.revokedAt && item.expiresAt > new Date());
   const notice = issued && active ? await prepareStandaloneProfile04Notice(actor, active.id, issued.digest).catch(() => null) : null;
   const from = invitationSender();
-  const attempts = notice ? await atelierPrisma.profileAccessNoticeDelivery.findMany({
-    where: { grantId: notice.grant.id }, orderBy: { attemptedAt: "desc" }, take: 5,
-    select: { id: true, status: true, attemptedAt: true },
+  const attempts = grants.length ? await atelierPrisma.profileAccessNoticeDelivery.findMany({
+    where: { grantId: { in: grants.map(grant => grant.id) }, recipientEmail: email },
+    orderBy: [{ attemptedAt: "desc" }, { id: "desc" }], take: 25,
+    select: { id: true, grantId: true, status: true, attemptedAt: true },
   }) : [];
+  const previousAccepted = notice ? await atelierPrisma.profileAccessNoticeDelivery.findFirst({
+    where: { grantId: notice.grant.id, recipientEmail: email, status: "ACCEPTED" }, select: { id: true },
+  }) : null;
   const desk = notice && user ? await projectDocumentaryCollection(atelierPrisma, {
     userId: user.id, email: user.email,
   }) : [];
@@ -187,6 +206,18 @@ export default async function PublicationOperations({ searchParams }: {
           {grants.map(grant => <p key={grant.id}>Profile access · {grant.revokedAt ? "Revoked " + grant.revokedAt.toISOString() :
             grant.expiresAt <= new Date() ? "Expired " + grant.expiresAt.toISOString() : "Expires " + grant.expiresAt.toISOString()}
             {grant.request.decisionReason && " · Basis " + grant.request.decisionReason}</p>)}
+          {renewal === "saved" && <p role="status">Profile permission renewed.</p>}
+          {renewal === "refused" && <p role="alert">Renewal could not be applied. Review the permission and expiry before retrying.</p>}
+          {notice && active && <details>
+            <summary>Renew existing Profile permission</summary>
+            <p>New expiry is calculated from today. It must extend the current expiry and applies only to Profile access.</p>
+            <form action={renewProfile.bind(null, active.id, issued.digest, email, active.expiresAt.toISOString())}>
+              <label>New access duration in days <input name="days" type="number" min="1" max="30" required /></label>
+              <label>Approved renewal basis <input name="basis" maxLength={500} required /></label>
+              <label><input type="checkbox" name="confirmed" value="yes" required /> Confirm renewal of this Profile permission</label>
+              <button>Renew Profile access</button>
+            </form>
+          </details>}
           {(!active || notice) && <form action={execute.bind(null, "grant")}>
             <input type="hidden" name="digest" value={issued.digest} />
             <input type="hidden" name="email" value={email} />
@@ -221,11 +252,16 @@ export default async function PublicationOperations({ searchParams }: {
         </>}
       </>}
     </section>
-    {notice && issued && <section id="correspondence">
+    {(notice || attempts.length > 0) && <section id="correspondence">
       <h2>Standalone correspondence</h2>
       {delivery && <p role="status">Last action returned {delivery}.</p>}
-      {attempts.length > 0 && <ul>{attempts.map(item => <li key={item.id}>{item.status} · {item.attemptedAt.toISOString()}</li>)}</ul>}
-      {from ? <InvitationComposer key={notice.grant.id} from={from} recipient={notice.grant.recipientEmail} edition={notice.edition}
+      {attempts.length > 0 && <details>
+        <summary>Recent dispatch history</summary>
+        <ul>{attempts.map(item => <li key={item.id}>{item.status} · {item.attemptedAt.toISOString()} · Permission <code>{item.grantId}</code></li>)}</ul>
+      </details>}
+      {notice && <p><Link prefetch={false} href={notice.edition.entrance}>Existing recipient entrance</Link> · Permission <code>{notice.grant.id}</code></p>}
+      {notice && issued && (from ? <InvitationComposer key={actor.userId + ":" + notice.grant.id}
+        draftStorageKey={"istudio:profile-notice:" + actor.userId + ":" + notice.grant.id} resend={Boolean(previousAccepted)} from={from} recipient={notice.grant.recipientEmail} edition={notice.edition}
         defaultDraft={{
           subject: "French-Ward | Institutional Profile Edition 04",
           salutation: "Dear " + notice.grant.request.requesterName.trim().slice(0, 160) + ",",
@@ -233,7 +269,7 @@ export default async function PublicationOperations({ searchParams }: {
           closing: "Respectfully,", signature: "French-Ward Institutional Correspondence",
         }}
         dispatchAction={dispatch.bind(null, notice.grant.id, issued.digest, randomUUID(), email)} />
-        : <p>Configure institutional correspondence before dispatch.</p>}
+        : <p>Configure institutional correspondence before dispatch.</p>)}
     </section>}
     <section aria-label="TOV withdrawal">
     <h2>Transaction Overview · Revision 04</h2>

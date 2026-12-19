@@ -85,3 +85,28 @@
   .commandRow { gap:.25rem .4rem; }
   .command :is(a,button,summary) { font-size:.8rem; padding:.32rem; }
 }
+
+.form[data-territory]:not([data-territory="composition"]) { flex:none; }
+.territory { flex:1 1 0; min-height:0; overflow:auto; padding:clamp(1rem,3vw,2rem); }
+.territory > section { max-width:68rem; margin-inline:auto; }
+.territory h2,.reception h3,.reception h4 { margin:0; }
+.reception { display:grid; gap:1rem; min-width:0; }
+.receptionHeader { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.45rem 1rem; }
+.receptionHeader p { margin:.25rem 0 0; color:var(--muted); }
+.reviewCard { min-width:0; overflow-wrap:anywhere; padding:clamp(.85rem,2vw,1.25rem); border:1px solid var(--line); background:var(--structure); }
+.reviewStanding { font-family:ui-monospace,monospace; font-size:.8rem; border:1px solid currentColor; padding:.18rem .45rem; color:var(--muted); }
+.reviewStanding[data-active="true"] { color:var(--brass); }
+.reviewFacts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.7rem 1.2rem; }
+.reviewFacts dt { color:var(--muted); font-size:.8rem; }
+.reviewFacts dd { margin:.22rem 0 0; font-family:ui-monospace,monospace; font-size:.84rem; }
+.reviewActions { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem .8rem; margin:.7rem 0; }
+.reviewActions a { color:var(--brass); text-decoration:underline; }
+.reviewDetails { margin-top:.65rem; padding-top:.65rem; border-top:1px solid var(--line); }
+.reviewDetails summary,.reviewCard > summary { color:var(--brass); font-weight:600; cursor:pointer; }
+.receptionForm { display:grid; gap:.65rem; max-width:36rem; margin-top:.75rem; }
+.receptionForm label { display:grid; gap:.3rem; min-width:0; }
+.territory :is(input:not([type="hidden"]),select) {
+  width:100%; min-width:0; padding:.5rem; color:var(--ink); background:var(--surface); border:1px solid var(--line);
+}
+.territory button { justify-self:start; padding:.38rem .65rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+@media (max-width:850px) { .territory { flex:1 0 auto; overflow:visible; } }
