@@ -19,7 +19,7 @@ export async function POST(request:Request){
       const result=await acknowledgeFile(actor,input.id);
       return reply({changed:result.count===1});
     }
-    if(input?.operation==="reconcile"&&typeof input.id==="string"&&uuid.test(input.id)){await reconcileFile(actor,input.id);return reply({changed:true});}
+    if(input?.operation==="reconcile"&&typeof input.id==="string"&&uuid.test(input.id)){return reply(await reconcileFile(actor,input.id));}
     return reply({error:"Invalid request"},400);
   }catch{return reply({error:"Action not confirmed"},409);}
 }

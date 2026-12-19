@@ -4955,6 +4955,10 @@ model FrenchWardDropGrant {
 }
 
 model FrenchWardDropFile {
+  verificationAttempts Int @default(0)
+  verificationLeaseId String?
+  verificationLeaseExpiresAt DateTime?
+  rejectedAt DateTime?
   id             String   @id
   grantId        String
   grant          FrenchWardDropGrant @relation(fields: [grantId], references: [id], onDelete: Restrict)

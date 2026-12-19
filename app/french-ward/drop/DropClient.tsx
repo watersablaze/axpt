@@ -3,7 +3,7 @@ import { put } from "@vercel/blob/client";
 import { useEffect,useState,useRef } from "react";
 import { credentialPattern, maxFileBytes, formats, parseFile } from "@/domains/institutions/french-ward/document-drop/contract";
 import styles from "./drop.module.css";
-type Item={id:string;file:File;status:string;progress:number;received:boolean;details?:{id:string;name:string;size:number;context:string;notes:string}};
+type Item={id:string;file:File;status:string;progress:number;received:boolean;rejected?:boolean;details?:{id:string;name:string;size:number;context:string;notes:string}};
 export default function DropClient(){
   const [secret,setSecret]=useState("");
   const [ready,setReady]=useState(false);
@@ -34,13 +34,14 @@ export default function DropClient(){
     if(guard.current||!ready)return;
     guard.current=true;setBusy(true);setMessage("");
     try{
-      for(const item of files.filter(x=>!x.received)){
+      for(const item of files.filter(x=>!x.received&&!x.rejected)){
         const details=item.details??{id:item.id,name:item.file.name,size:item.file.size,context,notes};
         update(item.id,{details,status:"Preparing",progress:0});
         try{
           parseFile(details);
           // A previous attempt may already have uploaded the immutable object.
           const prior=await call(secret,{operation:"finalize",id:item.id}).catch(()=>null);
+          if(prior?.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
           if(prior?.received){update(item.id,{received:true,status:"Received",progress:100});continue;}
           const reservation=await call(secret,{operation:"reserve",file:details});
           if(!reservation.received){
@@ -49,7 +50,9 @@ export default function DropClient(){
               contentType:reservation.mediaType,multipart:item.file.size>8*1024*1024,
               onUploadProgress:p=>update(item.id,{progress:Math.round(p.percentage)})}).catch(()=>null);
             update(item.id,{status:"Confirming receipt"});
-            await call(secret,{operation:"finalize",id:item.id});
+            const result=await call(secret,{operation:"finalize",id:item.id});
+            if(result.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
+            if(!result.received)throw Error("Not confirmed");
           }
           update(item.id,{received:true,status:"Received",progress:100});
         }catch{update(item.id,{status:"Not confirmed — retry",received:false});}

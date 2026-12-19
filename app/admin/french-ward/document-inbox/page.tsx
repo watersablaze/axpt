@@ -17,7 +17,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
     prisma.frenchWardDropGrant.findMany({where:{expiresAt:{gt:now},revokedAt:null},orderBy:{issuedAt:"desc"},select:{id:true,recipientName:true,expiresAt:true}}),
     prisma.frenchWardDropFile.findMany({orderBy:[{reservedAt:"desc"},{id:"desc"}],skip:(index-1)*50,take:50,
       select:{id:true,originalName:true,byteLength:true,context:true,notes:true,reservedAt:true,receivedAt:true,sha256:true,reviewedAt:true,
-        tokenExpiresAt:true,grant:{select:{recipientName:true,revokedAt:true,expiresAt:true}}}}),
+        tokenExpiresAt:true,rejectedAt:true,verificationAttempts:true,grant:{select:{recipientName:true,revokedAt:true,expiresAt:true}}}}),
     prisma.frenchWardDropFile.count()
   ]);
   return <main className={styles.main} style={{maxWidth:900}}>
@@ -29,10 +29,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
     <h2>Submissions ({total})</h2>
     {files.map(f=><section className={styles.file} key={f.id}>
       <strong>{f.originalName}</strong><small>Link issued to {f.grant.recipientName} · {f.reservedAt.toISOString()} · {(f.byteLength/1048576).toFixed(1)} MiB</small>
-      <small>{f.receivedAt?(f.reviewedAt?"Acknowledged":"Received · awaiting review"):"Pending or interrupted — not received"}</small>
+      <small>{f.receivedAt?(f.reviewedAt?"Acknowledged":"Received · awaiting review"):f.rejectedAt?"Rejected — not received":f.verificationAttempts>=3?"Verification limit reached — not received":"Pending or interrupted — not received"}</small>
       {f.context&&<p>{f.context}</p>}{f.notes&&<p style={{whiteSpace:"pre-wrap"}}>{f.notes}</p>}
       {f.receivedAt?<><small>SHA-256: {f.sha256}</small><a href={"/api/admin/french-ward/document-inbox/"+f.id}>Download quarantined original</a>
-        {!f.reviewedAt&&<InboxControls acknowledgeId={f.id}/>}</>:<><small>Reservation {f.id} · Last upload token expires {f.tokenExpiresAt.toISOString()}</small>{!f.grant.revokedAt&&f.grant.expiresAt>now&&<InboxControls reconcileId={f.id}/>}</>}
+        {!f.reviewedAt&&<InboxControls acknowledgeId={f.id}/>}</>:<><small>Reservation {f.id} · Last upload token expires {f.tokenExpiresAt.toISOString()}</small>{!f.rejectedAt&&f.verificationAttempts<3&&!f.grant.revokedAt&&f.grant.expiresAt>now&&<InboxControls reconcileId={f.id}/>}</>}
     </section>)}
     <nav>{index>1&&<Link href={"?page="+(index-1)}>Previous</Link>}{" · "}{index*50<total&&<Link href={"?page="+(index+1)}>Next</Link>}</nav>
   </main>;

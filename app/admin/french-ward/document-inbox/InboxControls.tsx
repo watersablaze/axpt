@@ -11,6 +11,8 @@ export function InboxControls({users,grants,acknowledgeId,reconcileId}:Props){
       const r=await fetch("/api/admin/french-ward/document-inbox",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!r.ok)throw Error("Failed");const result=await r.json();
       if(result.link){setLink(result.link);setStatus("Private upload link created. Copy it now; it cannot be retrieved later.");}
+      else if(result.rejected===true)setStatus("Rejected — no receipt recorded.");
+      else if(result.received===true)setStatus("Receipt confirmed.");
       else setStatus(result.changed?"Recorded.":"Already recorded or unavailable.");
       router.refresh();
     }catch{setStatus("Action not confirmed.");}finally{setBusy(false);}

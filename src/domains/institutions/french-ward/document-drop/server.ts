@@ -8,7 +8,8 @@ import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { getSessionFromCookie } from "@/lib/auth/session";
 import { isAdmin } from "@/domains/auth/isAdmin";
 import { PERMISSIONS } from "@/domains/auth/permissions";
-import { credentialPattern, grantLifetimeMs, uploadLifetimeMs, maxGrantFiles, maxGrantBytes, maxFileBytes, hasSignature, parseFile, dropEnabled } from "./contract";
+import { credentialPattern, grantLifetimeMs, uploadLifetimeMs, maxGrantFiles, maxGrantBytes, parseFile, dropEnabled } from "./contract";
+import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs } from "./verification";
 
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 type Tx = Prisma.TransactionClient;
@@ -90,6 +91,7 @@ export async function reserve(auth: string | null, raw: unknown) {
     const existing = await tx.frenchWardDropFile.findUnique({where:{id:item.id}});
     if (existing && (existing.grantId !== grant.id || Object.keys(item).some(k => existing[k as keyof typeof item] !== item[k as keyof typeof item]))) throw Error("File reference conflict");
     if (existing?.receivedAt) return {received:true, id:item.id};
+    if (existing?.rejectedAt || (existing && existing.verificationAttempts >= 3)) throw Error("File unavailable");
     const now = new Date();
     const expires = new Date(Math.min(now.getTime()+uploadLifetimeMs,grant.expiresAt.getTime()));
     const storageKey = "french-ward/drop/v1/"+grant.id+"/"+item.id;
@@ -125,33 +127,40 @@ export async function reconcileFile(actor:Operator,id:string) {
   },actor.userId);
 }
 async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForGrant>,reconciledByUserId?:string) {
-  const file = await prisma.$transaction(resolve);
-  if (file.receivedAt) return {id:file.id,received:true};
-  const blob = await get(file.storageKey,{access:"private",useCache:false});
-  if (!blob || blob.statusCode!==200) throw Error("Upload not received");
-  if (blob.blob.size !== file.byteLength || blob.blob.contentType !== file.mediaType || file.byteLength > maxFileBytes) {
-    await blob.stream.cancel(); throw Error("File metadata mismatch");
-  }
-  const digest = createHash("sha256"), reader = blob.stream.getReader();
-  let size=0; const prefix = new Uint8Array(16);
-  try {
-    for (;;) {
-      const {done,value} = await reader.read();
-      if (done) break;
-      if (size+value.byteLength>file.byteLength) throw Error("Size mismatch");
-      if(size<16) prefix.set(value.subarray(0,16-size),size);
-      size+=value.byteLength; digest.update(value);
-    }
-  } finally { await reader.cancel().catch(()=>{}); reader.releaseLock(); }
-  if (size!==file.byteLength || !hasSignature(file.mediaType,prefix)) throw Error("File format or size mismatch");
-  const sha256=digest.digest("hex");
-  return prisma.$transaction(async tx=>{
+  const leaseId = randomUUID();
+  // Both resolvers acquire the same grant lock before reading the file.
+  const file = await prisma.$transaction(async tx=>{
     const current=await resolve(tx);
-    if (current.receivedAt) {
-      if (current.sha256!==sha256 || current.etag!==blob.blob.etag) throw Error("Conflicting file");
-    } else {
-      await tx.frenchWardDropFile.update({where:{id},data:{receivedAt:new Date(),sha256,etag:blob.blob.etag,reconciledByUserId}});
-    }
-    return {id,received:true};
+    if(current.receivedAt || current.rejectedAt) return current;
+    const now=new Date();
+    if(current.verificationAttempts>=3 || (current.verificationLeaseExpiresAt && current.verificationLeaseExpiresAt>now)) throw Error("Verification unavailable");
+    const rows=await tx.$queryRaw<{work:bigint}[]>`
+      SELECT COALESCE(SUM("byteLength"::bigint * "verificationAttempts"),0)::bigint AS work
+      FROM "FrenchWardDropFile" WHERE "grantId"=${current.grantId}`;
+    if(rows[0].work+BigInt(current.byteLength)>BigInt(maxGrantBytes)*BigInt(3)) throw Error("Verification limit reached");
+    return tx.frenchWardDropFile.update({where:{id},data:{verificationAttempts:{increment:1},verificationLeaseId:leaseId,verificationLeaseExpiresAt:new Date(now.getTime()+360000)}});
   });
+  if(file.receivedAt) return {id,received:true};
+  if(file.rejectedAt) return {id,received:false,rejected:true};
+  try {
+    if(!file.verificationLeaseExpiresAt)throw new VerificationDeadline();
+    const deadlineAt=Math.min(Date.now()+verificationDeadlineMs,file.verificationLeaseExpiresAt.getTime()-verificationLeaseMarginMs);
+    const {sha256,etag}=await verifyDropBlob(file,deadlineAt,get);
+    return await prisma.$transaction(async tx=>{
+      const current=await resolve(tx);
+      if(Date.now()>=deadlineAt)throw new VerificationDeadline();
+      if(current.verificationLeaseId!==leaseId || !current.verificationLeaseExpiresAt || current.verificationLeaseExpiresAt<=new Date() || current.receivedAt || current.rejectedAt)throw Error("Verification ownership expired");
+      await tx.frenchWardDropFile.update({where:{id},data:{receivedAt:new Date(),sha256,etag,reconciledByUserId,verificationLeaseId:null,verificationLeaseExpiresAt:null}});
+      return {id,received:true};
+    });
+  } catch(error){
+    // A timed-out read has been aborted; retain its lease through the original expiry
+    // rather than immediately overlap it with a replacement if transport teardown stalls.
+    if(error instanceof VerificationDeadline)throw error;
+    const terminal=error instanceof VerificationRejected;
+    // Conditional ownership prevents a stale worker from clearing a replacement lease.
+    const changed=await prisma.frenchWardDropFile.updateMany({where:{id,verificationLeaseId:leaseId,verificationLeaseExpiresAt:{gt:new Date()},receivedAt:null,rejectedAt:null},data:{verificationLeaseId:null,verificationLeaseExpiresAt:null,...(terminal?{rejectedAt:new Date()}:{})}});
+    if(terminal && changed.count===1)return {id,received:false,rejected:true};
+    throw error;
+  }
 }
