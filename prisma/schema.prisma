@@ -4947,6 +4947,8 @@ model FrenchWardDropGrant {
   expiresAt       DateTime
   revokedAt       DateTime?
   revokedByUserId String?
+  metadataProbeCount Int @default(0)
+  metadataProbeUntil DateTime?
   recipient       User @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
   issuer          User @relation("FWDropIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   revoker         User? @relation("FWDropRevoker", fields: [revokedByUserId], references: [id], onDelete: Restrict)

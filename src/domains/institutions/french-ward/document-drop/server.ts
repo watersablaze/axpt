@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { get } from "@vercel/blob";
+import { get, head, BlobNotFoundError } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import type { Prisma } from "@axpt/source-authority-join";
@@ -9,7 +9,7 @@ import { getSessionFromCookie } from "@/lib/auth/session";
 import { isAdmin } from "@/domains/auth/isAdmin";
 import { PERMISSIONS } from "@/domains/auth/permissions";
 import { credentialPattern, grantLifetimeMs, uploadLifetimeMs, maxGrantFiles, maxGrantBytes, parseFile, dropEnabled } from "./contract";
-import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs } from "./verification";
+import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs, probeDropBlob, metadataProbeDeadlineMs, metadataProbeSlotMs, maxMetadataProbes } from "./verification";
 
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 type Tx = Prisma.TransactionClient;
@@ -91,7 +91,8 @@ export async function reserve(auth: string | null, raw: unknown) {
     const existing = await tx.frenchWardDropFile.findUnique({where:{id:item.id}});
     if (existing && (existing.grantId !== grant.id || Object.keys(item).some(k => existing[k as keyof typeof item] !== item[k as keyof typeof item]))) throw Error("File reference conflict");
     if (existing?.receivedAt) return {received:true, id:item.id};
-    if (existing?.rejectedAt || (existing && existing.verificationAttempts >= 3)) throw Error("File unavailable");
+    if (existing?.rejectedAt) return {received:false,rejected:true,id:item.id};
+    if (existing && existing.verificationAttempts >= 3) throw Error("File unavailable");
     const now = new Date();
     const expires = new Date(Math.min(now.getTime()+uploadLifetimeMs,grant.expiresAt.getTime()));
     const storageKey = "french-ward/drop/v1/"+grant.id+"/"+item.id;
@@ -106,7 +107,7 @@ export async function reserve(auth: string | null, raw: unknown) {
       pathname:storageKey, allowedContentTypes:[item.mediaType], maximumSizeInBytes:item.byteLength,
       validUntil:expires.getTime(), addRandomSuffix:false, allowOverwrite:false, cacheControlMaxAge:60,
     });
-    return {id:item.id,storageKey,token,mediaType:item.mediaType,received:false};
+    return {id:item.id,storageKey,token,mediaType:item.mediaType,received:false,existing:Boolean(existing)};
   });
 }
 async function fileForGrant(tx:Tx, auth:string|null, id:string) {
@@ -126,22 +127,76 @@ export async function reconcileFile(actor:Operator,id:string) {
     return tx.frenchWardDropFile.findUniqueOrThrow({where:{id}});
   },actor.userId);
 }
+type DropFile = Awaited<ReturnType<typeof fileForGrant>>;
+async function checkVerificationBudget(tx:Tx,current:DropFile) {
+  if(current.verificationAttempts>=3 || (current.verificationLeaseExpiresAt && current.verificationLeaseExpiresAt>new Date()))
+    throw Error("Verification unavailable");
+  const rows=await tx.$queryRaw<{work:bigint}[]>`
+    SELECT COALESCE(SUM("byteLength"::bigint * "verificationAttempts"),0)::bigint AS work
+    FROM "FrenchWardDropFile" WHERE "grantId"=${current.grantId}`;
+  if(rows[0].work+BigInt(current.byteLength)>BigInt(maxGrantBytes)*BigInt(3))throw Error("Verification limit reached");
+}
+async function objectPresent(key:string,abortSignal:AbortSignal) {
+  try {
+    const metadata=await head(key,{abortSignal});
+    if(metadata.pathname!==key)throw Error("Storage identity mismatch");
+    return true;
+  }catch(error){
+    if(error instanceof BlobNotFoundError)return false;
+    throw error;
+  }
+}
 async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForGrant>,reconciledByUserId?:string) {
-  const leaseId = randomUUID();
-  // Both resolvers acquire the same grant lock before reading the file.
-  const file = await prisma.$transaction(async tx=>{
+  const leaseId=randomUUID();
+  // Both resolvers lock the same grant. Admit at most one bounded metadata slot
+  // per grant; the monotonic generation prevents a stale probe from adopting a new slot.
+  const probe=await prisma.$transaction(async tx=>{
     const current=await resolve(tx);
-    if(current.receivedAt || current.rejectedAt) return current;
-    const now=new Date();
-    if(current.verificationAttempts>=3 || (current.verificationLeaseExpiresAt && current.verificationLeaseExpiresAt>now)) throw Error("Verification unavailable");
-    const rows=await tx.$queryRaw<{work:bigint}[]>`
-      SELECT COALESCE(SUM("byteLength"::bigint * "verificationAttempts"),0)::bigint AS work
-      FROM "FrenchWardDropFile" WHERE "grantId"=${current.grantId}`;
-    if(rows[0].work+BigInt(current.byteLength)>BigInt(maxGrantBytes)*BigInt(3)) throw Error("Verification limit reached");
-    return tx.frenchWardDropFile.update({where:{id},data:{verificationAttempts:{increment:1},verificationLeaseId:leaseId,verificationLeaseExpiresAt:new Date(now.getTime()+360000)}});
+    if(current.receivedAt)return {kind:"received" as const};
+    if(current.rejectedAt)return {kind:"rejected" as const};
+    if(current.verificationAttempts>=3 || (current.verificationLeaseExpiresAt && current.verificationLeaseExpiresAt>new Date()))
+      throw Error("Verification unavailable");
+    const [state]=await tx.$queryRaw<{metadataProbeCount:number;metadataProbeUntil:Date|null}[]>`
+      SELECT "metadataProbeCount","metadataProbeUntil" FROM "FrenchWardDropGrant" WHERE id=${current.grantId}`;
+    if(!state || state.metadataProbeCount>=maxMetadataProbes)throw Error("Recovery limit reached");
+    const now=Date.now();
+    if(state.metadataProbeUntil && state.metadataProbeUntil.getTime()>now)
+      return {kind:"wait" as const,retryAfterMs:state.metadataProbeUntil.getTime()-now};
+    await checkVerificationBudget(tx,current);
+    const admittedAt=Date.now(),until=new Date(admittedAt+metadataProbeSlotMs);
+    const [slot]=await tx.$queryRaw<{metadataProbeCount:number}[]>`
+      UPDATE "FrenchWardDropGrant" SET "metadataProbeCount"="metadataProbeCount"+1,"metadataProbeUntil"=(${until.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+      WHERE id=${current.grantId} RETURNING "metadataProbeCount"`;
+    return {kind:"probe" as const,key:current.storageKey,grantId:current.grantId,
+      generation:slot.metadataProbeCount,deadlineAt:admittedAt+metadataProbeDeadlineMs};
   });
-  if(file.receivedAt) return {id,received:true};
-  if(file.rejectedAt) return {id,received:false,rejected:true};
+  if(probe.kind==="received")return {id,received:true};
+  if(probe.kind==="rejected")return {id,received:false,rejected:true};
+  if(probe.kind==="wait")return {id,received:false,retryAfterMs:probe.retryAfterMs};
+  // No payload is downloaded and no full-file attempt is charged for absent objects.
+  // Errors other than the provider's explicit not-found are retryable failures.
+  const present=await probeDropBlob(probe.key,probe.deadlineAt,objectPresent);
+  const admitted=await prisma.$transaction(async tx=>{
+    const current=await resolve(tx);
+    if(current.receivedAt)return {kind:"received" as const};
+    if(current.rejectedAt)return {kind:"rejected" as const};
+    const [state]=await tx.$queryRaw<{metadataProbeCount:number;metadataProbeUntil:Date|null}[]>`
+      SELECT "metadataProbeCount","metadataProbeUntil" FROM "FrenchWardDropGrant" WHERE id=${current.grantId}`;
+    if(current.grantId!==probe.grantId || current.storageKey!==probe.key || !state ||
+       state.metadataProbeCount!==probe.generation || !state.metadataProbeUntil ||
+       state.metadataProbeUntil<=new Date())throw Error("Recovery slot expired");
+    if(!present)return {kind:"missing" as const};
+    await checkVerificationBudget(tx,current);
+    const now=new Date();
+    const file=await tx.frenchWardDropFile.update({where:{id},data:{
+      verificationAttempts:{increment:1},verificationLeaseId:leaseId,
+      verificationLeaseExpiresAt:new Date(now.getTime()+360000)}});
+    return {kind:"verify" as const,file};
+  });
+  if(admitted.kind==="received")return {id,received:true};
+  if(admitted.kind==="rejected")return {id,received:false,rejected:true};
+  if(admitted.kind==="missing")return {id,received:false,uploadRequired:true};
+  const file=admitted.file;
   try {
     if(!file.verificationLeaseExpiresAt)throw new VerificationDeadline();
     const deadlineAt=Math.min(Date.now()+verificationDeadlineMs,file.verificationLeaseExpiresAt.getTime()-verificationLeaseMarginMs);

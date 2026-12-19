@@ -30,6 +30,24 @@ function waitFor<T>(work:Promise<T>,signal:AbortSignal):Promise<T> {
     else signal.addEventListener("abort",abort,{once:true});
   });
 }
+// The slot outlives the metadata deadline, and neither successful nor failed
+// probes reset its durable grant-wide cooldown.
+export const metadataProbeDeadlineMs=3_000;
+export const metadataProbeSlotMs=5_000;
+export const maxMetadataProbes=1_000;
+export async function probeDropBlob(key:string,deadlineAt:number,lookup:(key:string,signal:AbortSignal)=>Promise<boolean>) {
+  const controller=new AbortController(),signal=controller.signal;
+  const expire=()=>controller.abort(new VerificationDeadline());
+  const timer=setTimeout(expire,Math.max(0,deadlineAt-Date.now()));
+  const check=()=>{if(Date.now()>=deadlineAt&&!signal.aborted)expire();signal.throwIfAborted();};
+  try {
+    check();
+    const present=await waitFor(lookup(key,signal),signal);
+    check();
+    return present;
+  }finally{clearTimeout(timer);controller.abort();}
+}
+
 function cancelStream(stream:ReadableStream<Uint8Array>) {
   void stream.cancel().catch(()=>{});
 }

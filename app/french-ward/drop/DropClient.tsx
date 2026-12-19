@@ -19,6 +19,15 @@ export default function DropClient(){
     if(!r.ok)throw Error("Not confirmed");
     return r.json();
   }
+  async function confirm(id:string){
+    for(let n=0;n<3;n++){
+      const result=await call(secret,{operation:"finalize",id});
+      if(typeof result.retryAfterMs!=="number")return result;
+      if(n===2)throw Error("Recovery busy");
+      await new Promise<void>(r=>setTimeout(r,Math.min(5000,Math.max(100,result.retryAfterMs))+100));
+    }
+    throw Error("Recovery busy");
+  }
   useEffect(()=>{
     const token=window.location.hash.slice(1);
     if(credentialPattern.test(token)){setSecret(token);window.history.replaceState(null,"",window.location.pathname);}
@@ -39,19 +48,32 @@ export default function DropClient(){
         update(item.id,{details,status:"Preparing",progress:0});
         try{
           parseFile(details);
-          // A previous attempt may already have uploaded the immutable object.
-          const prior=await call(secret,{operation:"finalize",id:item.id}).catch(()=>null);
-          if(prior?.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
-          if(prior?.received){update(item.id,{received:true,status:"Received",progress:100});continue;}
           const reservation=await call(secret,{operation:"reserve",file:details});
+          if(reservation.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
           if(!reservation.received){
+            // An existing reservation may already have an immutable stored object.
+            // Never upload over an existing object or skip a non-missing verification failure.
+            if(reservation.existing){
+              update(item.id,{status:"Checking previous upload"});
+              const prior=await confirm(item.id);
+              if(prior.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
+              if(prior.received){update(item.id,{received:true,status:"Received",progress:100});continue;}
+              if(!prior.uploadRequired)throw Error("Not confirmed");
+            }
             update(item.id,{status:"Uploading"});
-            await put(reservation.storageKey,item.file,{access:"private",token:reservation.token,
-              contentType:reservation.mediaType,multipart:item.file.size>8*1024*1024,
-              onUploadProgress:p=>update(item.id,{progress:Math.round(p.percentage)})}).catch(()=>null);
+            try{
+              await put(reservation.storageKey,item.file,{access:"private",token:reservation.token,
+                contentType:reservation.mediaType,multipart:item.file.size>8*1024*1024,
+                onUploadProgress:p=>update(item.id,{progress:Math.round(p.percentage)})});
+            }catch{
+              // A lost provider response can follow a successful immutable upload.
+              // The server's bounded metadata probe distinguishes this from absence.
+              update(item.id,{status:"Checking upload recovery"});
+            }
             update(item.id,{status:"Confirming receipt"});
-            const result=await call(secret,{operation:"finalize",id:item.id});
+            const result=await confirm(item.id);
             if(result.rejected){update(item.id,{rejected:true,status:"Rejected — select a valid replacement"});continue;}
+            if(result.uploadRequired){update(item.id,{status:"Upload not received — retry",received:false});continue;}
             if(!result.received)throw Error("Not confirmed");
           }
           update(item.id,{received:true,status:"Received",progress:100});
@@ -82,7 +104,7 @@ export default function DropClient(){
       </div>)}
       <label>Company or transaction (optional)<input maxLength={200} value={context} disabled={busy} onChange={e=>setContext(e.target.value)}/></label>
       <label>Additional notes (optional)<textarea maxLength={1000} value={notes} disabled={busy} onChange={e=>setNotes(e.target.value)}/></label>
-      <button className={styles.submit} disabled={busy||!files.some(x=>!x.received)} onClick={send}>{busy?"Submitting…":"Submit documents"}</button>
+      <button className={styles.submit} disabled={busy||!files.some(x=>!x.received&&!x.rejected)} onClick={send}>{busy?"Submitting…":"Submit documents"}</button>
       <p role="status">{message}</p>
       <small>Keep this page open until all files are marked Received. Receipt is not documentary approval.</small>
     </>}
