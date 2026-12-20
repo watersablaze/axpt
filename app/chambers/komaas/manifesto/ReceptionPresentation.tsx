@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { custodialPassageImage } from "@/domains/institutions/french-ward/commercial/loe/loeCorrespondence";
 import styles from "./ReceptionPresentation.module.css";
 
 const sky = [[8,31],[21,11],[33,26],[46,13],[57,38],[73,20],[91,33],[81,57],[60,65],[37,53],[19,70],[87,83]];
@@ -59,7 +60,7 @@ export function ReceptionThreshold({ children }: { children: ReactNode }) {
     <section className={styles.threshold} aria-labelledby="ecn-entrance-title">
       <div className={styles.thresholdArt}>
         <p className={styles.signature}>Komaas × French-Ward</p>
-        <LivingPillars />
+        <img src={custodialPassageImage} width={480} height={320} alt="" className={styles.passageEmblem} />
       </div>
       <div className={styles.thresholdContent}>
         <p className={styles.entranceLabel}>Secure entrance</p>

@@ -10,12 +10,14 @@ test("styled preview escapes personalized text and contains no issuance credenti
   const preview = openThresholdCorrespondence(draft);
   assert.match(preview.html, /Dear &lt;Representative&gt;,/);
   assert.doesNotMatch(preview.html, /href=/);
+  assert.match(preview.html, /src="\/eco-nommo\/custodial-passage\.png"/);
   assert.match(preview.text, /Private credential added at issuance/);
   const invitation = openThresholdCorrespondence(draft, {
     url: "https://www.axpt.io/french-ward/loe-intake/example", credential: "synthetic-private-credential",
   });
   assert.match(invitation.html, /href="https:\/\/www\.axpt\.io\/french-ward\/loe-intake\/example"/);
   assert.match(invitation.text, /synthetic-private-credential/);
+  assert.match(invitation.html, /src="https:\/\/www\.axpt\.io\/eco-nommo\/custodial-passage\.png"/);
   assert.doesNotMatch(invitation.html, /href="[^"]*synthetic-private-credential/);
 });
 

@@ -55,7 +55,10 @@ function receptionFrame(title: string, content: string) {
 const invitationGuidance = "Sign in with the AXPT account for the email address that received this invitation.";
 const invitationFoot = "This invitation is addressed to you individually. Please keep it private. Acknowledgement is not a commercial or contractual commitment.";
 
+export const custodialPassageImage = "/eco-nommo/custodial-passage.png";
+
 export function openThresholdCorrespondence(draft: InvitationDraft, invitation?: { url: string; credential: string }) {
+  const emblem = invitation ? "https://www.axpt.io" + custodialPassageImage : custodialPassageImage;
   const link = invitation
     ? `<p><a style="display:inline-block;background:#15382F;color:#F5F2E8;padding:12px 18px" href="${escape(invitation.url)}">Open your secure invitation</a></p>`
     : "<p>Secure invitation link added at issuance</p>";
@@ -65,7 +68,7 @@ export function openThresholdCorrespondence(draft: InvitationDraft, invitation?:
       invitation?.url ?? "[Secure invitation link added at issuance]",
       invitation ? "Enter this private invitation credential on the page: " + invitation.credential : "[Private credential added at issuance]",
       draft.closing, draft.signature, invitationFoot].join("\n\n"),
-    html: receptionFrame("The Open Threshold", paragraphs([draft.salutation, draft.message]) + link +
+    html: receptionFrame("The Open Threshold", `<p><img src="${emblem}" width="480" height="320" alt="Two guardian pillars and two open doors framing a clear passage" style="display:block;width:100%;max-width:480px;height:auto;margin:auto"></p>` + paragraphs([draft.salutation, draft.message]) + link +
       paragraphs([invitationGuidance, invitation ? "Private credential: " + invitation.credential : "Private credential added at issuance",
         draft.closing + "\n" + draft.signature, invitationFoot])),
   };

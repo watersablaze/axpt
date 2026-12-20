@@ -82,3 +82,5 @@
   .threshold { grid-template-columns: minmax(0, 1fr); }
   .thresholdArt svg { max-block-size: 12rem; }
 }
+
+.passageEmblem { display: block; width: min(100%, 30rem); height: auto; margin: 1.25rem auto 0; }
