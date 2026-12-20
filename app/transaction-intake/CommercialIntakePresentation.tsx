@@ -1,5 +1,6 @@
 import Link from "next/link";
 import TransactionIntakeForm from "./TransactionIntakeForm";
+import IntakeNavigation from "./IntakeNavigation";
 import CommercialIntakeAccessRequest from "./CommercialIntakeAccessRequest";
 import styles from "./transaction-intake.module.css";
 import accessStyles from "./commercial-intake-access.module.css";
@@ -51,9 +52,6 @@ export default function CommercialIntakePresentation({
 
       <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <p className={styles.kicker}>
-            Commercial Relations
-          </p>
 
           <h1>Letter of Intent</h1>
 
@@ -72,19 +70,9 @@ export default function CommercialIntakePresentation({
       ) : null}
       {allowed ? (
         <>
-          <nav
-            className={styles.instrumentNav}
-            aria-label="Transaction intake sections"
-          >
-            <div>
-              <a href="#counterparty">Identity</a>
-              <a href="#transaction">Purchase</a>
-              <a href="#delivery">Delivery</a>
-              <a href="#settlement">Settlement</a>
-              <a href="#readiness">Documents</a>
-              <a href="#submission">Submission</a>
-            </div>
-          </nav>
+          <div className={styles.workspace}>
+            <IntakeNavigation />
+            <div className={styles.documentColumn}>
 
           <TransactionIntakeForm
             readOnly={readOnly}
@@ -99,6 +87,8 @@ export default function CommercialIntakePresentation({
               program
             }
           />
+            </div>
+          </div>
         </>
       ) : (
         <CommercialIntakeAccessRequest

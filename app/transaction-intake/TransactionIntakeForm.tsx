@@ -868,9 +868,9 @@ export default function TransactionIntakeForm({
           </label>
         </div>
 
-        <h3 className={styles.subheading}>
-          Buyer Representative (if applicable)
-        </h3>
+        <details className={styles.optionalGroup}>
+          <summary>Buyer Representative <span>Optional</span></summary>
+          <div className={styles.optionalContent}>
         <p className={styles.helper}>Identify the individual authorized by the Buyer, if known. This may differ from the introducer or submitter.</p>
 
         <div className={styles.grid}>
@@ -959,9 +959,11 @@ export default function TransactionIntakeForm({
           </label>
         </div>
 
-        <h3 className={styles.subheading}>
-          Additional Participant (if applicable)
-        </h3>
+          </div>
+        </details>
+        <details className={styles.optionalGroup}>
+          <summary>Additional Participant <span>Optional</span></summary>
+          <div className={styles.optionalContent}>
 
         <p className={styles.helper}>
           Identify a mandate, introducer, advisor,
@@ -993,7 +995,11 @@ export default function TransactionIntakeForm({
             />
           </label>
         </div>
-        <h3 className={styles.subheading} id="status">Referral (if applicable)</h3>
+          </div>
+        </details>
+        <details className={styles.optionalGroup} open={Boolean(initialReferralCode || initialRepresentativeName)} id="status">
+          <summary>Referral <span>Optional</span></summary>
+          <div className={styles.optionalContent}>
         <p className={styles.helper}>Identify who introduced the opportunity. Record the Buyer and its representative separately above.</p>
         <div className={styles.grid}>
           <label>
@@ -1035,6 +1041,8 @@ export default function TransactionIntakeForm({
             />
           </label>
         </div>
+          </div>
+        </details>
       </section>
 
       {/* 02 — PURCHASE */}
@@ -1684,6 +1692,7 @@ export default function TransactionIntakeForm({
         </div>
 
         <div className={styles.declarations}>
+          <h3 className={styles.declarationHeading}>Confirm your declarations</h3>
           <label className={styles.checkbox}>
             <input
               name="declarationAccuracy"
