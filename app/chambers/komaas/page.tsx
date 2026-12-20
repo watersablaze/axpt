@@ -1,3 +1,4 @@
+import { KOMAAS_FOUNDATIONAL } from "@/domains/instruments/access/komaasFoundationalParticipation";
 import { resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import { revalidatePath } from "next/cache";
@@ -106,6 +107,8 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         </form>
       </section>}
       <KomaasChamberClient
+      canExamineExpressions={principal.userId === KOMAAS_FOUNDATIONAL.recipients.komana.id &&
+        principal.email === KOMAAS_FOUNDATIONAL.recipients.komana.email}
       accountName={principal.displayName?.trim() || principal.email}
       frenchWardLoe={commercial?.review ?? false} canOriginate={canOriginate}
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}

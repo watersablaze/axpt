@@ -13,13 +13,14 @@ import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, canExamineExpressions = false, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
   loeMatters?: readonly KomaasLoeMatter[] | null;
   nominationPreview?: boolean;
   royalIntroductions?: Record<string, RoyalIntroductionRecord>;
   saveRoyalIntroduction?: RoyalIntroductionSave;
   nominator?: string;
   accountName?: string;
+  canExamineExpressions?: boolean;
   frenchWardLoe?: boolean;
   canOriginate?: boolean;
   saveCommercial?: (data: FormData) => Promise<string>;
@@ -203,6 +204,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
               <dt>Submission</dt>
               <dd>{receipt.submission ? (
                 <>Received · {receipt.submission.reference} ·{" "}
+                  {canExamineExpressions && !nominationPreview && <a href={`/chambers/komaas/expressions/${encodeURIComponent(receipt.submission.reference)}`}>Examine Expression</a>} ·{" "}
                   <time dateTime={receipt.submission.occurredAt}>
                     {receipt.submission.occurredAt.slice(0, 10)}
                   </time>
