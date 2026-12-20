@@ -1,3 +1,4 @@
+import { INTAKE_PROGRAM_OPTIONS } from "@/domains/institutions/french-ward/commercial/intakeCommodityCategories";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/infrastructure/db/prisma";
@@ -5,13 +6,7 @@ import RepresentativeIssueKit from "./RepresentativeIssueKit";
 
 const REPRESENTATIVE_STATUSES = ["ACTIVE", "PAUSED", "ARCHIVED"] as const;
 
-const PROGRAM_OPTIONS = [
-  "French-Ward Gold",
-  "Bafoula Cooperative",
-  "AXPT Strategic Intake",
-  "General",
-  "Other",
-] as const;
+const PROGRAM_OPTIONS = INTAKE_PROGRAM_OPTIONS;
 
 type Props = {
   searchParams?: Promise<{
@@ -295,9 +290,10 @@ export default async function IntakeRepresentativesPage({
             </span>
             <select
               name="program"
-              defaultValue="French-Ward Gold"
+              defaultValue=""
               className="rounded border border-gray-700 bg-black px-3 py-2 text-white"
             >
+              <option value="">Select category / programme</option>
               {PROGRAM_OPTIONS.map((program) => (
                 <option key={program} value={program}>
                   {program}

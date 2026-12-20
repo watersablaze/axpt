@@ -1,3 +1,4 @@
+import { INTAKE_PROGRAM_OPTIONS } from "@/domains/institutions/french-ward/commercial/intakeCommodityCategories";
 import Link from "next/link";
 import { prisma } from "@/infrastructure/db/prisma";
 import RepresentativeLinkBuilder from "./RepresentativeLinkBuilder";
@@ -9,13 +10,7 @@ import {
   getTransactionIntakeStatusTone,
 } from "@/domains/control-center/transaction-intakes/intakeStatuses";
 
-const PROGRAM_OPTIONS = [
-  "French-Ward Gold",
-  "Bafoula Cooperative",
-  "AXPT Strategic Intake",
-  "General",
-  "Other",
-] as const;
+const PROGRAM_OPTIONS = INTAKE_PROGRAM_OPTIONS;
 
 type Props = {
   searchParams?: Promise<{
