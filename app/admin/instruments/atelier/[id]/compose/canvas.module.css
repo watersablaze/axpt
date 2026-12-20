@@ -110,3 +110,25 @@
 }
 .territory button { justify-self:start; padding:.38rem .65rem; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
 @media (max-width:850px) { .territory { flex:1 0 auto; overflow:visible; } }
+
+.outlineControls,.elementNav { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-bottom:.75rem; }
+.outlineControls button,.elementNav button { padding:.4rem .55rem; border:1px solid var(--line); border-radius:.3rem; }
+.elementNav { justify-content:space-between; color:var(--muted); }
+.outline li[data-heading="true"] button { color:var(--ink); font-weight:650; }
+.outline li[data-heading="false"] button { font-weight:400; }
+.history { display:grid; gap:1rem; min-width:0; }
+.history header p { color:var(--muted); }
+.history .reviewCard code { overflow-wrap:anywhere; }
+.historyPaper { margin-top:1rem; padding:clamp(.35rem,2vw,1rem); background:#e4e8eb; color:#293e50; color-scheme:light; min-width:0; overflow:auto; }
+@media (max-width:850px) {
+  .outlineControls button,.elementNav button { min-height:2.75rem; }
+}
+
+/* C03: deterministic administrative selection and panel navigation. */
+:global(html):has(.workspace) {
+  scroll-behavior: auto;
+}
+.outline,.editor,.reading {
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}

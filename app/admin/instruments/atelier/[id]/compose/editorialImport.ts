@@ -3,7 +3,7 @@ import type { NativePayload } from "@/domains/instruments/atelier/nativeContent"
 type Block = NativePayload["blocks"][number];
 
 // Plain text plus a small line-based Markdown subset. All imported values remain text.
-export function importFormattedText(input: string): Block[] {
+export function importFormattedText(input: string, replacement = false): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [];
   function flush() {
@@ -11,7 +11,17 @@ export function importFormattedText(input: string): Block[] {
     paragraph = [];
   }
 
-  for (const line of input.split(/\r?\n/).map(value => value.trim())) {
+  const lines = input.split(/\r?\n/).map(value => value.trim());
+  if (replacement) {
+    while (lines[0] === "") lines.shift();
+    const title = /^#\s+(.+)$/.exec(lines[0] ?? "");
+    const subtitle = /^Subtitle:\s+(.+)$/.exec(lines[1] ?? "");
+    if (title && subtitle) {
+      blocks.push({ type: "byline", text: title[1], subtitle: subtitle[1] });
+      lines.splice(0, 2);
+    }
+  }
+  for (const line of lines) {
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     const item = /^([-*]|\d+[.)])\s+(.+)$/.exec(line);
     if (!line) {

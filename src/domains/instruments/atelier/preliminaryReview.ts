@@ -133,7 +133,8 @@ export async function listPreliminaryReviews(id: string, edition: number, actor:
       select: { metadata: true }, take: 2,
     });
     const snapshot = events.length === 1 ? readPreliminarySnapshot(events[0].metadata, binding) : null;
-    const pinned = snapshot?.content.edition === edition && snapshot.content.reference === record.instrument.reference
+    const pinned = snapshot?.content.edition === edition && snapshot.content.reference === record.instrument.reference &&
+      snapshot.content.instrumentId === id && snapshot.content.versionId === record.version.id
       ? { revision: snapshot.revision, digest: snapshot.digest, profile: snapshot.profile, agreement: snapshot.agreement }
       : null;
     const evidence = { grantId: grant.id, requestId: grant.requestId, actorUserId: grant.recipientUserId, type: "VIEWED" as const };
@@ -152,6 +153,7 @@ export async function listPreliminaryReviews(id: string, edition: number, actor:
     ]) : [null, null];
     return { id: grant.id, recipientEmail: grant.recipientEmail, resourceVersion: grant.resourceVersion,
       expiresAt: grant.expiresAt, revokedAt: grant.revokedAt, pinned,
+      historicalContent: pinned && snapshot ? snapshot.content : null,
       lastViewAt: view?.occurredAt, lastDownloadAt: download?.occurredAt };
   }));
 }
