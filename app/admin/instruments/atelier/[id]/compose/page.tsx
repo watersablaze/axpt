@@ -10,10 +10,14 @@ import { field, requireAtelierOperator } from "../../operator";
 import { issue, saveComposition } from "../actions";
 import styles from "../../atelier.module.css";
 import canvas from "./canvas.module.css";
+import HistoricalRevisions from "./HistoricalRevisions";
+import { draftRecoveryBinding } from "@/domains/instruments/atelier/draftRecoveryBinding";
 import Composer, { RecipientReviewLink } from "./Composer";
 
 import { grantPreliminaryReview, listPreliminaryReviews, revokePreliminaryReview } from "@/domains/instruments/atelier/preliminaryReview";
 import { preliminaryReviewPath } from "@/domains/instruments/atelier/paths";
+
+export const dynamic = "force-dynamic";
 
 async function authorizeReview(id: string, edition: number, revision: number, digest: string, form: FormData) {
   "use server";
@@ -45,6 +49,7 @@ export default async function ComposePage({ params, searchParams }: {
   const publication = edition.publication;
   const content = publication ? readNativePayload(publication) : null;
   const draft = isEditableEdition(edition);
+  const recovery = draft ? draftRecoveryBinding(actor, id, edition.version.id, publication?.revision ?? 0, publication?.digest ?? "") : undefined;
   const savedReview = publication && content ? (
     <section>
       <h2>{draft ? "Formal issuance" : "Recipient presentation"}</h2>
@@ -65,6 +70,40 @@ export default async function ComposePage({ params, searchParams }: {
   ) : null;
   const document = edition.document;
   const reviews = await listPreliminaryReviews(id, number, actor);
+  // Review pins are existing, digest-verified evidence, not a complete
+  // revision archive. Do not manufacture content from overwritten draft rows.
+  const historical = reviews.filter(review => review.pinned && review.historicalContent &&
+    publication && review.resourceVersion < publication.revision);
+  const groups = historical.filter((review, index) => historical.findIndex(other =>
+    other.resourceVersion === review.resourceVersion && other.pinned?.digest === review.pinned?.digest &&
+    other.pinned?.profile === review.pinned?.profile) === index)
+    .sort((a, b) => b.resourceVersion - a.resourceVersion);
+  const history = <section className={canvas.history}>
+    <header><h2>Composition revision history</h2>
+      <p>{edition.instrument.reference} · Edition {String(number).padStart(2, "0")}</p>
+      <p>Read only. Historical content does not replace the working composition or change recipient access.</p></header>
+    {publication && <article className={canvas.reviewCard}>
+      <h3>Current saved revision {publication.revision}</h3>
+      <p>{publication.sealedAt ? "Sealed" : "Saved draft"} · {publication.profile}</p>
+      <p>Native SHA-256 <code>{publication.digest}</code></p>
+      <Link href={atelierPresentationPreview(id, number)} target="_blank">Examine current saved preview ↗</Link>
+    </article>}
+    {!publication && <p>No saved native composition.</p>}
+    <h3>Verified historical review snapshots</h3>
+    <p>Only revisions retained in exact preliminary-review evidence can be examined here. Earlier saves without a retained snapshot are not available.</p>
+    {groups.length === 0 && <p>No verified historical review snapshot is available for this edition.</p>}
+    <HistoricalRevisions snapshots={groups.flatMap(review => {
+      const pin = review.pinned;
+      const payload = review.historicalContent;
+      if (!pin || !payload) return [];
+      const matches = historical.filter(item => item.resourceVersion === review.resourceVersion &&
+        item.pinned?.digest === pin.digest && item.pinned?.profile === pin.profile);
+      const active = matches.filter(item => !item.revokedAt && item.expiresAt > new Date()).length;
+      const revoked = matches.filter(item => item.revokedAt).length;
+      return [{ revision: review.resourceVersion, digest: pin.digest, profile: pin.profile, content: payload,
+        grants: matches.length, active, revoked }];
+    })} />
+  </section>;
   const canAuthorize = draft && publication?.mode === "NATIVE" && !document;
   const preliminary = (canAuthorize || reviews.length > 0) && <section className={canvas.reception}>
     <header className={canvas.receptionHeader}>
@@ -137,7 +176,8 @@ export default async function ComposePage({ params, searchParams }: {
       {status === "composition-saved" && <p role="status">Draft saved.</p>}
       {draft && (
         <>
-          <Composer key={id + ":" + number + ":" + (publication?.revision ?? 0)} draftKey={id + ":" + number}
+          <Composer key={(recovery?.slot ?? actor.userId) + ":" + id + ":" + number + ":" + (publication?.revision ?? 0) + ":" + (publication?.digest ?? "")} recoveryBinding={recovery}
+            history={history}
             workspaceHref={atelierWorkspace(id, number)} registerHref={atelierRegister} initial={content?.blocks ?? []} mode={publication?.mode ?? (edition.document ? "HYBRID" : "NATIVE")}
             profile={publication?.profile ?? "EDITORIAL"} revision={publication?.revision ?? 0}
             edition={{ title: edition.instrument.title, origin: edition.origin.displayName, reference: edition.instrument.reference, edition: number }}
@@ -151,6 +191,7 @@ export default async function ComposePage({ params, searchParams }: {
         </>
       )}
       {!draft && savedReview}
+      {!draft && <details><summary>Composition revision history</summary>{history}</details>}
       {!draft && preliminary && <details><summary>Preliminary review access</summary>{preliminary}</details>}
     </main>
   );
