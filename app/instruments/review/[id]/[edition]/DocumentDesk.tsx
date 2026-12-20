@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
 import ReadingContents from "./ReadingContents";
 import styles from "./desk.module.css";
@@ -9,7 +8,6 @@ export default function DocumentDesk({ title, subtitle, origin, reference, editi
 }) {
   const documentary = profile === "DOCUMENTARY";
   const institutionalHeader = instrumental || documentary;
-  const frenchWard = documentary && origin === "French-Ward, Inc.";
   const Container = embedded ? "div" : "main";
   const identity = (
     <dl className={styles.instrumentIdentity}>
@@ -31,7 +29,7 @@ export default function DocumentDesk({ title, subtitle, origin, reference, editi
       </div>}
       <div className={styles.layout}>
         <aside className={styles.sidebar} data-has-pdf={Boolean(pdfHref)}>
-          {!embedded && <>
+          {!embedded && !documentary && <>
             <p className={styles.origin}>{origin}</p>
             <p>{reference}<br />Edition {String(edition).padStart(2, "0")}</p>
           </>}
@@ -41,12 +39,11 @@ export default function DocumentDesk({ title, subtitle, origin, reference, editi
         <article className={styles.paper}>
           {institutionalHeader ? (
             <header className={styles.instrumentHeader}>
-              <div className={styles.instrumentMasthead}>
-                {frenchWard ? <strong className={styles.documentaryIdentity}>
-                  <Image src="/FW/french-ward_V3.2.png" width={40} height={40} alt="" />{origin}
-                </strong> : <span>{origin}</span>}
-                {documentary ? identity : <span>AXPT / I—STUDIO</span>}
-              </div>
+              {documentary ? <div className={styles.documentaryReference}>{identity}</div>
+                : <div className={styles.instrumentMasthead}>
+                  <span>{origin}</span>
+                  <span>AXPT / I—STUDIO</span>
+                </div>}
               <h1>{title}</h1>
               {subtitle && <p className={styles.contractSubtitle}>{subtitle}</p>}
               {!documentary && identity}
