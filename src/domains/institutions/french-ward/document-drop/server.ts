@@ -11,6 +11,7 @@ import { PERMISSIONS } from "@/domains/auth/permissions";
 import { grantLifetimeMs, maxGrantBytes, parseFile, dropEnabled, administrativeIntakeEnabled } from "./contract";
 import { lockOperator, recognized, getGrant, activeGrant, openAdministrativeContext, activeAdministrativeContext, cancelAdministrativeContext, fileForAdministrativeContext } from "./intake-context";
 import { reserveFileInContext } from "./reservation";
+import { commitReceiptWithInspection } from "@/domains/security/document-inspection/registration";
 import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs, probeDropBlob, metadataProbeDeadlineMs, metadataProbeSlotMs, maxMetadataProbes } from "./verification";
 
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
@@ -172,7 +173,7 @@ async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForG
       const current=await resolve(tx);
       if(Date.now()>=deadlineAt)throw new VerificationDeadline();
       if(current.verificationLeaseId!==leaseId || !current.verificationLeaseExpiresAt || current.verificationLeaseExpiresAt<=new Date() || current.receivedAt || current.rejectedAt)throw Error("Verification ownership expired");
-      await tx.frenchWardDropFile.update({where:{id},data:{receivedAt:new Date(),sha256,etag,reconciledByUserId,verificationLeaseId:null,verificationLeaseExpiresAt:null}});
+      await commitReceiptWithInspection(tx,id,()=>tx.frenchWardDropFile.update({where:{id},data:{receivedAt:new Date(),sha256,etag,reconciledByUserId,verificationLeaseId:null,verificationLeaseExpiresAt:null}}));
       return {id,received:true};
     });
   } catch(error){

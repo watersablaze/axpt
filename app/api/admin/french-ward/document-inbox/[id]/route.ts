@@ -1,15 +1,23 @@
 import { get } from "@vercel/blob";
 import { operator, noStore } from "@/domains/institutions/french-ward/document-drop/server";
 import { uuid } from "@/domains/institutions/french-ward/document-drop/contract";
-import { prisma } from "@/infrastructure/db/prisma";
+import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { lockOperator } from "@/domains/institutions/french-ward/document-drop/intake-context";
+import { resolveFrenchWardReceipt } from "@/domains/security/document-inspection/registration";
+import { inspectionAllowsRetrieval } from "@/domains/security/document-inspection/retrieval";
 export const runtime="nodejs";
 export const maxDuration=300;
 export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){
   const fail=()=>new Response(null,{status:404,headers:noStore});
-  if(!await operator())return fail();
+  const actor=await operator();if(!actor)return fail();
   const {id}=await params;if(!uuid.test(id))return fail();
   try{
-    const file=await prisma.frenchWardDropFile.findFirst({where:{id,receivedAt:{not:null}}});
+    const file=await prisma.$transaction(async tx=>{
+      await lockOperator(tx,actor);
+      const receipt=await resolveFrenchWardReceipt(tx,id);
+      if(!await inspectionAllowsRetrieval(tx,receipt))return null;
+      return tx.frenchWardDropFile.findFirst({where:{id,receivedAt:{not:null}}});
+    });
     if(!file)return fail();
     const blob=await get(file.storageKey,{access:"private",useCache:false});
     if(!blob||blob.statusCode!==200)return fail();
