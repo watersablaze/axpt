@@ -146,10 +146,11 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   }));
 
   return <div className={styles.rehearsalRoot}><SharedChamberShell
-    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
+    identity={{authenticatedAccountName: nominationPreview
+      ? undefined : accountName,
+      chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
     directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
-      {accountName && <p><strong>{accountName}</strong><br />Authenticated Chamber participant</p>}
       <h2>Chamber Voice</h2>
       <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
       <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
