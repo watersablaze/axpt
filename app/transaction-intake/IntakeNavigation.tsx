@@ -58,7 +58,13 @@ export default function IntakeNavigation() {
       <select value={active} onChange={event => {
         const id = event.target.value;
         setActive(id);
-        document.getElementById(id)?.scrollIntoView({ block: "start" });
+        const target = document.getElementById(id);
+        const nav = document.querySelector('[data-loi-navigation]');
+        if (target) {
+          const offset = (nav?.getBoundingClientRect().height ?? 72) + 12;
+          const top = window.scrollY + target.getBoundingClientRect().top - offset;
+          window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+        }
       }}>
         {SECTIONS.map((section, index) => <option value={section.id} key={section.id}>{String(index + 1).padStart(2, "0")} · {section.label}</option>)}
       </select>
