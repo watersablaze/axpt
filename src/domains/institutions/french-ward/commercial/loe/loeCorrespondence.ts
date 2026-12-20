@@ -1,5 +1,7 @@
 import { invitationFields, validateInvitation, type InvitationDraft } from "../../../../instruments/atelier/correspondence";
 
+import { deliveredInvitationLink } from "./loeDeliveredCredential";
+
 export type { InvitationDraft };
 export const loeMailFields = invitationFields;
 export const defaultLoeDraft: InvitationDraft = {
@@ -59,17 +61,20 @@ export const custodialPassageImage = "/eco-nommo/custodial-passage.png";
 
 export function openThresholdCorrespondence(draft: InvitationDraft, invitation?: { url: string; credential: string }) {
   const emblem = invitation ? "https://www.axpt.io" + custodialPassageImage : custodialPassageImage;
+  const receptionUrl = invitation
+    ? deliveredInvitationLink(invitation.url, invitation.credential)
+    : undefined;
   const link = invitation
-    ? `<p><a style="display:inline-block;background:#15382F;color:#F5F2E8;padding:12px 18px" href="${escape(invitation.url)}">Open your secure invitation</a></p>`
+    ? `<p><a style="display:inline-block;background:#15382F;color:#F5F2E8;padding:12px 18px" href="${escape(receptionUrl!)}">Open your secure invitation</a></p>`
     : "<p>Secure invitation link added at issuance</p>";
   return {
     subject: draft.subject.trim(),
     text: ["The Open Threshold", draft.salutation, draft.message, invitationGuidance,
-      invitation?.url ?? "[Secure invitation link added at issuance]",
-      invitation ? "Enter this private invitation credential on the page: " + invitation.credential : "[Private credential added at issuance]",
+      receptionUrl ?? "[Secure invitation link added at issuance]",
+      invitation ? "If automatic reception is unavailable, use this private recovery credential: " + invitation.credential : "[Private credential added at issuance]",
       draft.closing, draft.signature, invitationFoot].join("\n\n"),
     html: receptionFrame("The Open Threshold", `<p><img src="${emblem}" width="480" height="320" alt="Two guardian pillars and two open doors framing a clear passage" style="display:block;width:100%;max-width:480px;height:auto;margin:auto"></p>` + paragraphs([draft.salutation, draft.message]) + link +
-      paragraphs([invitationGuidance, invitation ? "Private credential: " + invitation.credential : "Private credential added at issuance",
+      paragraphs([invitationGuidance, invitation ? "Private recovery credential: " + invitation.credential : "Private credential added at issuance",
         draft.closing + "\n" + draft.signature, invitationFoot])),
   };
 }

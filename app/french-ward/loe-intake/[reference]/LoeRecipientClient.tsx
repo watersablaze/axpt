@@ -2,7 +2,7 @@
 
 import ManifestoScroll from "../../../chambers/komaas/manifesto/ManifestoScroll";
 import { manifestoEdition } from "../../../chambers/komaas/manifesto/manifestoEdition";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExpressionReceipt, ReceptionThreshold } from "../../../chambers/komaas/manifesto/ReceptionPresentation";
 import { LoeInstrument } from "../LoeInstrument";
 import { LoeIntakeForm } from "../LoeIntakeForm";
@@ -19,13 +19,51 @@ const guidance = {
 type Invitation = { ok: true; reference: string; organization: string; recipientEmail: string; recipientName: string; manifestoPathway: boolean; manifesto?: { manuscript: string; draftKey: string } };
 type OpenInvitation = (credential: string, confirmation?: { principles: number[]; confirmed: boolean }) => Promise<Invitation | { ok: false; reason: keyof typeof guidance }>;
 
-export default function LoeRecipientClient({ openInvitation }: { openInvitation: OpenInvitation }) {
+type DeliveredEntrance = () => Promise<
+  { result: Awaited<ReturnType<OpenInvitation>>; credential?: string } | null
+>;
+
+export default function LoeRecipientClient({
+  openInvitation, openDeliveredInvitation, hasDeliveredCredential = false,
+}: {
+  openInvitation: OpenInvitation;
+  openDeliveredInvitation?: DeliveredEntrance;
+  hasDeliveredCredential?: boolean;
+}) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [credential, setCredential] = useState("");
   const [receipt, setReceipt] = useState<{ reference: string; submittedAt: number | null } | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<keyof typeof guidance | null>(null);
+  const automaticAttempt = useRef(false);
+  const [automaticPending, setAutomaticPending] = useState(hasDeliveredCredential);
+
+  useEffect(() => {
+    if (!hasDeliveredCredential || !openDeliveredInvitation ||
+        automaticAttempt.current) return;
+    automaticAttempt.current = true;
+    setPending(true);
+
+    void openDeliveredInvitation().then(delivered => {
+      if (!delivered) return;
+      if (delivered.result.ok && delivered.credential) {
+        setCredential(delivered.credential);
+        setInvitation(delivered.result);
+      } else if (!delivered.result.ok) {
+        setFailure(delivered.result.reason);
+      }
+    }).catch(() => {
+      setFailure("unavailable");
+    }).finally(() => {
+      setPending(false);
+      setAutomaticPending(false);
+    });
+  }, [hasDeliveredCredential, openDeliveredInvitation]);
+
+  if (automaticPending) return <ReceptionThreshold>
+    <p role="status">Verifying your private invitation…</p>
+  </ReceptionThreshold>;
 
   if (receipt && invitation?.manifestoPathway) return <ExpressionReceipt justSubmitted
     receipt={{ reference: receipt.reference, submittedAt: receipt.submittedAt, institution: invitation.organization, submittedBy: invitation.recipientName }} />;
