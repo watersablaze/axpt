@@ -178,42 +178,35 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
             ? <CommercialPreparationDialog name={explicitEntry.name} save={saveCommercial} /> : undefined}
         nominator={nominator}
         royalIntroduction={introductions[explicitEntry.id]} saveRoyalIntroduction={saveIntroduction}/>}
-      {selectedMatter && receipts?.length === 0 && (
-        <p>No LOE receipts recorded for this institution.</p>
-      )}
-      {receipts && receipts.length > 0 && (
-        <details id="loe-receipts">
-          <summary>Inspect recorded LOE receipts</summary>
-          {receipts.map(receipt => (
-            <dl key={receipt.nomination.reference}>
-              <dt>Nomination recorded</dt>
-              <dd>
-                {receipt.nomination.reference} ·{" "}
-                <time dateTime={receipt.nomination.occurredAt}>
-                  {receipt.nomination.occurredAt.slice(0, 10)}
-                </time>
-              </dd>
-              <dt>Invitation</dt>
-              <dd>{receipt.invitation ? (
-                <>{receipt.invitationStatus === "REVOKED" ? "Revoked" : receipt.invitationStatus === "EXPIRED" ? "Expired" : "Issued"} · {receipt.invitation.reference} ·{" "}
-                  <time dateTime={receipt.invitation.occurredAt}>
-                    {receipt.invitation.occurredAt.slice(0, 10)}
-                  </time>
-                </>
-              ) : "Awaiting French-Ward issuance"}</dd>
-              <dt>Submission</dt>
-              <dd>{receipt.submission ? (
-                <>Received · {receipt.submission.reference} ·{" "}
-                  {canExamineExpressions && !nominationPreview && <a href={`/chambers/komaas/expressions/${encodeURIComponent(receipt.submission.reference)}`}>Examine Expression</a>} ·{" "}
-                  <time dateTime={receipt.submission.occurredAt}>
-                    {receipt.submission.occurredAt.slice(0, 10)}
-                  </time>
-                </>
-              ) : receipt.invitationStatus ? "Closed" : "Awaiting receipt"}</dd>
-            </dl>
-          ))}
-        </details>
-      )}
+      {selectedMatter && <section className={composition.voice} aria-label="Relationship overview">
+        <h2>Relationship overview</h2>
+        <p><strong>{explicitEntry.name}</strong></p>
+        {explicitEntry.currentLoeLabel && <p>{explicitEntry.currentLoeLabel}</p>}
+        {explicitEntry.coordinationAction && <p>{explicitEntry.coordinationAction}</p>}
+        {receipts?.length === 0 && <p>No LOE receipts recorded for this institution.</p>}
+        {receipts && receipts.length > 0 && (
+          <details id="loe-receipts">
+            <summary>Documentary history</summary>
+            <ol>
+              {receipts.flatMap(receipt => [
+                { ...receipt.nomination, label: "Nomination recorded", examination: false },
+                ...(receipt.invitation ? [{ ...receipt.invitation, label: receipt.invitationStatus === "REVOKED"
+                  ? "Invitation issued · now revoked" : receipt.invitationStatus === "EXPIRED"
+                    ? "Invitation issued · now expired" : "Invitation issued", examination: false }] : []),
+                ...(receipt.submission ? [{ ...receipt.submission, label: "Expression received", examination: true }] : []),
+              ]).sort((left, right) => left.occurredAt.localeCompare(right.occurredAt) ||
+                left.reference.localeCompare(right.reference)).map(event => (
+                <li key={event.reference}>
+                  <time dateTime={event.occurredAt}>{event.occurredAt.slice(0, 10)}</time>
+                  {" · "}{event.label} · {event.reference}
+                  {event.examination && canExamineExpressions && !nominationPreview && <> · <a
+                    href={`/chambers/komaas/expressions/${encodeURIComponent(event.reference)}`}>Examine Expression</a></>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </section>}
     </>}}
     contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
     inspectorPlaces={["network","matters"]}
