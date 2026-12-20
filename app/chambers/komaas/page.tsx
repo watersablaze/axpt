@@ -19,6 +19,10 @@ import { prisma } from "@/infrastructure/db/prisma";
 import { resolveKomaasChamberAdmissionWithClient } from "@/domains/instruments/access/resolveKomaasChamberAdmissionWithClient";
 import { loadKomaasLoeMattersWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadKomaasLoeMattersWithClient";
 import KomaasChamberClient from "./KomaasChamberClient";
+import {
+  readRelationshipContributions,
+  appendRelationshipContribution,
+} from "@/domains/instruments/access/komaasRelationshipContributions";
 export const dynamic = "force-dynamic";
 export default async function KomaasChamberPage({searchParams}:{searchParams:Promise<{orientation?:string}>}) {
   const orientationQuery=await searchParams;
@@ -87,6 +91,14 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         userId: currentPrincipal.userId, email: currentPrincipal.email, sessionId: currentSession.persistedSessionId,
       }, input);
     }
+    async function saveContribution(memberId: string, text: string, requestId: string) {
+      "use server";
+      await appendRelationshipContribution(memberId, text, requestId);
+      revalidatePath("/chambers/komaas");
+    }
+    const contributions = canCoordinate
+      ? await readRelationshipContributions()
+      : {};
     const commercial = await loadCommercialIntroductions(false);
     async function saveCommercial(data: FormData) {
       "use server";
@@ -117,6 +129,8 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       pendingCommercial={commercial?.records.filter(record => !record.admitted).map(({id, name}) => ({id, name}))}
       nominator={principal.displayName?.trim() || "Authenticated Chamber coordinator"}
       saveRoyalIntroduction={canCoordinate ? saveIntroduction : undefined}
+      contributions={contributions}
+      saveContribution={canCoordinate ? saveContribution : undefined}
       />
     </>;
   }

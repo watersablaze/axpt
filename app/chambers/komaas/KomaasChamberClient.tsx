@@ -7,13 +7,15 @@ import { useRouter } from "next/navigation";
 import { RelationshipDialog } from "./RelationshipDialog";
 import { CommercialPreparationDialog } from "./CommercialPreparationDialog";
 import { RoyalIntroductionEditor } from "./RoyalIntroductionEditor";
+import { RelationshipContributions } from "./RelationshipContributions";
+import type { RelationshipContribution } from "@/domains/instruments/access/komaasRelationshipContributionContract";
 import type { RoyalIntroductionSave, RoyalIntroductionRecord } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
 import { SharedChamberShell } from "../../../src/components/chambers/SharedChamberShell";
 import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, canExamineExpressions = false, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, canExamineExpressions = false, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false, contributions = {}, saveContribution }: {
   loeMatters?: readonly KomaasLoeMatter[] | null;
   nominationPreview?: boolean;
   royalIntroductions?: Record<string, RoyalIntroductionRecord>;
@@ -23,6 +25,8 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   canExamineExpressions?: boolean;
   frenchWardLoe?: boolean;
   canOriginate?: boolean;
+  contributions?: Record<string, RelationshipContribution[]>;
+  saveContribution?: (memberId: string, text: string, requestId: string) => Promise<void>;
   saveCommercial?: (data: FormData) => Promise<string>;
   pendingCommercial?: readonly { id: string; name: string }[];
 }) {
@@ -208,6 +212,13 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
           </details>
         )}
       </section>}
+      {selectedMatter && saveContribution && !nominationPreview &&
+        <RelationshipContributions
+          key={selectedMatter.memberId}
+          memberId={selectedMatter.memberId}
+          records={contributions[selectedMatter.memberId] ?? []}
+          save={saveContribution}
+        />}
     </>}}
     contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
     inspectorPlaces={["network","matters"]}
