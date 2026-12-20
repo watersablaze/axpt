@@ -25,24 +25,27 @@ export function LivingPillars({ movement = false, acknowledged = [] }: {
         </linearGradient>
       </defs>
       <ellipse cx="66" cy="42" rx="47" ry="42" fill={`url(#${id}-sky)`} />
-      <g stroke="#a2becf" strokeWidth=".18" opacity=".38">
+      <g stroke="#a2becf" strokeWidth=".13" opacity=".28">
         {links.map(([from, to]) => (
           <line key={`${from}-${to}`} x1={sky[from][0]} y1={sky[from][1]} x2={sky[to][0]} y2={sky[to][1]} />
         ))}
       </g>
-      <g fill="#d0e0e9">
+      <g fill="#a9c3d0" opacity=".65">
         {sky.map(([x, y], index) => <circle key={index} cx={x} cy={y} r=".24" opacity=".54" />)}
         <circle cx="60" cy="65" r="2.8" fill={`url(#${id}-sky)`} />
         <circle cx="60" cy="65" r=".58" />
         <circle cx="63.4" cy="62.4" r=".27" opacity=".72" />
       </g>
+      <path d="M7 93h85m-83 2h81" fill="none" stroke="#b4a077" strokeWidth=".48" opacity=".7" />
       {heights.map((height, index) => {
         const x = 10.5 + index * 9.9;
         const y = 93 - height * .72;
         const selected = acknowledged.includes(index + 1);
         return (
           <g key={index} opacity={selected ? 1 : .62}>
-            <line x1={x} x2={x} y1={y} y2="93" stroke={`url(#${id}-earth)`} strokeWidth={selected ? ".47" : ".26"} />
+            <path d={`M${x - .83} 93 L${x - .52} ${y + .9} H${x + .52} L${x + .83} 93 Z`}
+              fill={`url(#${id}-earth)`} stroke="#b4a077" strokeWidth=".22" />
+            <path d={`M${x - 1.25} ${y + .8}h2.5v-.65h-2.5z`} fill="#b4a077" />
             <circle cx={x} cy={y} r={selected ? ".57" : ".33"} fill="#e5d3a2" />
           </g>
         );
@@ -72,6 +75,7 @@ type Receipt = {
   reference: string;
   institution: string;
   submittedBy: string;
+  submittedAt?: number | null;
 };
 
 export function ExpressionReceipt({ receipt, justSubmitted = false }: {
@@ -101,7 +105,7 @@ export function ExpressionReceipt({ receipt, justSubmitted = false }: {
           <path className={styles.ring} pathLength="1" d="M 76.1 74.8 A 36 36 0 0 1 34.1 82.3" />
           {heights.map((_, index) => {
             const angle = -Math.PI / 2 + (index * 2 * Math.PI) / 9;
-            return <circle key={index} cx={50 + 36 * Math.cos(angle)} cy={50 + 36 * Math.sin(angle)} r="1.15" />;
+            return <circle key={index} style={{ animationDelay: `${160 + index * 55}ms` }} cx={50 + 36 * Math.cos(angle)} cy={50 + 36 * Math.sin(angle)} r="1.15" />;
           })}
           <path className={styles.check} pathLength="1" d="m 35 51 11 11 21 -23" />
         </svg>
@@ -109,6 +113,11 @@ export function ExpressionReceipt({ receipt, justSubmitted = false }: {
         <p className={styles.welcome}>We recognize your expression of intention and welcome the opportunity to explore meaningful relations founded upon integrity, reciprocity and shared purpose.</p>
         <dl className={styles.register}>
           <div><dt>Institution</dt><dd>{receipt.institution}</dd></div>
+          {receipt.submittedAt != null && <div><dt>Reception date</dt><dd>
+            <time dateTime={new Date(receipt.submittedAt).toISOString()}>
+              {new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(receipt.submittedAt)}
+            </time>
+          </dd></div>}
           <div><dt>Standing</dt><dd>Received for review</dd></div>
           <div><dt>Submission reference</dt><dd>{receipt.reference}</dd></div>
           <div><dt>Submitted by</dt><dd>{receipt.submittedBy}</dd></div>

@@ -63,3 +63,4 @@
 .creation summary.primary { padding: .65rem 1rem; font-weight: 650; }
 .correspondence { border-top: 1px solid #afc5c5; padding-top: .85rem; }
 .correspondence summary { cursor: pointer; font-weight: 650; }
+.styledMailPreview { display: block; width: 100%; min-height: 34rem; margin-block: .75rem; border: 1px solid #b4a077; background: #f5f2e8; }

@@ -204,3 +204,32 @@
   letter-spacing: .006em;
 }
 .prose p { max-inline-size: 66ch; }
+
+.welcomeIdentity {
+  position: relative;
+  color: #f5f2e8;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.acknowledgement {
+  min-height: 3.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #b4a077;
+  border-radius: 0.25rem;
+  background: #15382f;
+  color: #f5f2e8;
+  cursor: pointer;
+}
+.acknowledgement:has(input:checked) { border-width: 2px; background: #203b35; }
+.acknowledgement > span > span { display: block; }
+.acknowledgement input { flex: 0 0 auto; accent-color: #b4a077; }
+.acknowledgement:focus-within { outline: 2px solid #b4a077; outline-offset: 3px; }
+
+.completion { max-width: 42rem; margin-inline: auto; text-align: center; }
+.completion > svg { height: 13rem; }
+.completion strong { font-size: 1.55em; }
+.completion progress { width: min(18rem, 100%); accent-color: #b4a077; }
+.completion nav { display: grid; gap: 0.5rem; margin-block: 1rem; }
+.completion nav a { color: inherit; text-decoration: underline; }
+.completion button { margin-top: 1rem; }

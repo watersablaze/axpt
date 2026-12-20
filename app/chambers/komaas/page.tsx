@@ -106,6 +106,7 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         </form>
       </section>}
       <KomaasChamberClient
+      accountName={principal.displayName?.trim() || principal.email}
       frenchWardLoe={commercial?.review ?? false} canOriginate={canOriginate}
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
       royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
@@ -144,5 +145,5 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
     </main>;
   }
   if (!admission.allowed) notFound();
-  return <KomaasChamberClient loeMatters={await loadKomaasLoeMattersWithClient({client:prisma,userId:principal.userId})}/>;
+  return <KomaasChamberClient accountName={principal.displayName?.trim() || principal.email} loeMatters={await loadKomaasLoeMattersWithClient({client:prisma,userId:principal.userId})}/>;
 }

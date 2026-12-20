@@ -41,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ refere
     if (particulars !== undefined) return Response.json({ error: "LOE_SUBMISSION_INVALID" }, { status: 400, headers });
     const invitation = await prisma.frenchWardLoeInvitation.findFirst({
       where: { reference, credentialHash, recipientUserId: principal.userId, recipientEmail: principal.email },
-      select: { status: true, frenchWardLoeSubmissionInvitationIdBack: { select: { reference: true } } },
+      select: { status: true, frenchWardLoeSubmissionInvitationIdBack: { select: { reference: true, submittedAt: true } } },
     });
     if (!invitation) return Response.json({ error: "LOE_ACCESS_DENIED" }, { status: 403, headers });
     const persisted = invitation.frenchWardLoeSubmissionInvitationIdBack;

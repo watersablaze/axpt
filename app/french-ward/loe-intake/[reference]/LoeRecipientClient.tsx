@@ -4,6 +4,7 @@ import ManifestoScroll from "../../../chambers/komaas/manifesto/ManifestoScroll"
 import { manifestoEdition } from "../../../chambers/komaas/manifesto/manifestoEdition";
 import { useState } from "react";
 import { ExpressionReceipt, ReceptionThreshold } from "../../../chambers/komaas/manifesto/ReceptionPresentation";
+import { LoeInstrument } from "../LoeInstrument";
 import { LoeIntakeForm } from "../LoeIntakeForm";
 
 import styles from "./recipient-entrance.module.css";
@@ -21,23 +22,23 @@ type OpenInvitation = (credential: string, confirmation?: { principles: number[]
 export default function LoeRecipientClient({ openInvitation }: { openInvitation: OpenInvitation }) {
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [credential, setCredential] = useState("");
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ reference: string; submittedAt: number | null } | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<keyof typeof guidance | null>(null);
 
   if (receipt && invitation?.manifestoPathway) return <ExpressionReceipt justSubmitted
-    receipt={{ reference: receipt, institution: invitation.organization, submittedBy: invitation.recipientName }} />;
-  if (receipt) return <section className={styles.entrance} role="status">
+    receipt={{ reference: receipt.reference, submittedAt: receipt.submittedAt, institution: invitation.organization, submittedBy: invitation.recipientName }} />;
+  if (receipt) return <LoeInstrument><section className={styles.entrance} role="status">
       <h2>Letter of Expression received</h2>
-      <p>Receipt <strong>{receipt}</strong></p>
+      <p>Receipt <strong>{receipt.reference}</strong></p>
       <p>French-Ward has received your submission for institutional review.</p>
-    </section>;
+    </section></LoeInstrument>;
 
   if (invitation?.manifesto) {
     return <>
       {failure && <p role="alert">{guidance[failure]}</p>}
-      <ManifestoScroll edition={manifestoEdition(invitation.manifesto.manuscript)} draftKey={invitation.manifesto.draftKey}
+      <ManifestoScroll welcome={{ institution: invitation.organization, representative: invitation.recipientName }} edition={manifestoEdition(invitation.manifesto.manuscript)} draftKey={invitation.manifesto.draftKey}
         confirm={async form => {
           setFailure(null);
           try {
@@ -53,7 +54,7 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
   }
 
   if (invitation) {
-    return <LoeIntakeForm
+    return <LoeInstrument><LoeIntakeForm
       context={{
         id: invitation.reference, organization: invitation.organization,
         commodity: "Natural resources", coordinationSource: "Komaas Network",
@@ -74,7 +75,9 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
           const data = await response.json();
           if (typeof data?.reference !== "string" || !data.reference.startsWith("LOE-SUB-")) return false;
           setCredential("");
-          setReceipt(data.reference);
+          const timestamp = typeof data.submittedAt === "number" ? data.submittedAt
+            : typeof data.submittedAt === "string" ? Date.parse(data.submittedAt) : NaN;
+          setReceipt({ reference: data.reference, submittedAt: Number.isFinite(timestamp) ? timestamp : null });
           return true;
         };
         const response = await request({ particulars }).catch(() => null);
@@ -89,7 +92,7 @@ export default function LoeRecipientClient({ openInvitation }: { openInvitation:
         }
         throw new Error("We could not confirm a receipt. Contact your French-Ward reviewer before submitting again.");
       }}
-    />;
+    /></LoeInstrument>;
   }
 
   return <ReceptionThreshold><form className={styles.entrance} onSubmit={async event => {

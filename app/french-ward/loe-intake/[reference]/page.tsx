@@ -1,5 +1,4 @@
 import { validManifestoConfirmation, verifiedManifestoManuscript } from "@/domains/institutions/french-ward/commercial/loe/manifestoReception";
-import { LoeInstrument } from "../LoeInstrument";
 import { createHash } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -71,5 +70,5 @@ export default async function LoeRecipientPage({ params }: { params: Promise<{ r
     }
   }
 
-  return <main><LoeInstrument><LoeRecipientClient openInvitation={openInvitation} /></LoeInstrument></main>;
+  return <main><LoeRecipientClient openInvitation={openInvitation} /></main>;
 }

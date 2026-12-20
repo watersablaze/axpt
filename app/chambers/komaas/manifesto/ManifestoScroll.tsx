@@ -18,8 +18,9 @@ type Edition = {
 };
 
 
-export default function ManifestoScroll({ edition, draftKey, confirm }: {
+export default function ManifestoScroll({ edition, draftKey, confirm, welcome }: {
   edition: Edition;
+  welcome?: { institution: string; representative: string };
   /** Opaque key from the server, scoped to recipient, reception and edition digest. */
   draftKey?: string;
   confirm?: (data: FormData) => Promise<void>;
@@ -210,6 +211,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
       </div>}
       <header className={styles.hero} data-living-line>
         <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
+        {welcome && <p className={styles.welcomeIdentity}>Prepared for <strong>{welcome.representative}</strong><br />{welcome.institution}</p>}
         <p className={styles.eyebrow}>Edition 01{!recipient && " · Administrator review"}</p>
         <h1 aria-label={edition.title}>{titleParts.length === 2 ? <>{titleParts[0]}-<br />{titleParts[1]}</> : edition.title}</h1>
         {edition.subtitle && <h2>{edition.subtitle}</h2>}
@@ -231,7 +233,8 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
                   recipient && <label className={styles.acknowledgement}>
                     <input type="checkbox" name="principle" value={ordinal + 1} checked={checked.includes(ordinal)}
                       onChange={event => toggle(ordinal, event.currentTarget.checked)} />
-                    Acknowledge {principle.title}
+                    <span><strong>{checked.includes(ordinal) ? "Acknowledged" : "Acknowledge this principle"}</strong>
+                    <span>{principle.title}</span></span>
                   </label>)}
               </Fragment>;
             })}
@@ -240,8 +243,18 @@ export default function ManifestoScroll({ edition, draftKey, confirm }: {
         {passage("living-commitment", edition.commitment, "14", styles.closing)}
         {passage("our-standing", edition.standing, "15", styles.closing)}
         {recipient && <section className={styles.confirm}>
-          <p role="status">{checked.length} of 9 principles acknowledged in this browser.</p>
-          <button name="finalConfirmation" value="yes" disabled={checked.length !== 9}>Confirm individual acknowledgement</button>
+          <div className={styles.completion}>
+            {checked.length === 9 && <LivingPillars acknowledged={checked.map(index => index + 1)} />}
+            <h2>{checked.length === 9 ? "Your acknowledgements are complete" : "Foundational acknowledgement"}</h2>
+            <p role="status"><strong>{String(checked.length).padStart(2, "0")} / 09</strong> recorded in this browser</p>
+            <progress aria-label="Principles acknowledged" value={checked.length} max={9} />
+            {checked.length < 9 && <nav aria-label="Outstanding acknowledgements">
+              {sections.filter(section => section.id.startsWith("principle-") &&
+                !checked.includes(Number(section.id.slice(10)) - 1)).map(section =>
+                <a key={section.id} href={`#${section.id}`}>{section.title}</a>)}
+            </nav>}
+            <button name="finalConfirmation" value="yes" disabled={checked.length !== 9}>Confirm acknowledgement and continue</button>
+          </div>
         </section>}
       </form>
     </article>

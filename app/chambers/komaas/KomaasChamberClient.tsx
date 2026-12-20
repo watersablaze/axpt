@@ -13,12 +13,13 @@ import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
   loeMatters?: readonly KomaasLoeMatter[] | null;
   nominationPreview?: boolean;
   royalIntroductions?: Record<string, RoyalIntroductionRecord>;
   saveRoyalIntroduction?: RoyalIntroductionSave;
   nominator?: string;
+  accountName?: string;
   frenchWardLoe?: boolean;
   canOriginate?: boolean;
   saveCommercial?: (data: FormData) => Promise<string>;
@@ -147,9 +148,10 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
     identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
     directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
+      {accountName && <p><strong>{accountName}</strong><br />Authenticated Chamber participant</p>}
       <h2>Chamber Voice</h2>
-      <strong>{entry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
-      <p>{operational.length ? entry.coordinationAction : "New relationships and recorded work will appear here."}</p>
+      <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
+      <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}
       {operational.length > 0 && <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>}
     </section>}
@@ -211,7 +213,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
         </details>
       )}
     </>}}
-    contextByPlace={{network:<KomaasNetworkInspector entry={entry}/>,matters:<KomaasNetworkInspector entry={entry}/>}}
+    contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
     inspectorPlaces={["network","matters"]}
   /></div>;
 }
