@@ -4,7 +4,7 @@ import { receptionEnabled, uuid, type ReceptionScope } from "@/domains/instituti
 
 export async function recipientDropPost(request:Request,scope:ReceptionScope) {
   const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:noStore});
-  if (!receptionEnabled(scope) || !isSameOriginMutation(request)) return reply({error:"Access unavailable"},403);
+  if ((scope==="AXPT_INSTITUTIONAL"&&process.env.NODE_ENV==="production"&&new URL(request.url).protocol!=="https:") || !receptionEnabled(scope) || !isSameOriginMutation(request)) return reply({error:"Access unavailable"},403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({error:"Invalid request"},415);
   const length=Number(request.headers.get("content-length"));
   if (length>8192) return reply({error:"Invalid request"},413);

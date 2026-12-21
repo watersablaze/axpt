@@ -12,7 +12,9 @@ import { grantLifetimeMs, maxGrantBytes, parseFile, receptionEnabled, administra
 import { scopedFileWhere, revokeScopedGrant, acknowledgeScopedFile } from "./reception-scope";
 import { createInstitutionalGrant, parseInstitutionalInvitation } from "./institutional-reception";
 import bcrypt from "bcryptjs";
-import { lockOperator, recognized, getGrant, activeGrant, openAdministrativeContext, activeAdministrativeContext, cancelAdministrativeContext, fileForAdministrativeContext } from "./intake-context";
+import { lockOperator, recognized, getGrant, openAdministrativeContext, activeAdministrativeContext, cancelAdministrativeContext, fileForAdministrativeContext } from "./intake-context";
+import { receptionCapacityAllows } from "./capacity";
+import { fileForRecipientRecovery } from "./custody-recovery";
 import { reserveFileInContext } from "./reservation";
 import { commitReceiptWithInspection } from "@/domains/security/document-inspection/registration";
 import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificationDeadlineMs, verificationLeaseMarginMs, probeDropBlob, metadataProbeDeadlineMs, metadataProbeSlotMs, maxMetadataProbes } from "./verification";
@@ -52,6 +54,7 @@ export async function issueInstitutionalGrant(raw:unknown,actor:Operator) {
 export async function issueGrant(userId: string, actor: Operator) {
   return prisma.$transaction(async tx => {
     await lockOperator(tx,actor);
+    if(!await receptionCapacityAllows(tx,"FRENCH_WARD",null))throw Error("Reception capacity unavailable");
     const who = await recognized(tx,userId);
     if (!who) throw Error("No recognized French-Ward recipient");
     const secret = randomBytes(32).toString("hex");
@@ -85,8 +88,7 @@ export async function reconcileFile(actor:Operator,id:string,scope:ReceptionScop
       requireAdministrativeIntake();
       return fileForAdministrativeContext(tx,actor,parent.id,id);
     }
-    await activeGrant(tx,file.grantId,scope);
-    return tx.frenchWardDropFile.findUniqueOrThrow({where:{id}});
+    return fileForRecipientRecovery(tx,actor,id,scope,institutionReference);
   },actor.userId);
 }
 function requireAdministrativeIntake() {

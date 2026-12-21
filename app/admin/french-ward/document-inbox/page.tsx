@@ -67,7 +67,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
       <small>{f.receivedAt?(f.reviewedAt?"Acknowledged":"Received · awaiting review"):f.rejectedAt?"Rejected — not received":f.verificationAttempts>=3?"Verification limit reached — not received":"Pending or interrupted — not received"}</small>
       <details><summary>Document details</summary>{f.context&&<p>{f.context}</p>}{f.notes&&<p style={{whiteSpace:"pre-wrap"}}>{f.notes}</p>}{f.receivedAt&&<small>SHA-256: {f.sha256}</small>}</details>
       {f.receivedAt?<>{f.grant.originKind==="RECIPIENT_INVITATION"?<a href={"/api/admin/french-ward/document-inbox/"+f.id}>Download quarantined original</a>:<small>Administrative receipt — retrieval subject to coordinated security clearance.</small>}
-        {!f.reviewedAt&&<InboxControls acknowledgeId={f.id}/>}</>:<><small>Reservation {f.id} · Last upload token expires {date(f.tokenExpiresAt)}</small>{!f.rejectedAt&&f.verificationAttempts<3&&!f.grant.revokedAt&&f.grant.expiresAt>now&&(f.grant.originKind==="RECIPIENT_INVITATION"||(adminIntake&&f.grant.issuedByUserId===actor.userId))&&<InboxControls reconcileId={f.id}/>}</>}
+        {!f.reviewedAt&&<InboxControls acknowledgeId={f.id}/>}</>:<><small>Reservation {f.id} · Last upload token expires {date(f.tokenExpiresAt)}</small>{!f.rejectedAt&&f.verificationAttempts<3&&(f.grant.originKind==="RECIPIENT_INVITATION"||(adminIntake&&!f.grant.revokedAt&&f.grant.expiresAt>now&&f.grant.issuedByUserId===actor.userId))&&<InboxControls reconcileId={f.id}/>}</>}
     </section>)}
     <nav>{index>1&&<Link href={"?page="+(index-1)}>Previous</Link>}{index*50<total&&<Link href={"?page="+(index+1)}>Next</Link>}</nav></>}
   </main>;

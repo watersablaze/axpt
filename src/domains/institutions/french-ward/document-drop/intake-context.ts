@@ -53,7 +53,7 @@ export async function activeGrant(tx:Tx,id:string,scope:ReceptionScope="FRENCH_W
   }else{
     // The administrator's explicit, expiring invitation is reception-only standing.
     // The bearer is attributed to the named invitee, not an authenticated session.
-    if(!grant.institutionReference || !grant.institutionName || !grant.representativeCapacity || !grant.recognitionBasis || !grant.invitedEmail || grant.issuedAt>new Date())throw Error("Access unavailable");
+    if(grant.verificationMethod!=="INVITATION_POSSESSION" || !grant.institutionReference || !grant.institutionName || !grant.representativeCapacity || !grant.recognitionBasis || !grant.invitedEmail || grant.issuedAt>new Date())throw Error("Access unavailable");
     const users=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "User" WHERE id=${grant.recipientUserId} AND email=${grant.invitedEmail} FOR SHARE`;
     if(!users.length)throw Error("Access unavailable");
   }

@@ -35,6 +35,7 @@ let minted:MintOptions[]=[];
 const mint=async(options:MintOptions)=>{minted.push(options);return "synthetic-no-network";};
 const reserve=(auth:string,item:ReturnType<typeof sample>)=>tx(async t=>reserveFileInContext(t,await getGrant(t,auth,scope),item,mint));
 async function main(){
+  Object.assign(process.env,{AXPT_DROP_INSTITUTION_PENDING_BYTES:"10000000000",AXPT_DROP_INSTITUTION_PENDING_OBJECTS:"10000",AXPT_DROP_AGGREGATE_PENDING_BYTES:"20000000000",AXPT_DROP_AGGREGATE_PENDING_OBJECTS:"20000",AXPT_DROP_MAX_BACKLOG_AGE_MS:"864000000"});
   assert.deepEqual(await db.$queryRaw<{nonce:string}[]>`SELECT nonce FROM "DocUxFixture"`,[{nonce:process.env.DROP_FIXTURE_NONCE}]);pass("isolated database identity");
   delete process.env.AXPT_INSTITUTIONAL_DROP_ENABLED;process.env.FW_DOCUMENT_DROP_ENABLED="true";
   assert(receptionEnabled("FRENCH_WARD"));assert(!receptionEnabled(scope));
@@ -74,7 +75,7 @@ async function main(){
   const admin=await tx(t=>openAdministrativeContext(t,owner));await denied("administrative context cannot resolve as institutional invitation",()=>tx(t=>activeGrant(t,admin.id,scope)));
   const expiredSecret="f".repeat(64);
   await db.frenchWardDropGrant.create({data:{
-    id:randomUUID(),receptionScope:scope,originKind:"RECIPIENT_INVITATION",recipientUserId:ga.recipientUserId,recipientName:base.recipientName,
+    id:randomUUID(),receptionScope:scope,verificationMethod:"INVITATION_POSSESSION",originKind:"RECIPIENT_INVITATION",recipientUserId:ga.recipientUserId,recipientName:base.recipientName,
     credentialHash:createHash("sha256").update(expiredSecret).digest("hex"),issuedByUserId:owner.userId,
     issuedAt:new Date(Date.now()-8*86400000),expiresAt:new Date(Date.now()-86400000),
     institutionReference:"FIX-A",institutionName:base.institutionName,representativeCapacity:base.representativeCapacity,recognitionBasis:base.recognitionBasis,invitedEmail:base.recipientEmail
@@ -93,7 +94,7 @@ async function main(){
   await denied("institutional file quota enforced before token mint",()=>reserve(bearer(quotaB.link),sample(1)));
   assert.equal(minted.length,before);
   await denied("database rejects scope mutation",()=>db.frenchWardDropGrant.update({where:{id:fwId},data:{receptionScope:scope}}));
-  await denied("database rejects incomplete institutional context",()=>db.frenchWardDropGrant.create({data:{id:randomUUID(),receptionScope:scope,originKind:"RECIPIENT_INVITATION",recipientUserId:ga.recipientUserId,recipientName:"Fixture",credentialHash:"c".repeat(64),issuedByUserId:owner.userId,expiresAt:new Date(Date.now()+3600000)}}));
+  await denied("database rejects incomplete institutional context",()=>db.frenchWardDropGrant.create({data:{id:randomUUID(),receptionScope:scope,verificationMethod:"INVITATION_POSSESSION",originKind:"RECIPIENT_INVITATION",recipientUserId:ga.recipientUserId,recipientName:"Fixture",credentialHash:"c".repeat(64),issuedByUserId:owner.userId,expiresAt:new Date(Date.now()+3600000)}}));
   await denied("database rejects reassignment of institution",()=>db.frenchWardDropGrant.update({where:{id:a.id},data:{institutionReference:"FIX-B"}}));
   await denied("database rejects reassignment of originating recipient",()=>db.frenchWardDropGrant.update({where:{id:a.id},data:{recipientUserId:"recipient"}}));
   const f=sample();const one=await reserve(bearer(a.link),f),retry=await reserve(bearer(a.link),f);

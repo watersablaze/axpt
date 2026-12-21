@@ -24,7 +24,7 @@ export default function DropClient({administrative=false,administrativeContextId
     const headers:Record<string,string>={"Content-Type":"application/json"};
     if(!administrative)headers.Authorization="Bearer "+key;
     const body=administrative&&data.operation!=="open"?{...data,contextId:intakeContext.current}:data;
-    const r=await fetch(endpoint,{method:"POST",cache:"no-store",headers,body:JSON.stringify(body)});
+    const r=await fetch(endpoint,{method:"POST",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",credentials:administrative?"same-origin":"omit",headers,body:JSON.stringify(body)});
     if(!r.ok)throw Error("Not confirmed");
     return r.json();
   }
@@ -40,7 +40,8 @@ export default function DropClient({administrative=false,administrativeContextId
   useEffect(()=>{
     if(administrative)return;
     const token=window.location.hash.slice(1);
-    if(credentialPattern.test(token)){setSecret(token);window.history.replaceState(null,"",window.location.pathname);}
+    if(window.location.hash)window.history.replaceState(null,"",window.location.pathname);
+    if(credentialPattern.test(token))setSecret(token);
   },[administrative]);
   useEffect(()=>{
     if(administrative||!secret)return;
@@ -88,6 +89,7 @@ export default function DropClient({administrative=false,administrativeContextId
               if(prior.received){update(item.id,{received:true,status:"Received",progress:100});continue;}
               if(!prior.uploadRequired)throw Error("Not confirmed");
             }
+            if(!reservation.token)throw Error("New upload unavailable; contact the issuing administrator");
             update(item.id,{status:"Uploading"});
             try{
               await put(reservation.storageKey,item.file,{access:"private",token:reservation.token,

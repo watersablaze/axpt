@@ -9,9 +9,9 @@ export function InboxControls({users,grants,acknowledgeId,reconcileId,institutio
     if(institutional&&body.operation!=="issue"){if(!institutionReference)return;body={...body,institutionReference};}
     setBusy(true);setStatus("");if(institutional&&body.operation==="issue"){setLink("");setReveal(false);}
     try{
-      const r=await fetch(institutional?"/api/admin/document-inbox":"/api/admin/french-ward/document-inbox",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const r=await fetch(institutional?"/api/admin/document-inbox":"/api/admin/french-ward/document-inbox",{method:"POST",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!r.ok)throw Error("Failed");const result=await r.json();
-      if(result.link){setLink(result.link);setReveal(false);setStatus("Private upload link created. Copy it now; it cannot be retrieved later.");}
+      if(result.link){setLink(result.link);setReveal(false);setStatus("Private upload link created. Copy it now; it cannot be retrieved later. Deliver privately to the named recipient. If compromised, revoke before issuing a replacement.");}
       else if(result.uploadRequired===true)setStatus("Upload not yet stored — no receipt recorded.");
       else if(typeof result.retryAfterMs==="number")setStatus("Recovery check busy — retry shortly.");
       else if(result.rejected===true)setStatus("Rejected — no receipt recorded.");

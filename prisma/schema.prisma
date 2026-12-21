@@ -4948,6 +4948,7 @@ enum DocumentDropReceptionScope {
 }
 
 model FrenchWardDropGrant {
+  verificationMethod String?
   receptionScope DocumentDropReceptionScope @default(FRENCH_WARD)
   institutionReference String?
   institutionName String?

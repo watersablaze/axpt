@@ -50,11 +50,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{institu
         grants={data.grants.map(g=>({id:g.id,recipientName:(g.recipientName??"Recipient unavailable")+" · "+g.representativeCapacity+" · "+g.invitedEmail+" · "+g.recognitionBasis,expiresAt:date(g.expiresAt),state:g.revokedAt?"Revoked":g.expiresAt<=now?"Expired":"Active"}))}/>:
         <>{data.files.length===0&&<p>No submissions on this page.</p>}{data.files.map(f=><section className={styles.file} key={f.id}>
           <strong>{f.originalName}</strong>
-          <small>Invitation assigned to {f.grant.recipientName} · {f.grant.representativeCapacity} · {f.grant.invitedEmail} · {date(f.reservedAt)} · {(f.byteLength/1048576).toFixed(1)} MiB</small>
+          <small>Invitation assigned to {f.grant.recipientName} · {f.grant.representativeCapacity} · {f.grant.invitedEmail} · Invitation possession (not independent authentication) · {date(f.reservedAt)} · {(f.byteLength/1048576).toFixed(1)} MiB</small>
           <small>{f.receivedAt?(f.reviewedAt?"Acknowledged":"Received · awaiting review"):f.rejectedAt?"Rejected — not received":f.verificationAttempts>=3?"Verification limit reached — not received":"Pending or interrupted — not received"}</small>
           <details><summary>Document details</summary>{f.context&&<p>{f.context}</p>}{f.notes&&<p style={{whiteSpace:"pre-wrap"}}>{f.notes}</p>}{f.receivedAt&&<small>Receipt {f.id} · SHA-256: {f.sha256}</small>}</details>
           {f.receivedAt?<><small>Private receipt; retrieval is not commissioned for this entrance.</small>{!f.reviewedAt&&<InboxControls institutional institutionReference={reference} acknowledgeId={f.id}/>}</>:
-            !f.rejectedAt&&f.verificationAttempts<3&&!f.grant.revokedAt&&f.grant.expiresAt>now&&<InboxControls institutional institutionReference={reference} reconcileId={f.id}/>}
+            !f.rejectedAt&&f.verificationAttempts<3&&<InboxControls institutional institutionReference={reference} reconcileId={f.id}/>}
         </section>)}</>}
       <p>{data.total} {invitations?"invitations":"submissions"} · Page {index}</p>
       <nav>{index>1&&<Link href={href(invitations?"invitations":"inbox",index-1)}>Previous</Link>}{index*50<data.total&&<Link href={href(invitations?"invitations":"inbox",index+1)}>Next</Link>}</nav>
