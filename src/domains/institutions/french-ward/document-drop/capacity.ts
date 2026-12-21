@@ -3,6 +3,7 @@
 // PostgreSQL READ COMMITTED allows the aggregate statement after lock acquisition
 // to see the preceding allocator's committed reservation.
 import type { Prisma } from "@axpt/source-authority-join";
+import type { CapacityDecision } from "./diagnostic-contract";
 import { institutionReferencePattern, type ReceptionScope } from "./contract";
 
 const keys=["AXPT_DROP_INSTITUTION_PENDING_BYTES","AXPT_DROP_INSTITUTION_PENDING_OBJECTS",
@@ -63,16 +64,24 @@ export async function pendingReception(tx:Prisma.TransactionClient,reference:str
 // Existing French-Ward operations retain legacy availability when restricted
 // institutional parameters are absent. When configured, the shared ceiling
 // applies to both scopes; institutional ceilings apply only to that institution.
-export async function receptionCapacityAllows(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0) {
+export async function receptionCapacityDecision(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0):Promise<CapacityDecision> {
   await lockReceptionCapacity(tx);
   const limits=receptionCapacityConfig();
-  if(!limits)return scope==="FRENCH_WARD";
-  if(scope==="AXPT_INSTITUTIONAL"&&(!reference||!institutionReferencePattern.test(reference)))return false;
+  if(!limits)return scope==="FRENCH_WARD"?"ALLOWED":"CAPACITY_STATE_UNAVAILABLE";
+  if(scope==="AXPT_INSTITUTIONAL"&&(!reference||!institutionReferencePattern.test(reference)))return "CAPACITY_STATE_UNAVAILABLE";
   const p=await pendingReception(tx,reference);
   const b=BigInt(additionalBytes),n=BigInt(additionalObjects);
   const stale=(d:Date|null)=>d!==null&&p.now.getTime()-d.getTime()>=limits.ageMs;
-  if(stale(p.oldest)||p.bytes>=limits.aggregateBytes||p.objects>=limits.aggregateObjects||
-     p.bytes+b>limits.aggregateBytes||p.objects+n>limits.aggregateObjects)return false;
-  return scope==="FRENCH_WARD"||(!stale(p.institutionOldest)&&p.institutionBytes<limits.institutionBytes&&p.institutionObjects<limits.institutionObjects&&
-     p.institutionBytes+b<=limits.institutionBytes&&p.institutionObjects+n<=limits.institutionObjects);
+  if(stale(p.oldest))return "BACKLOG_AGE_SUSPENDED";
+  if(p.bytes>=limits.aggregateBytes||p.objects>=limits.aggregateObjects||
+     p.bytes+b>limits.aggregateBytes||p.objects+n>limits.aggregateObjects)return "AGGREGATE_CAPACITY_EXHAUSTED";
+  if(scope==="FRENCH_WARD")return "ALLOWED";
+  if(stale(p.institutionOldest))return "BACKLOG_AGE_SUSPENDED";
+  if(p.institutionBytes>=limits.institutionBytes||p.institutionObjects>=limits.institutionObjects||
+     p.institutionBytes+b>limits.institutionBytes||p.institutionObjects+n>limits.institutionObjects)return "INSTITUTION_CAPACITY_EXHAUSTED";
+  return "ALLOWED";
+}
+// Retain the existing Boolean API for callers outside the diagnostic boundary.
+export async function receptionCapacityAllows(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0) {
+  return await receptionCapacityDecision(tx,scope,reference,additionalBytes,additionalObjects)==="ALLOWED";
 }

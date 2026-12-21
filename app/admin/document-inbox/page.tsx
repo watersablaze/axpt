@@ -5,6 +5,7 @@ import { operator } from "@/domains/institutions/french-ward/document-drop/serve
 import { institutionReferencePattern } from "@/domains/institutions/french-ward/document-drop/contract";
 import { lockOperator } from "@/domains/institutions/french-ward/document-drop/intake-context";
 import { scopedGrantWhere, scopedFileWhere } from "@/domains/institutions/french-ward/document-drop/reception-scope";
+import { ReceptionDiagnostics } from "../french-ward/document-inbox/ReceptionDiagnostics";
 import { InboxControls } from "../french-ward/document-inbox/InboxControls";
 import styles from "../french-ward/document-inbox/inbox.module.css";
 export const dynamic="force-dynamic";
@@ -40,6 +41,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{institu
     <h1>Institutional document reception</h1>
     <Link href="/admin/french-ward/document-inbox">French-Ward Document Inbox</Link>
     <p>Private intake. Receipt, inspection clearance and institutional admission remain separate.</p>
+    <ReceptionDiagnostics actor={actor} scope={scope}/>
     <nav className={styles.tabs} aria-label="Institutional contexts"><Link href="/admin/document-inbox">New reception invitation</Link>
       {data.contexts.map(c=>c.institutionReference&&<Link key={c.institutionReference} href={"?institution="+encodeURIComponent(c.institutionReference)} aria-current={reference===c.institutionReference?"page":undefined}>{c.institutionName} · {c.institutionReference}</Link>)}
     </nav>

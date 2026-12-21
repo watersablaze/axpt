@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { operator } from "@/domains/institutions/french-ward/document-drop/server";
+import { ReceptionDiagnostics } from "./ReceptionDiagnostics";
 import { InboxControls } from "./InboxControls";
 import { administrativeIntakeEnabled, institutionalDropEnabled } from "@/domains/institutions/french-ward/document-drop/contract";
 import DropClient from "../../../french-ward/drop/DropClient";
@@ -41,6 +42,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
   return <main className={styles.main}>
     <Link href="/french-ward/home">← French-Ward Home</Link><div className={styles.brand}>FRENCH—WARD</div>
     <h1>Document Inbox</h1>
+    <ReceptionDiagnostics actor={actor} scope="FRENCH_WARD"/>
     {institutionalDropEnabled()&&<Link href="/admin/document-inbox">AXPT institutional reception</Link>}
     <nav className={styles.tabs} aria-label="Document views">{(adminIntake?["inbox","invitations","security","intake"]:["inbox","invitations","security"]).map(v=><Link key={v} href={"?view="+v} aria-current={view===v?"page":undefined}>{v==="intake"?"Add documents":v[0].toUpperCase()+v.slice(1)}</Link>)}</nav>
     <p>Private intake. Files are not verified for safety, authenticity or institutional admission. Scan downloads before opening; never extract untrusted archives automatically.</p>

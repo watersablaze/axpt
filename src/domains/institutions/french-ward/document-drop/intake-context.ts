@@ -5,6 +5,8 @@ import { isAdmin } from "@/domains/auth/isAdmin";
 import { PERMISSIONS } from "@/domains/auth/permissions";
 import { credentialPattern, administrativeContextLifetimeMs, uuid, type ReceptionScope } from "./contract";
 
+import { ReceptionDenied } from "./diagnostic-contract";
+
 type Tx = Prisma.TransactionClient;
 export type IntakeActor = { userId: string; sessionId?: string | null };
 const hash = (value:string) => createHash("sha256").update(value).digest("hex");
@@ -37,25 +39,25 @@ export async function recognized(tx: Tx, userId: string) {
 }
 export async function getGrant(tx: Tx, authorization: string | null, scope:ReceptionScope="FRENCH_WARD") {
   const credential = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!credentialPattern.test(credential)) throw Error("Access unavailable");
+  if (!credentialPattern.test(credential)) throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   const rows = await tx.$queryRaw<{id: string}[]>`
     SELECT id FROM "FrenchWardDropGrant" WHERE "credentialHash" = ${hash(credential)} AND "originKind"='RECIPIENT_INVITATION' AND "receptionScope"::text=${scope} FOR UPDATE`;
-  if (!rows[0]) throw Error("Access unavailable");
+  if (!rows[0]) throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   return activeGrant(tx,rows[0].id,scope);
 }
 export async function activeGrant(tx:Tx,id:string,scope:ReceptionScope="FRENCH_WARD") {
   const rows=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "FrenchWardDropGrant" WHERE id=${id} AND "receptionScope"::text=${scope} FOR UPDATE`;
-  if(!rows.length) throw Error("Access unavailable");
+  if(!rows.length) throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   const grant = await tx.frenchWardDropGrant.findUniqueOrThrow({where:{id}});
-  if (grant.receptionScope!==scope || grant.originKind!=="RECIPIENT_INVITATION" || !grant.recipientUserId || grant.revokedAt || grant.expiresAt.getTime() <= Date.now()) throw Error("Access unavailable");
+  if (grant.receptionScope!==scope || grant.originKind!=="RECIPIENT_INVITATION" || !grant.recipientUserId || grant.revokedAt || grant.expiresAt.getTime() <= Date.now()) throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   if(scope==="FRENCH_WARD"){
-    if(!(await recognized(tx, grant.recipientUserId)))throw Error("Access unavailable");
+    if(!(await recognized(tx, grant.recipientUserId)))throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   }else{
     // The administrator's explicit, expiring invitation is reception-only standing.
     // The bearer is attributed to the named invitee, not an authenticated session.
-    if(grant.verificationMethod!=="INVITATION_POSSESSION" || !grant.institutionReference || !grant.institutionName || !grant.representativeCapacity || !grant.recognitionBasis || !grant.invitedEmail || grant.issuedAt>new Date())throw Error("Access unavailable");
+    if(grant.verificationMethod!=="INVITATION_POSSESSION" || !grant.institutionReference || !grant.institutionName || !grant.representativeCapacity || !grant.recognitionBasis || !grant.invitedEmail || grant.issuedAt>new Date())throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
     const users=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "User" WHERE id=${grant.recipientUserId} AND email=${grant.invitedEmail} FOR SHARE`;
-    if(!users.length)throw Error("Access unavailable");
+    if(!users.length)throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
   }
   return grant;
 }

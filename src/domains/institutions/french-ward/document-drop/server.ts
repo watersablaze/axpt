@@ -13,7 +13,9 @@ import { scopedFileWhere, revokeScopedGrant, acknowledgeScopedFile } from "./rec
 import { createInstitutionalGrant, parseInstitutionalInvitation } from "./institutional-reception";
 import bcrypt from "bcryptjs";
 import { lockOperator, recognized, getGrant, openAdministrativeContext, activeAdministrativeContext, cancelAdministrativeContext, fileForAdministrativeContext } from "./intake-context";
-import { receptionCapacityAllows } from "./capacity";
+import { ReceptionDenied,type ReceptionOperation,type ReceptionDenial } from "./diagnostic-contract";
+import { recordReceptionDiagnostic,withReceptionDiagnostics } from "./diagnostics";
+import { receptionCapacityDecision } from "./capacity";
 import { fileForRecipientRecovery } from "./custody-recovery";
 import { reserveFileInContext } from "./reservation";
 import { commitReceiptWithInspection } from "@/domains/security/document-inspection/registration";
@@ -21,6 +23,8 @@ import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificatio
 
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 type Tx = Prisma.TransactionClient;
+const observeReception=<T>(scope:ReceptionScope,operation:ReceptionOperation,work:(observe:(code:ReceptionDenial)=>void)=>Promise<T>)=>
+  withReceptionDiagnostics((s,o,c)=>recordReceptionDiagnostic(prisma,s,o,c),scope,operation,work);
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 export async function operator(scope:ReceptionScope="FRENCH_WARD") {
   if (!receptionEnabled(scope)) return null;
@@ -36,27 +40,28 @@ export async function acknowledgeFile(actor:Operator,id:string,scope:ReceptionSc
   return prisma.$transaction(tx=>acknowledgeScopedFile(tx,actor,id,scope,institutionReference));
 }
 export async function checkGrant(auth: string | null) {
-  return prisma.$transaction(async tx => { await getGrant(tx,auth); return true; });
+  return observeReception("FRENCH_WARD","check",()=>prisma.$transaction(async tx => { await getGrant(tx,auth); return true; }));
 }
 export async function checkInstitutionalGrant(auth:string|null) {
-  return prisma.$transaction(async tx=>{
+  return observeReception("AXPT_INSTITUTIONAL","check",()=>prisma.$transaction(async tx=>{
     const grant=await getGrant(tx,auth,"AXPT_INSTITUTIONAL");
     return {available:true,institution:{reference:grant.institutionReference,name:grant.institutionName,capacity:grant.representativeCapacity,recipientName:grant.recipientName}};
-  });
+  }));
 }
 export async function issueInstitutionalGrant(raw:unknown,actor:Operator) {
   if(!receptionEnabled("AXPT_INSTITUTIONAL"))throw Error("Access unavailable");
   const input=parseInstitutionalInvitation(raw);
   // No password or authorization role is given to the recipient.
   const passwordHash=await bcrypt.hash(randomBytes(48).toString("hex"),12);
-  return prisma.$transaction(tx=>createInstitutionalGrant(tx,actor,input,passwordHash),{timeout:15000});
+  return observeReception("AXPT_INSTITUTIONAL","issue",()=>prisma.$transaction(tx=>createInstitutionalGrant(tx,actor,input,passwordHash),{timeout:15000}));
 }
 export async function issueGrant(userId: string, actor: Operator) {
-  return prisma.$transaction(async tx => {
+  return observeReception("FRENCH_WARD","issue",()=>prisma.$transaction(async tx => {
     await lockOperator(tx,actor);
-    if(!await receptionCapacityAllows(tx,"FRENCH_WARD",null))throw Error("Reception capacity unavailable");
+    const decision=await receptionCapacityDecision(tx,"FRENCH_WARD",null);
+    if(decision!=="ALLOWED")throw new ReceptionDenied(decision,"Reception capacity unavailable");
     const who = await recognized(tx,userId);
-    if (!who) throw Error("No recognized French-Ward recipient");
+    if (!who) throw new ReceptionDenied("INVITATION_STANDING_DENIED","No recognized French-Ward recipient");
     const secret = randomBytes(32).toString("hex");
     const now = new Date();
     const grant = await tx.frenchWardDropGrant.create({data:{
@@ -64,11 +69,11 @@ export async function issueGrant(userId: string, actor: Operator) {
       issuedByUserId:actor.userId, issuedAt:now, expiresAt:new Date(now.getTime()+grantLifetimeMs),
     }});
     return { id:grant.id, link:"https://www.axpt.io/french-ward/drop#"+secret, expiresAt:grant.expiresAt };
-  });
+  }));
 }
 export async function reserve(auth: string | null, raw: unknown,scope:ReceptionScope="FRENCH_WARD") {
   const item = parseFile(raw);
-  return prisma.$transaction(async tx => reserveFileInContext(tx,await getGrant(tx,auth,scope),item,generateClientTokenFromReadWriteToken));
+  return observeReception(scope,"reserve",observe=>prisma.$transaction(async tx => reserveFileInContext(tx,await getGrant(tx,auth,scope),item,generateClientTokenFromReadWriteToken,observe)));
 }
 async function fileForGrant(tx:Tx, auth:string|null, id:string,scope:ReceptionScope="FRENCH_WARD") {
   const grant = await getGrant(tx,auth,scope);
@@ -77,10 +82,10 @@ async function fileForGrant(tx:Tx, auth:string|null, id:string,scope:ReceptionSc
   return file;
 }
 export async function finalize(auth:string|null,id:string,scope:ReceptionScope="FRENCH_WARD") {
-  return confirmFile(id,tx=>fileForGrant(tx,auth,id,scope));
+  return observeReception(scope,"finalize",()=>confirmFile(id,tx=>fileForGrant(tx,auth,id,scope)));
 }
 export async function reconcileFile(actor:Operator,id:string,scope:ReceptionScope="FRENCH_WARD",institutionReference?:string) {
-  return confirmFile(id,async tx=>{
+  return observeReception(scope,"reconcile",()=>confirmFile(id,async tx=>{
     await lockOperator(tx,actor);
     const file=await tx.frenchWardDropFile.findFirstOrThrow({where:{...scopedFileWhere(scope,institutionReference),id}});
     const parent=await tx.frenchWardDropGrant.findUniqueOrThrow({where:{id:file.grantId}});
@@ -89,7 +94,7 @@ export async function reconcileFile(actor:Operator,id:string,scope:ReceptionScop
       return fileForAdministrativeContext(tx,actor,parent.id,id);
     }
     return fileForRecipientRecovery(tx,actor,id,scope,institutionReference);
-  },actor.userId);
+  },actor.userId));
 }
 function requireAdministrativeIntake() {
   if(!administrativeIntakeEnabled()) throw Error("Administrative intake unavailable");

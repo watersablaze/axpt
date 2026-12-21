@@ -1,7 +1,8 @@
 import { createHash,randomBytes,randomUUID } from "node:crypto";
 import type { Prisma } from "@axpt/source-authority-join";
 import { grantLifetimeMs,institutionReferencePattern } from "./contract";
-import { receptionCapacityAllows } from "./capacity";
+import { ReceptionDenied } from "./diagnostic-contract";
+import { receptionCapacityDecision } from "./capacity";
 import { lockOperator,type IntakeActor } from "./intake-context";
 
 const forbidden=/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
@@ -29,7 +30,8 @@ type Invitation=ReturnType<typeof parseInstitutionalInvitation>;
  */
 export async function createInstitutionalGrant(tx:Prisma.TransactionClient,actor:IntakeActor,input:Invitation,passwordHash:string) {
   await lockOperator(tx,actor);
-  if(!await receptionCapacityAllows(tx,"AXPT_INSTITUTIONAL",input.institutionReference))throw Error("Reception capacity unavailable");
+  const decision=await receptionCapacityDecision(tx,"AXPT_INSTITUTIONAL",input.institutionReference);
+  if(decision!=="ALLOWED")throw new ReceptionDenied(decision,"Reception capacity unavailable");
   // Serialize stable context assignment and existing neutral User identity resolution.
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"document-drop:institution:"+input.institutionReference},0)) IS NULL AS locked`;
   const existing=await tx.frenchWardDropGrant.findFirst({where:{receptionScope:"AXPT_INSTITUTIONAL",institutionReference:input.institutionReference,NOT:{institutionName:input.institutionName}},select:{id:true}});
