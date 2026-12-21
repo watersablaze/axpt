@@ -1,7 +1,9 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 import { prisma } from '@/lib/prisma'
 
 export async function getTimelineFeed() {
   const events = await prisma.domainEvent.findMany({
+    where: generalDomainEventWhere,
     orderBy: { occurredAt: 'desc' },
     take: 40,
   })
