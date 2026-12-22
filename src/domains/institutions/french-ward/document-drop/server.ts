@@ -58,10 +58,10 @@ export async function issueInstitutionalGrant(raw:unknown,actor:Operator) {
 export async function issueGrant(userId: string, actor: Operator) {
   return observeReception("FRENCH_WARD","issue",()=>prisma.$transaction(async tx => {
     await lockOperator(tx,actor);
-    const decision=await receptionCapacityDecision(tx,"FRENCH_WARD",null);
-    if(decision!=="ALLOWED")throw new ReceptionDenied(decision,"Reception capacity unavailable");
     const who = await recognized(tx,userId);
     if (!who) throw new ReceptionDenied("INVITATION_STANDING_DENIED","No recognized French-Ward recipient");
+    const decision=await receptionCapacityDecision(tx,"FRENCH_WARD",null,0,0,userId);
+    if(decision!=="ALLOWED")throw new ReceptionDenied(decision,"Reception capacity unavailable");
     const secret = randomBytes(32).toString("hex");
     const now = new Date();
     const grant = await tx.frenchWardDropGrant.create({data:{

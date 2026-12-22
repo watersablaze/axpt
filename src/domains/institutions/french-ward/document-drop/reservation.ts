@@ -15,7 +15,7 @@ export async function reserveFileInContext(
     if (existing && existing.verificationAttempts >= 3) throw Error("File unavailable");
     const storageKey = "french-ward/drop/v1/"+grant.id+"/"+item.id;
     if(existing&&existing.storageKey!==storageKey)throw Error("Storage identity mismatch");
-    const decision=await receptionCapacityDecision(tx,grant.receptionScope,grant.institutionReference,existing?0:item.byteLength,existing?0:1);
+    const decision=await receptionCapacityDecision(tx,grant.receptionScope,grant.institutionReference,existing?0:item.byteLength,existing?0:1,grant.recipientUserId);
     const now = new Date();
     if(grant.revokedAt||grant.expiresAt<=now)throw new ReceptionDenied("INVITATION_STANDING_DENIED","Access unavailable");
     // Capacity suspension must not prevent read-only reconciliation of the existing slot.

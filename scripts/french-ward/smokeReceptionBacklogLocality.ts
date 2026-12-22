@@ -23,7 +23,7 @@ const actor={userId:"admin-a",sessionId:"session-a"},scope="AXPT_INSTITUTIONAL" 
 const keys=["AXPT_DROP_INSTITUTION_PENDING_BYTES","AXPT_DROP_INSTITUTION_PENDING_OBJECTS","AXPT_DROP_AGGREGATE_PENDING_BYTES","AXPT_DROP_AGGREGATE_PENDING_OBJECTS","AXPT_DROP_MAX_BACKLOG_AGE_MS"];
 const limits=[1073741824,20,7516192768,200,1209600000] as const;
 const reset=()=>keys.forEach((k,i)=>process.env[k]=String(limits[i]));
-const decision=(ref:string|null)=>tx(t=>receptionCapacityDecision(t,ref===null?"FRENCH_WARD":scope,ref));
+const decision=(ref:string|null,userId="recipient")=>tx(t=>receptionCapacityDecision(t,ref===null?"FRENCH_WARD":scope,ref,0,0,ref===null?userId:null));
 const pending=(ref:string|null=null)=>tx(t=>pendingReception(t,ref));
 const issue=(ref:string)=>tx(t=>createInstitutionalGrant(t,actor,parseInstitutionalInvitation({operation:"issue",institutionReference:ref,institutionName:"Fixture "+ref,recipientName:"Fixture Representative",recipientEmail:"recipient@example.invalid",representativeCapacity:"Representative",recognitionBasis:"Synthetic"}),"synthetic-no-login"));
 const auth=(g:{link:string})=>"Bearer "+new URL(g.link).hash.slice(1);
@@ -99,6 +99,144 @@ async function main(){
  assert.deepEqual(general.map(e=>e.id),["fixture-ordinary"]);
  pass("actual diagnostic writer and authorized reader; scope/auth denial and shared general-query exclusion");
  assert.equal(count,12);
+
+ // DROP-02T: actual French-Ward issuance and reservation admission.
+ const {issueGrant,openAdminIntake}=await import(
+   "../../src/domains/institutions/french-ward/document-drop/server"
+ );
+ const {revokeScopedGrant}=await import(
+   "../../src/domains/institutions/french-ward/document-drop/reception-scope"
+ );
+ const {resolveFrenchWardReceipt}=await import(
+   "../../src/domains/security/document-inspection/registration"
+ );
+ const {inspectionAllowsRetrieval}=await import(
+   "../../src/domains/security/document-inspection/retrieval"
+ );
+
+ const operator=actor as Parameters<typeof issueGrant>[1];
+ const issueFW=(id:string)=>issueGrant(id,operator);
+ const denyAge=(e:unknown)=>classifyReceptionFailure(e)==="BACKLOG_AGE_SUSPENDED";
+ let focused=0;
+ const fwPass=(id:string)=>{focused++;console.log("PASS "+id);};
+
+ await db.$executeRaw`
+   INSERT INTO "User"(id,email)
+   VALUES ('recipient-b','recipient-b@example.invalid')
+ `;
+ await db.$executeRaw`
+   INSERT INTO "FrenchWardInstitutionalParticipant"
+   VALUES ('recipient-b','Synthetic recipient B','ACTIVE',null,
+           CURRENT_TIMESTAMP-interval '1 hour')
+ `;
+
+ const legacy="Bearer "+"a".repeat(64);
+ await assert.rejects(reserve(legacy,sample(),"FRENCH_WARD"),denyAge);
+ await assert.rejects(issueFW("recipient"),denyAge);
+ fwPass("FW-L01 overdue recipient suspended");
+
+ assert.equal(await decision(null,"recipient-b"),"ALLOWED");
+ const other=await issueFW("recipient-b");
+ const otherFile=sample();
+ assert((await reserve(auth(other),otherFile,"FRENCH_WARD")).token);
+ fwPass("FW-L02 unrelated recipient reservation eligible");
+
+ const otherReplacement=await issueFW("recipient-b");
+ assert.notEqual(other.id,otherReplacement.id);
+ fwPass("FW-L03 unrelated invitation issuance eligible");
+
+ const historicalGrant=await db.frenchWardDropGrant.findUniqueOrThrow({
+   where:{id:fwOld.grantId}
+ });
+ assert(historicalGrant.expiresAt<new Date());
+ assert.equal(historicalGrant.recipientUserId,"recipient");
+ await assert.rejects(issueFW("recipient"),denyAge);
+ fwPass("FW-L04 replacement cannot reset unresolved backlog");
+
+ const accountingBefore=await pending();
+ assert.equal((await tx(t=>revokeScopedGrant(
+   t,actor,historicalGrant.id,"FRENCH_WARD"
+ ))).count,1);
+ const revoked=await db.frenchWardDropGrant.findUniqueOrThrow({
+   where:{id:historicalGrant.id}
+ });
+ assert(revoked.revokedAt);
+ assert.equal(revoked.recipientUserId,"recipient");
+ assert.deepEqual(await db.frenchWardDropFile.findUniqueOrThrow({
+   where:{id:fwOld.id}
+ }),fwOld);
+ assert.equal((await pending()).bytes,accountingBefore.bytes);
+ assert.equal((await pending()).objects,accountingBefore.objects);
+ await assert.rejects(issueFW("recipient"),denyAge);
+ fwPass("FW-L05 expiration and revocation preserve attribution");
+
+ const repeated=await Promise.allSettled([
+   issueFW("recipient"),issueFW("recipient"),issueFW("recipient-b")
+ ]);
+ for(const result of repeated.slice(0,2)){
+   assert(result.status==="rejected"&&denyAge(result.reason));
+ }
+ assert.equal(repeated[2].status,"fulfilled");
+ fwPass("FW-L06 concurrent issuance cannot circumvent suspension");
+
+ assert.equal(await decision("FIX-A"),"BACKLOG_AGE_SUSPENDED");
+ assert.equal(await decision("FIX-B"),"ALLOWED");
+ fwPass("FW-L07 institution-local age preserved");
+
+ await issue("FIX-B");
+ await reserve(auth(b),sample());
+ fwPass("FW-L08 FW age does not suspend unrelated institutions");
+
+ const aggregate=await pending();
+ process.env[keys[2]]=String(aggregate.bytes);
+ process.env[keys[0]]=String(aggregate.bytes);
+ for(const id of ["recipient","recipient-b"]){
+   assert.equal(await decision(null,id),"AGGREGATE_CAPACITY_EXHAUSTED");
+ }
+ assert.equal(await decision("FIX-B"),"AGGREGATE_CAPACITY_EXHAUSTED");
+ reset();
+ process.env[keys[3]]=String(aggregate.objects);
+ process.env[keys[1]]=String(aggregate.objects);
+ assert.equal(await decision(null,"recipient-b"),"AGGREGATE_CAPACITY_EXHAUSTED");
+ reset();
+ fwPass("FW-L09 aggregate byte and object limits enforced");
+
+ await assert.rejects(db.$transaction(
+   t=>receptionCapacityDecision(t,"FRENCH_WARD",null,0,0,"recipient-b"),
+   {isolationLevel:"Serializable"}
+ ));
+ assert.equal(await tx(t=>receptionCapacityDecision(
+   t,"FRENCH_WARD",null,0,0,null
+ )),"CAPACITY_STATE_UNAVAILABLE");
+ fwPass("FW-L10 unreliable transaction and missing attribution denied");
+
+ const retained=await pending();
+ assert.deepEqual(await db.frenchWardDropFile.findUniqueOrThrow({
+   where:{id:fwOld.id}
+ }),fwOld);
+ assert.equal((await tx(t=>pendingReception(
+   t,null,"recipient"
+ ))).frenchWardRecipientOldest?.getTime(),fwOld.reservedAt.getTime());
+ assert.equal((await pending()).bytes,retained.bytes);
+ assert.equal((await pending()).objects,retained.objects);
+ await assert.rejects(db.frenchWardDropGrant.update({
+   where:{id:historicalGrant.id},data:{recipientUserId:"recipient-b"}
+ }));
+ fwPass("FW-L11 abandoned custody retained and attribution immutable");
+
+ await assert.rejects(issueGrant("recipient-b",{
+   userId:"no-permission",sessionId:"session-no-permission"
+ } as Parameters<typeof issueGrant>[1]));
+ await assert.rejects(openAdminIntake(operator));
+ const receipt=await tx(t=>resolveFrenchWardReceipt(t,bFile.id));
+ assert.equal(await tx(t=>inspectionAllowsRetrieval(t,receipt)),false);
+ assert((await tx(t=>readReceptionDiagnostics(
+   t,actor,"FRENCH_WARD"
+ ))).some(r=>r.classification==="BACKLOG_AGE_SUSPENDED"));
+ fwPass("FW-L12 authorization diagnostics receipt and retrieval preserved");
+
+ assert.equal(focused,12);
+ console.log("AXPT_DROP_02T_RECIPIENT_LOCALITY_PASS "+focused);
  console.log("AXPT_DROP_02H_LOCALITY_PASS "+count);
 }
 main().catch(e=>{console.error("FOCUSED_LOCALITY_FAILED",e instanceof Error?e.message.replace(/[a-f0-9]{64}/gi,"[REDACTED]"):"Unknown");process.exitCode=1;}).finally(()=>db.$disconnect());

@@ -16,7 +16,7 @@ export function receptionCapacityConfig(env:Record<string,string|undefined>=proc
   if(numbers.some(n=>!Number.isSafeInteger(n)||n<=0)||numbers[0]>numbers[2]||numbers[1]>numbers[3])return null;
   return {institutionBytes:BigInt(numbers[0]),institutionObjects:BigInt(numbers[1]),aggregateBytes:BigInt(numbers[2]),aggregateObjects:BigInt(numbers[3]),ageMs:numbers[4]};
 }
-type Pending={bytes:bigint;objects:bigint;oldest:Date|null;institutionBytes:bigint;institutionObjects:bigint;institutionOldest:Date|null;frenchWardOldest:Date|null;now:Date};
+type Pending={bytes:bigint;objects:bigint;oldest:Date|null;institutionBytes:bigint;institutionObjects:bigint;institutionOldest:Date|null;frenchWardOldest:Date|null;frenchWardRecipientOldest:Date|null;now:Date};
 
 export async function lockReceptionCapacity(tx:Prisma.TransactionClient) {
   if(typeof (tx as Prisma.TransactionClient & {$transaction?:unknown}).$transaction==="function")throw Error("Interactive reception transaction required");
@@ -29,10 +29,11 @@ export async function lockReceptionCapacity(tx:Prisma.TransactionClient) {
 // inspection service has recorded a matching terminal pass and effective event.
 // This is accounting only, not a substitute for SEC-DOC's retrieval predicate.
 // Missing, expired, rejected, unscanned and failed objects remain charged.
-export async function pendingReception(tx:Prisma.TransactionClient,reference:string|null) {
+export async function pendingReception(tx:Prisma.TransactionClient,reference:string|null,recipientUserId:string|null=null) {
   const [row]=await tx.$queryRaw<Pending[]>`
     WITH pending AS (
       SELECT f."byteLength",f."reservedAt",g."receptionScope",
+        g."originKind",g."recipientUserId",
         (g."receptionScope"='AXPT_INSTITUTIONAL' AND g."institutionReference"=${reference}::text) AS own
       FROM "FrenchWardDropFile" f JOIN "FrenchWardDropGrant" g ON g.id=f."grantId"
       WHERE NOT EXISTS (
@@ -57,6 +58,11 @@ export async function pendingReception(tx:Prisma.TransactionClient,reference:str
       COALESCE(sum("byteLength") FILTER (WHERE own),0)::bigint AS "institutionBytes",
       (count(*) FILTER (WHERE own))::bigint AS "institutionObjects",min("reservedAt") FILTER (WHERE own) AS "institutionOldest",
       min("reservedAt") FILTER (WHERE "receptionScope"='FRENCH_WARD') AS "frenchWardOldest",
+      min("reservedAt") FILTER (
+        WHERE "receptionScope"='FRENCH_WARD'
+          AND "originKind"='RECIPIENT_INVITATION'
+          AND "recipientUserId"=${recipientUserId}::text
+      ) AS "frenchWardRecipientOldest",
       (clock_timestamp() AT TIME ZONE 'UTC') AS now FROM pending`;
   if(!row)throw Error("Reception accounting unavailable");
   return row;
@@ -65,25 +71,29 @@ export async function pendingReception(tx:Prisma.TransactionClient,reference:str
 // Existing French-Ward operations retain legacy availability when restricted
 // institutional parameters are absent. When configured, the shared ceiling
 // applies to both scopes; institutional ceilings apply only to that institution.
-export async function receptionCapacityDecision(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0):Promise<CapacityDecision> {
+export async function receptionCapacityDecision(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0,recipientUserId:string|null=null):Promise<CapacityDecision> {
   await lockReceptionCapacity(tx);
   const limits=receptionCapacityConfig();
   if(!limits)return scope==="FRENCH_WARD"?"ALLOWED":"CAPACITY_STATE_UNAVAILABLE";
   if(scope==="AXPT_INSTITUTIONAL"&&(!reference||!institutionReferencePattern.test(reference)))return "CAPACITY_STATE_UNAVAILABLE";
-  const p=await pendingReception(tx,reference);
+  if(scope==="FRENCH_WARD"&&
+     (typeof recipientUserId!=="string"||!recipientUserId.trim()))
+    return "CAPACITY_STATE_UNAVAILABLE";
+  const p=await pendingReception(tx,reference,recipientUserId);
   const b=BigInt(additionalBytes),n=BigInt(additionalObjects);
   const stale=(d:Date|null)=>d!==null&&p.now.getTime()-d.getTime()>=limits.ageMs;
   if(p.bytes>=limits.aggregateBytes||p.objects>=limits.aggregateObjects||
      p.bytes+b>limits.aggregateBytes||p.objects+n>limits.aggregateObjects)return "AGGREGATE_CAPACITY_EXHAUSTED";
-  // Age follows the owning reception scope; shared numerical capacity still
-  // includes every unresolved obligation, including expired reservations.
-  if(scope==="FRENCH_WARD")return stale(p.frenchWardOldest)?"BACKLOG_AGE_SUSPENDED":"ALLOWED";
+  // French-Ward age follows the durable recipient across all originating
+  // grants, including expired and revoked invitations. Institutional age
+  // remains institution-local; numerical accounting remains shared.
+  if(scope==="FRENCH_WARD")return stale(p.frenchWardRecipientOldest)?"BACKLOG_AGE_SUSPENDED":"ALLOWED";
   if(stale(p.institutionOldest))return "BACKLOG_AGE_SUSPENDED";
   if(p.institutionBytes>=limits.institutionBytes||p.institutionObjects>=limits.institutionObjects||
      p.institutionBytes+b>limits.institutionBytes||p.institutionObjects+n>limits.institutionObjects)return "INSTITUTION_CAPACITY_EXHAUSTED";
   return "ALLOWED";
 }
 // Retain the existing Boolean API for callers outside the diagnostic boundary.
-export async function receptionCapacityAllows(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0) {
-  return await receptionCapacityDecision(tx,scope,reference,additionalBytes,additionalObjects)==="ALLOWED";
+export async function receptionCapacityAllows(tx:Prisma.TransactionClient,scope:ReceptionScope,reference:string|null,additionalBytes=0,additionalObjects=0,recipientUserId:string|null=null) {
+  return await receptionCapacityDecision(tx,scope,reference,additionalBytes,additionalObjects,recipientUserId)==="ALLOWED";
 }
