@@ -52,6 +52,32 @@ BEGIN
       'French-Ward reservation grant attribution is immutable';
   END IF;
 
+  -- DROP-03C: preserve the original reservation age input.
+  IF OLD."reservedAt" IS DISTINCT FROM NEW."reservedAt"
+     AND EXISTS (
+       SELECT 1
+       FROM "FrenchWardDropGrant"
+       WHERE id IN (OLD."grantId", NEW."grantId")
+         AND "receptionScope" = 'FRENCH_WARD'
+     )
+  THEN
+    RAISE EXCEPTION
+      'French-Ward reservation timestamp is immutable';
+  END IF;
+
+  -- DROP-03C: preserve the original reserved byte allocation.
+  IF OLD."byteLength" IS DISTINCT FROM NEW."byteLength"
+     AND EXISTS (
+       SELECT 1
+       FROM "FrenchWardDropGrant"
+       WHERE id IN (OLD."grantId", NEW."grantId")
+         AND "receptionScope" = 'FRENCH_WARD'
+     )
+  THEN
+    RAISE EXCEPTION
+      'French-Ward reserved byte length is immutable';
+  END IF;
+
   RETURN NEW;
 END;
 $$;
