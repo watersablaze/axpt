@@ -1,3 +1,4 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 
@@ -7,6 +8,7 @@ export async function GET() {
 
   const events = await prisma.domainEvent.findMany({
     where: {
+      ...generalDomainEventWhere,
       eventType: {
         in: [
           "ESCROW_FUNDED",

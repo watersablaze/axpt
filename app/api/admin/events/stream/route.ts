@@ -1,3 +1,4 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 // app/api/admin/events/stream/route.ts
 
 import { prisma } from "@/lib/prisma"
@@ -38,6 +39,7 @@ export async function GET(request: Request) {
         try {
           const events = await prisma.domainEvent.findMany({
             where: {
+              ...generalDomainEventWhere,
               occurredAt: {
                 gt: lastTimestamp,
               },

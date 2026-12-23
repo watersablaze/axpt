@@ -1,8 +1,9 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 import { prisma } from '@/lib/prisma'
 
 export async function getActiveIncidents() {
   const incidents = await prisma.activeIncident.findMany({
-    where: { resolved: false },
+    where: { resolved: false, ...generalDomainEventWhere },
     orderBy: { latestAt: 'desc' },
     take: 50,
   })

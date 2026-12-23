@@ -4937,11 +4937,29 @@ model InstrumentEditionArtifact {
   @@unique([versionId, sha256])
 }
 
+enum FrenchWardDropOriginKind {
+  RECIPIENT_INVITATION
+  ADMINISTRATIVE_INTAKE
+}
+
+enum DocumentDropReceptionScope {
+  FRENCH_WARD
+  AXPT_INSTITUTIONAL
+}
+
 model FrenchWardDropGrant {
+  verificationMethod String?
+  receptionScope DocumentDropReceptionScope @default(FRENCH_WARD)
+  institutionReference String?
+  institutionName String?
+  representativeCapacity String?
+  recognitionBasis String?
+  invitedEmail String?
+  originKind      FrenchWardDropOriginKind @default(RECIPIENT_INVITATION)
   id              String   @id
-  recipientUserId String
-  recipientName   String
-  credentialHash  String   @unique
+  recipientUserId String?
+  recipientName   String?
+  credentialHash  String?  @unique
   issuedByUserId  String
   issuedAt        DateTime @default(now())
   expiresAt       DateTime
@@ -4949,11 +4967,13 @@ model FrenchWardDropGrant {
   revokedByUserId String?
   metadataProbeCount Int @default(0)
   metadataProbeUntil DateTime?
-  recipient       User @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+  recipient       User? @relation("FWDropRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
   issuer          User @relation("FWDropIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   revoker         User? @relation("FWDropRevoker", fields: [revokedByUserId], references: [id], onDelete: Restrict)
   files           FrenchWardDropFile[]
   @@index([recipientUserId, expiresAt])
+  @@index([originKind, issuedByUserId, expiresAt])
+  @@index([receptionScope, institutionReference, issuedAt], map: "fw_drop_reception_context_idx")
 }
 
 model FrenchWardDropFile {
@@ -4982,4 +5002,56 @@ model FrenchWardDropFile {
   reviewer User? @relation("FWDropReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
   @@index([grantId, reservedAt])
   @@index([receivedAt])
+}
+
+enum DocumentInspectionDisposition {
+  PENDING_SCAN
+  SCAN_PASSED
+  THREAT_DETECTED
+  UNSCANNABLE
+  SCAN_FAILED
+  INTEGRITY_FAILED
+}
+
+model DocumentInspection {
+  id String @id
+  sourceDomain String
+  receiptId String
+  originKind String
+  principalId String
+  grantId String?
+  storageKey String
+  sha256 String
+  etag String
+  byteLength Int
+  mediaType String
+  receivedAt DateTime
+  disposition DocumentInspectionDisposition @default(PENDING_SCAN)
+  attempt Int @default(0)
+  leaseId String?
+  workerId String?
+  leaseExpiresAt DateTime?
+  nextAttemptAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  effectiveEventId String?
+  createdAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  events DocumentInspectionEvent[] @relation("DocumentInspectionHistory")
+  effectiveEvent DocumentInspectionEvent? @relation("DocumentInspectionEffective", fields: [id, effectiveEventId], references: [inspectionId,id], onDelete: Restrict, onUpdate: NoAction, map: "DocumentInspection_effective_event_fk")
+  @@unique([sourceDomain, receiptId], map: "DocumentInspection_receipt_key")
+  @@index([disposition, nextAttemptAt, createdAt], map: "DocumentInspection_claim_idx")
+  @@index([leaseExpiresAt], map: "DocumentInspection_expiry_idx")
+}
+
+model DocumentInspectionEvent {
+  id String @id
+  inspectionId String
+  attempt Int
+  leaseId String
+  workerId String
+  disposition DocumentInspectionDisposition
+  evidence Json
+  createdAt DateTime @default(dbgenerated("(clock_timestamp() AT TIME ZONE 'UTC')"))
+  inspection DocumentInspection @relation("DocumentInspectionHistory", fields: [inspectionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  effectiveFor DocumentInspection[] @relation("DocumentInspectionEffective")
+  @@unique([inspectionId, attempt])
+  @@unique([inspectionId,id])
 }

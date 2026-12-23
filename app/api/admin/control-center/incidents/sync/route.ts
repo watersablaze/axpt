@@ -1,3 +1,4 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import {
@@ -16,6 +17,7 @@ export async function POST() {
 
   const events = await prisma.domainEvent.findMany({
     where: {
+      ...generalDomainEventWhere,
       occurredAt: {
         gte: since,
       },

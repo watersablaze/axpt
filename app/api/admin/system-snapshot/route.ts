@@ -1,3 +1,4 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 
@@ -72,6 +73,7 @@ export async function GET() {
       }),
 
       prisma.domainEvent.findMany({
+        where: generalDomainEventWhere,
         orderBy: { createdAt: "desc" },
         take: 20,
       }),

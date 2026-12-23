@@ -1,3 +1,4 @@
+import { generalDomainEventWhere } from "@/core/events/generalEventVisibility";
 // src/core/events/eventDispatcher.ts
 import { prisma } from "@/lib/prisma";
 import { projectNotification } from "./projectors/notificationProjector";
@@ -19,6 +20,7 @@ const projectors = [projectNotification, projectCaseReadModel];
 export async function dispatchDomainEvents(limit = 50) {
   const events = await prisma.domainEvent.findMany({
     where: {
+      ...generalDomainEventWhere,
       processedAt: null,
       failedAt: null,
     },
