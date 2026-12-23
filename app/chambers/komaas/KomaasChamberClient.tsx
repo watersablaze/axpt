@@ -7,20 +7,26 @@ import { useRouter } from "next/navigation";
 import { RelationshipDialog } from "./RelationshipDialog";
 import { CommercialPreparationDialog } from "./CommercialPreparationDialog";
 import { RoyalIntroductionEditor } from "./RoyalIntroductionEditor";
+import { RelationshipContributions } from "./RelationshipContributions";
+import type { RelationshipContribution } from "@/domains/instruments/access/komaasRelationshipContributionContract";
 import type { RoyalIntroductionSave, RoyalIntroductionRecord } from "@/domains/instruments/access/komaasRoyalIntroductionContract";
 import { SharedChamberShell } from "../../../src/components/chambers/SharedChamberShell";
 import { KomaasHomeStage } from "../rehearsal/KomaasHomeStage";
 import { KomaasNetworkStage, KomaasNetworkInspector, KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "../rehearsal/KomaasNetworkStage";
 import { KomaasMattersStage, type KomaasPreparation } from "../rehearsal/KomaasMattersStage";
 import styles from "../rehearsal/rehearsal.module.css";
-export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false }: {
+export default function KomaasChamberClient({ loeMatters = null, nominationPreview = false, royalIntroductions = {}, saveRoyalIntroduction, nominator, accountName, canExamineExpressions = false, saveCommercial, pendingCommercial = [], frenchWardLoe = false, canOriginate = false, contributions = {}, saveContribution }: {
   loeMatters?: readonly KomaasLoeMatter[] | null;
   nominationPreview?: boolean;
   royalIntroductions?: Record<string, RoyalIntroductionRecord>;
   saveRoyalIntroduction?: RoyalIntroductionSave;
   nominator?: string;
+  accountName?: string;
+  canExamineExpressions?: boolean;
   frenchWardLoe?: boolean;
   canOriginate?: boolean;
+  contributions?: Record<string, RelationshipContribution[]>;
+  saveContribution?: (memberId: string, text: string, requestId: string) => Promise<void>;
   saveCommercial?: (data: FormData) => Promise<string>;
   pendingCommercial?: readonly { id: string; name: string }[];
 }) {
@@ -144,12 +150,14 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
   }));
 
   return <div className={styles.rehearsalRoot}><SharedChamberShell
-    identity={{chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
+    identity={{authenticatedAccountName: nominationPreview
+      ? undefined : accountName,
+      chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
     directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
       <h2>Chamber Voice</h2>
-      <strong>{entry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
-      <p>{operational.length ? entry.coordinationAction : "New relationships and recorded work will appear here."}</p>
+      <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
+      <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}
       {operational.length > 0 && <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>}
     </section>}
@@ -175,43 +183,44 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
             ? <CommercialPreparationDialog name={explicitEntry.name} save={saveCommercial} /> : undefined}
         nominator={nominator}
         royalIntroduction={introductions[explicitEntry.id]} saveRoyalIntroduction={saveIntroduction}/>}
-      {selectedMatter && receipts?.length === 0 && (
-        <p>No LOE receipts recorded for this institution.</p>
-      )}
-      {receipts && receipts.length > 0 && (
-        <details id="loe-receipts">
-          <summary>Inspect recorded LOE receipts</summary>
-          {receipts.map(receipt => (
-            <dl key={receipt.nomination.reference}>
-              <dt>Nomination recorded</dt>
-              <dd>
-                {receipt.nomination.reference} ·{" "}
-                <time dateTime={receipt.nomination.occurredAt}>
-                  {receipt.nomination.occurredAt.slice(0, 10)}
-                </time>
-              </dd>
-              <dt>Invitation</dt>
-              <dd>{receipt.invitation ? (
-                <>{receipt.invitationStatus === "REVOKED" ? "Revoked" : receipt.invitationStatus === "EXPIRED" ? "Expired" : "Issued"} · {receipt.invitation.reference} ·{" "}
-                  <time dateTime={receipt.invitation.occurredAt}>
-                    {receipt.invitation.occurredAt.slice(0, 10)}
-                  </time>
-                </>
-              ) : "Awaiting French-Ward issuance"}</dd>
-              <dt>Submission</dt>
-              <dd>{receipt.submission ? (
-                <>Received · {receipt.submission.reference} ·{" "}
-                  <time dateTime={receipt.submission.occurredAt}>
-                    {receipt.submission.occurredAt.slice(0, 10)}
-                  </time>
-                </>
-              ) : receipt.invitationStatus ? "Closed" : "Awaiting receipt"}</dd>
-            </dl>
-          ))}
-        </details>
-      )}
+      {selectedMatter && <section className={composition.voice} aria-label="Relationship overview">
+        <h2>Relationship overview</h2>
+        <p><strong>{explicitEntry.name}</strong></p>
+        {explicitEntry.currentLoeLabel && <p>{explicitEntry.currentLoeLabel}</p>}
+        {explicitEntry.coordinationAction && <p>{explicitEntry.coordinationAction}</p>}
+        {receipts?.length === 0 && <p>No LOE receipts recorded for this institution.</p>}
+        {receipts && receipts.length > 0 && (
+          <details id="loe-receipts">
+            <summary>Documentary history</summary>
+            <ol>
+              {receipts.flatMap(receipt => [
+                { ...receipt.nomination, label: "Nomination recorded", examination: false },
+                ...(receipt.invitation ? [{ ...receipt.invitation, label: receipt.invitationStatus === "REVOKED"
+                  ? "Invitation issued · now revoked" : receipt.invitationStatus === "EXPIRED"
+                    ? "Invitation issued · now expired" : "Invitation issued", examination: false }] : []),
+                ...(receipt.submission ? [{ ...receipt.submission, label: "Expression received", examination: true }] : []),
+              ]).sort((left, right) => left.occurredAt.localeCompare(right.occurredAt) ||
+                left.reference.localeCompare(right.reference)).map(event => (
+                <li key={event.reference}>
+                  <time dateTime={event.occurredAt}>{event.occurredAt.slice(0, 10)}</time>
+                  {" · "}{event.label} · {event.reference}
+                  {event.examination && canExamineExpressions && !nominationPreview && <> · <a
+                    href={`/chambers/komaas/expressions/${encodeURIComponent(event.reference)}`}>Examine Expression</a></>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </section>}
+      {selectedMatter && saveContribution && !nominationPreview &&
+        <RelationshipContributions
+          key={selectedMatter.memberId}
+          memberId={selectedMatter.memberId}
+          records={contributions[selectedMatter.memberId] ?? []}
+          save={saveContribution}
+        />}
     </>}}
-    contextByPlace={{network:<KomaasNetworkInspector entry={entry}/>,matters:<KomaasNetworkInspector entry={entry}/>}}
+    contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
     inspectorPlaces={["network","matters"]}
   /></div>;
 }

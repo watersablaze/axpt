@@ -15,7 +15,7 @@ export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy,
   const [error, setError] = useState("");
   const [pathway, setPathway] = useState<"standalone" | "manifesto">("standalone");
   const previewMail = preview && (pathway === "manifesto"
-    ? openThresholdCorrespondence(preview, { url: "[Secure invitation link added at issuance]", credential: "[Private credential added at issuance]" })
+    ? openThresholdCorrespondence(preview)
     : loeCorrespondence(preview));
   return <details className={styles.correspondence}>
     <summary>Prepare invitation correspondence</summary>
@@ -55,7 +55,12 @@ export function LoeCorrespondenceComposer({ recipientName, recipientEmail, busy,
     {error && <p role="alert">{error}</p>}
     {preview && previewMail && <div>
       <strong>{previewMail.subject}</strong>
-      <pre className={styles.mailPreview}>{previewMail.text}</pre>
+      {pathway === "manifesto" && <iframe className={styles.styledMailPreview}
+        title="Eco-Nommo invitation preview" sandbox="" srcDoc={openThresholdCorrespondence(preview).html} />}
+      <details open={pathway === "standalone"}>
+        <summary>Plain-text alternative</summary>
+        <pre className={styles.mailPreview}>{previewMail.text}</pre>
+      </details>
       <label className={styles.confirmIssue}><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={event => setConfirmed(event.target.checked)} />I confirm issuance and email dispatch to this recipient.</label>
       <button type="button" className={styles.primary} disabled={!confirmed || busy} onClick={() => issue(preview, pathway)}>

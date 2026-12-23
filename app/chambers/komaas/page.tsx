@@ -1,3 +1,4 @@
+import { KOMAAS_FOUNDATIONAL } from "@/domains/instruments/access/komaasFoundationalParticipation";
 import { resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import { revalidatePath } from "next/cache";
@@ -18,6 +19,10 @@ import { prisma } from "@/infrastructure/db/prisma";
 import { resolveKomaasChamberAdmissionWithClient } from "@/domains/instruments/access/resolveKomaasChamberAdmissionWithClient";
 import { loadKomaasLoeMattersWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadKomaasLoeMattersWithClient";
 import KomaasChamberClient from "./KomaasChamberClient";
+import {
+  readRelationshipContributions,
+  appendRelationshipContribution,
+} from "@/domains/instruments/access/komaasRelationshipContributions";
 export const dynamic = "force-dynamic";
 export default async function KomaasChamberPage({searchParams}:{searchParams:Promise<{orientation?:string}>}) {
   const orientationQuery=await searchParams;
@@ -86,6 +91,14 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         userId: currentPrincipal.userId, email: currentPrincipal.email, sessionId: currentSession.persistedSessionId,
       }, input);
     }
+    async function saveContribution(memberId: string, text: string, requestId: string) {
+      "use server";
+      await appendRelationshipContribution(memberId, text, requestId);
+      revalidatePath("/chambers/komaas");
+    }
+    const contributions = canCoordinate
+      ? await readRelationshipContributions()
+      : {};
     const commercial = await loadCommercialIntroductions(false);
     async function saveCommercial(data: FormData) {
       "use server";
@@ -106,6 +119,9 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
         </form>
       </section>}
       <KomaasChamberClient
+      canExamineExpressions={principal.userId === KOMAAS_FOUNDATIONAL.recipients.komana.id &&
+        principal.email === KOMAAS_FOUNDATIONAL.recipients.komana.email}
+      accountName={principal.displayName?.trim() || principal.email}
       frenchWardLoe={commercial?.review ?? false} canOriginate={canOriginate}
       loeMatters={await loadKomaasLoeMattersWithClient({ client: prisma, userId: principal.userId })}
       royalIntroductions={canCoordinate ? await readRoyalIntroductions(prisma, principal.userId, principal.email) : undefined}
@@ -113,6 +129,8 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
       pendingCommercial={commercial?.records.filter(record => !record.admitted).map(({id, name}) => ({id, name}))}
       nominator={principal.displayName?.trim() || "Authenticated Chamber coordinator"}
       saveRoyalIntroduction={canCoordinate ? saveIntroduction : undefined}
+      contributions={contributions}
+      saveContribution={canCoordinate ? saveContribution : undefined}
       />
     </>;
   }
@@ -144,5 +162,5 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
     </main>;
   }
   if (!admission.allowed) notFound();
-  return <KomaasChamberClient loeMatters={await loadKomaasLoeMattersWithClient({client:prisma,userId:principal.userId})}/>;
+  return <KomaasChamberClient accountName={principal.displayName?.trim() || principal.email} loeMatters={await loadKomaasLoeMattersWithClient({client:prisma,userId:principal.userId})}/>;
 }

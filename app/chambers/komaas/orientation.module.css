@@ -42,3 +42,7 @@
 .orientation button:disabled { background: #e4e8db; border-color: #9ca793; color: #465643; }
 .check input { accent-color: #214b3a; }
 .orientation :focus-visible { outline: 2px solid #79551e; outline-offset: 3px; }
+
+/* Study 09 */
+.orientation { background:#f0ece3; color:#292e29; border-color:#b6a38a; box-shadow:none; }
+.orientation h1 { font-size:2rem; color:#292e29; }
