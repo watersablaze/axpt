@@ -84,3 +84,21 @@
 }
 
 .passageEmblem { display: block; width: min(100%, 30rem); height: auto; margin: 1.25rem auto 0; }
+
+/* F02B: integrated artwork and compact reception register. */
+.thresholdContent h1, .receipt h1 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+.thresholdContent { padding: clamp(1.5rem, 5vw, 4rem); }
+.thresholdArt { background: radial-gradient(ellipse at 62% 35%, #294638, #113228 75%); }
+.passageEmblem { width: min(100%, 24rem); }
+.receipt { padding: clamp(1.5rem, 4vw, 3rem); }
+.welcome { font-size: clamp(1rem, 1.6vw, 1.2rem); }
+.seal, .animatedSeal { inline-size: 5rem; }
+.register { margin-block: 1.25rem; }
+
+/* Study 09 */
+.threshold,.receipt { background:#f0ece3; color:#292e29; min-block-size:0; }
+.thresholdArt { background:linear-gradient(145deg,#292e29,#525b49); }
+.receipt .signature,.receipt .fine,.receipt .register dt { color:#525b49; }
+.receipt h1,.thresholdContent h1 { font:400 2rem/1.2 Georgia,serif; }
+.receipt .check,.receipt .ring { stroke:#525b49; }
+.receipt .register { border-color:#b6a38a; }

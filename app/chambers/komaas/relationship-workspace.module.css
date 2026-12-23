@@ -44,3 +44,7 @@
 .voice strong { font-size: .8rem; }
 
 .actions a.primary, a.primary { color: #fff; background: #174d3b; }
+
+/* Study 09 */
+.card,.dialog,.recordBlock { background:#f0ece3; color:#292e29; border-color:#b6a38a; }
+.toolbar h2 { color:#292e29; font:400 1.5rem Georgia,serif; }
