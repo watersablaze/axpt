@@ -45,6 +45,7 @@ export function ParticipationControls({ person, standing, canManage }: {
   return <>
     <p className={styles.standing} data-standing={standing}>{standing}</p>
     <p>Displayed standing concerns personal access and participation records.</p>
+    {standing === "Acknowledged" && <p>Foundational participation has been acknowledged. Invitation expiration alone does not terminate this recognized standing. Returning authentication remains a separate requirement.</p>}
     {prepared && <section aria-label="Invitation preparation conditions">
       <h4>Invitation preparation</h4>
       <dl className={styles.document}>
@@ -54,7 +55,8 @@ export function ParticipationControls({ person, standing, canManage }: {
         <div><dt>Invitation validity</dt><dd>Not disclosed by this interface</dd></div>
         <div><dt>Authentication requirements</dt><dd>Not confirmed in this interface</dd></div>
         <div><dt>PIN-free entrance</dt><dd>Integrated qualification pending</dd></div>
-        <div><dt>Returning access</dt><dd>Integrated qualification pending</dd></div>
+        <div><dt>Participation continuity</dt><dd>Valid acknowledged participation may continue beyond invitation expiration, subject to the governing agreement and applicable access conditions.</dd></div>
+        <div><dt>Returning authentication</dt><dd>Integrated qualification pending</dd></div>
       </dl>
       <p>Prepared for this session. Recording creates the participant’s access invitation. Correspondence dispatch is separate.</p>
     </section>}
