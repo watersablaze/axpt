@@ -4,9 +4,10 @@ export type CapabilityStanding = 'dormant' | 'qualification' | 'activated';
 export type InstitutionalRelationshipProperties = {
   institution: string;
   membershipStanding: string | null;
+  institutionalQualification: string | null;
   representative: { name: string; capacity: string } | null;
   foundationalRecognition: { edition: string; acknowledged: number } | null;
-  expressions: readonly { reference: string; standing: string; submittedBy: string }[];
+  expressions: readonly { reference: string; standing: string; submittedBy: string }[] | null;
   correspondence: readonly string[] | null;
   commercialPreparation: readonly string[] | null;
   chamberStanding: CapabilityStanding | null;
@@ -27,9 +28,13 @@ export function InstitutionalRelationship({ properties: p, specimen = false }: {
     <header className={styles.header}><small>AXPT · Komaas · French-Ward</small><h1>Living Institutional Relationship</h1></header>
     {specimen && <p className={styles.notice}>Synthetic experiential specimen — no operational authorization.</p>}
     <section className={styles.panel}><p className={styles.eyebrow}>Institutional recognition</p><h2>{p.institution}</h2><p>Membership standing: {p.membershipStanding ?? 'Not established in this presentation'}</p><p>{p.representative ? `${p.representative.name} · ${p.representative.capacity}` : 'Current representative authority not confirmed in this presentation.'}</p>
+    <h3>Institutional qualification</h3>
+    <p>{p.institutionalQualification ?? 'Institutional qualification not confirmed in this presentation.'}</p>
     <h3>Foundational participation</h3><p>{p.foundationalRecognition ? `${p.foundationalRecognition.acknowledged} / 9 · ${p.foundationalRecognition.edition}` : 'Authoritative recognition not supplied.'}</p></section>
-    <section className={styles.panel}><p className={styles.eyebrow}>Continuing institutional development</p><ConditionalCapability standing={p.chamberStanding}/><h2>Your Commercial Coordination Chamber</h2><p>As our institutional relationship develops, substantive opportunities may emerge through continuing correspondence, commercial coordination and engagement with legitimate counterparts.</p><p>A dedicated environment for qualified and authorized commercial undertakings.</p><div className={styles.equation}><span>Commercial convergence</span><b>+</b><span>Commercial qualification</span><b>+</b><span>Established authority</span></div><p className={styles.result}>= Authorized activation</p><p>Activation remains subject to the applicable institutional determination. These conditions do not confer automatic authority.</p></section>
-    <section className={styles.panel}><h2>Documentary history</h2>{p.expressions.length ? <ul>{p.expressions.map(e => <li key={e.reference}>{e.reference} · {e.standing} · Submitted by {e.submittedBy}</li>)}</ul> : <p>No Expression records supplied.</p>}</section>
+    <section className={styles.panel}><p className={styles.eyebrow}>Continuing institutional development</p><ConditionalCapability standing={p.chamberStanding}/><h2>Your Commercial Coordination Chamber</h2><p>As our institutional relationship develops, substantive opportunities may emerge through continuing correspondence, commercial coordination and engagement with legitimate counterparts.</p><p>This orientation introduces a dedicated environment for qualified and authorized commercial undertakings. Orientation does not confer operational access.</p><div className={styles.equation}><span>Commercial convergence</span><b>+</b><span>Commercial qualification</span><b>+</b><span>Established authority</span></div><p className={styles.result}>= Authorized activation</p><p>Activation remains subject to the applicable institutional determination. These conditions do not confer automatic authority.</p></section>
+    <section className={styles.panel}><h2>Documentary history</h2>{p.expressions === null
+      ? <p>Authoritative Expression history not supplied.</p>
+      : p.expressions.length ? <ul>{p.expressions.map(e => <li key={e.reference}>{e.reference} · {e.standing} · Submitted by {e.submittedBy}</li>)}</ul> : <p>No Expression records in the supplied history.</p>}</section>
     <section className={styles.panel}><h2>Continuing correspondence</h2>{p.correspondence === null ? <p>Authorized correspondence not supplied.</p> : p.correspondence.length ? <ul>{p.correspondence.map((s,i)=><li key={i}>{s}</li>)}</ul> : <p>No correspondence supplied.</p>}</section>
     <section className={styles.panel}><h2>Commercial preparation</h2>{p.commercialPreparation === null ? <p>Authorized preparation information not supplied.</p> : p.commercialPreparation.length ? <ul>{p.commercialPreparation.map((s,i)=><li key={i}>{s}</li>)}</ul> : <p>No preparation records supplied.</p>}</section>
   </section>;

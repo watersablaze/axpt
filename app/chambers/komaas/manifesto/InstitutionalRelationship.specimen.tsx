@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ExpressionReceipt } from "./ReceptionPresentation";
 import { InstitutionalRelationship, type CapabilityStanding } from './InstitutionalRelationship';
 export function InstitutionalRelationshipSpecimen({ standing = 'dormant' }: { standing?: CapabilityStanding }) {
-  return <InstitutionalRelationship specimen properties={{ institution:'Synthetic Mineral Cooperative', membershipStanding:'Synthetic active membership', representative:{name:'Sample Representative',capacity:'Synthetic representative capacity'}, foundationalRecognition:{edition:'Edition 01 (specimen)',acknowledged:9}, expressions:[{reference:'SPECIMEN-001',standing:'Received for review (specimen)',submittedBy:'Sample Representative'}], correspondence:['Illustrative continuing correspondence'], commercialPreparation:[], chamberStanding:standing }}/>;
+  return <InstitutionalRelationship specimen properties={{ institution:'Synthetic Mineral Cooperative', membershipStanding:'Synthetic active membership',institutionalQualification:null, representative:{name:'Sample Representative',capacity:'Synthetic representative capacity'}, foundationalRecognition:{edition:'Edition 01 (specimen)',acknowledged:9}, expressions:[{reference:'SPECIMEN-001',standing:'Received for review (specimen)',submittedBy:'Sample Representative'}], correspondence:['Illustrative continuing correspondence'], commercialPreparation:[], chamberStanding:standing }}/>;
 }
 
 // Explicitly synthetic, unmounted specimen; no route or recipient access is created.
