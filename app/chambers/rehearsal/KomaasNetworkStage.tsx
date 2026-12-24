@@ -73,9 +73,9 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
         <button type="button" aria-pressed={group === "ASSET_GROUP"} onClick={() => setChosenGroup("ASSET_GROUP")}>Commercial institutions</button>
         <button type="button" aria-pressed={group === "ROYAL_INTRODUCTION"} onClick={() => setChosenGroup("ROYAL_INTRODUCTION")}>Institutional introductions</button>
       </div>
-      {group === "ROYAL_INTRODUCTION" && <section className={composition.recordBlock} aria-label="The Five Queens">
-        <h3>The Five Queens</h3>
-        <p>Five places have been prepared in recognition of the Queens you wish to introduce. Kindly record each individual's genuine particulars, represented institution and participation standing within her respective record.</p>
+      {group === "ROYAL_INTRODUCTION" && <section className={composition.recordBlock} aria-label="Historical and preparatory references">
+        <h3>Historical and preparatory references</h3>
+        <p>These earlier references do not establish an active participating cohort. Genuine introductions require recorded particulars and the applicable institutional examination.</p>
       </section>}
       {!members.length && <p className={composition.recordBlock}>No recorded relationships in this view. Use the creation controls when available.</p>}
       <div className={composition.cards}>
