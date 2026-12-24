@@ -125,7 +125,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       }[passage],
     };
   });
-  const operational = relationships.filter(item => nominationPreview || introductions[item.id] ||
+  const operational = relationships.filter(item => introductions[item.id] ||
     preparationByEntry.has(item.id) || item.id.startsWith("member:") || byEntry.get(item.id)?.receipts?.length);
   const referenceEntries = relationships.filter(item => !operational.includes(item));
   const matters = operational.filter(item => item.kind === "ASSET_GROUP" &&
@@ -154,23 +154,28 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       ? undefined : accountName,
       chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
-    directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
-      <h2>Chamber Voice</h2>
+    directoryCompanion={navigate => <section className={composition.announcement} aria-label="Chamber Voice">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 9h5l10-5v16L8 15H3zM7 15l2 6h3l-2-6M21 8v8"/></svg> Chamber Voice</h2>
+      <p className={composition.guidanceLabel}>GUIDANCE FOR YOU</p>
+      <button type="button" className={composition.secondary} onClick={()=>{navigate("home");requestAnimationFrame(()=>document.getElementById("institutional-passage")?.scrollIntoView({block:"start"}));}}>Review how to onboard your network</button><p>Explore how your introductions develop into continuing relationships.</p>
+      {nominationPreview ? <a className={composition.secondary} href="/manifesto-reading">Read the Eco-Nommo Manifesto →</a> : <p>Eco-Nommo Manifesto · reading access pending institutional connection.</p>}
+      <div className={composition.foundationRail}><p className={composition.guidanceLabel}>OUR FOUNDATION</p><strong>Foundational Partnership Agreement</strong><p>The governing foundation of our partnership.</p><p>KG-FWI-PA-2026-001</p><small>Document access pending authoritative connection.</small></div>
       <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
       <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}
       {operational.length > 0 && <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>}
     </section>}
-    stageByPlace={{home:<KomaasHomeStage welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={matters} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
+    stageByPlace={{home:<KomaasHomeStage participantName={accountName} welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={matters} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
       network:<KomaasNetworkStage entries={operational} referenceEntries={referenceEntries} selectedId={explicitEntry.id} onSelect={onSelect} creation={openMatter => <>
         {canOriginate && <a className={composition.primary} href="/french-ward/home?module=loe&amp;desk=admission&amp;prepare=1">Prepare institutional relationship</a>}
-        {(saveCommercial || nominationPreview) && <CommercialPreparationDialog save={nominationPreview ? undefined : saveCommercial} preview={nominationPreview} />}
-        {(saveIntroduction || nominationPreview) && <RelationshipDialog title="New Institutional Introduction">
+        {nominationPreview && <RelationshipDialog title="New Introduction">{close => <IntroductionSpecimen close={close}/>}</RelationshipDialog>}
+        {!nominationPreview && saveCommercial && <CommercialPreparationDialog save={nominationPreview ? undefined : saveCommercial} preview={nominationPreview} />}
+        {!nominationPreview && saveIntroduction && <RelationshipDialog title="New Institutional Introduction">
           {close => <RoyalIntroductionEditor slot={null} save={saveIntroduction} preview={nominationPreview}
             onReturn={close} onOpen={id => { close(); openMatter(id); }} />}
         </RelationshipDialog>}
       </>}/>,matters:<>
-      {!nominationPreview && !matters.length && !referenceOpened ?
+      {!operational.length && !referenceOpened ?
         <section className={composition.voice}><h2>No active matters</h2><p>Start a relationship or open an existing record in Network.</p>
           {frenchWardLoe && <a href="/french-ward/home?module=loe">Open Letters of Expression</a>}</section> :
       <KomaasMattersStage entries={matterEntries} key={explicitEntry.id} selectedId={explicitEntry.id} onSelect={onSelect}
@@ -220,7 +225,31 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
           save={saveContribution}
         />}
     </>}}
-    contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
+    contextByPlace={{network:operational.length ? <KomaasNetworkInspector entry={explicitEntry}/> : null,matters:operational.length || referenceOpened ? <KomaasNetworkInspector entry={explicitEntry}/> : null}}
     inspectorPlaces={["network","matters"]}
   /></div>;
+}
+
+// Presentation-only specimen. No persistence, invitation or authority operation.
+function IntroductionSpecimen({close}:{close:()=>void}) {
+  const [received,setReceived]=useState(false);
+  const fieldStyle={display:"grid",gap:".35rem"};
+  const inputStyle={padding:".65rem",border:"1px solid #899783",borderRadius:4,background:"#fff",width:"100%",boxSizing:"border-box" as const};
+  if(received) return <section style={{background:"#e4e8dc",padding:"2rem",textAlign:"center",borderRadius:8}}><h3>Your introduction has been received.</h3><p>French-Ward will coordinate the next steps in welcoming this institution into our network.</p><small>Illustrative acknowledgement only · nothing has been submitted or saved.</small><p><button className={composition.secondary} type="button" onClick={close}>Return to your Network →</button></p></section>;
+  return <form onSubmit={event=>{event.preventDefault();setReceived(true)}} style={{display:"grid",gap:"1rem",padding:".5rem"}}>
+    <p>Introduce an institution and designate its representative for private reception into our network.</p>
+    <strong>THE INSTITUTION</strong>
+    <label style={fieldStyle}>Institution name<input style={inputStyle} required /></label>
+    <label style={fieldStyle}>Country / jurisdiction<input style={inputStyle} required /></label>
+    <strong>THE REPRESENTATIVE</strong>
+    <label style={fieldStyle}>Full name<input style={inputStyle} required /></label>
+    <label style={fieldStyle}>Title or capacity<input style={inputStyle} required /></label>
+    <label style={fieldStyle}>Email address<input style={inputStyle} type="email" required /></label>
+    <label style={fieldStyle}>Introduction particulars (optional)<textarea style={inputStyle} rows={3}/></label>
+    <label><input type="checkbox" required/> I designate this individual as the institution’s proposed representative for reception.</label>
+    <label><input type="checkbox" required/> The representative has consented to being contacted regarding participation.</label>
+    <p>French-Ward will review your introduction and coordinate the institution’s private reception.</p>
+    <small>Local specimen · use fictional particulars only. No information will be saved or sent.</small>
+    <button className={composition.primary} type="submit">Submit Introduction →</button>
+  </form>;
 }

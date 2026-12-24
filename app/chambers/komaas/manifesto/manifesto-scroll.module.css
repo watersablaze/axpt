@@ -357,3 +357,7 @@
 
 /* Study 09.06 — consolidated material refinement */
 .principlePillar { display:inline-block; width:1.5rem; height:3rem; vertical-align:middle; margin-inline:.5rem; }
+
+.networkWelcome{max-width:70rem;margin:0 auto;min-height:0}.networkWelcome button{font:inherit;background:#525b49;color:white;border:0;padding:.8rem 1.2rem;cursor:pointer}.calmPetition{background:linear-gradient(125deg,#adb6a3,#d0d8c7 52%,#e6e8d9)}.completion strong{font-size:2rem;font-weight:600}.completionPillars{filter:contrast(1.15)}
+
+.index a{display:grid;grid-template-columns:2rem minmax(0,1fr) 1.1rem;align-items:center;gap:.25rem}.indexNumeral{font-variant-numeric:tabular-nums;color:#525b49;font-size:.8em}.indexCheck{display:flex;justify-content:center}

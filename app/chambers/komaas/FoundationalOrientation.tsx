@@ -8,8 +8,9 @@ export function NominationAcknowledgment() {
 }
 
 export function FoundationalOrientation({
-  agreementSha256, invitationId, refreshRequired, acknowledge, nominationAcknowledgment = false,
+  agreementSha256, invitationId, refreshRequired, acknowledge, nominationAcknowledgment = false, participantName,
 }: {
+  participantName?: string;
   agreementSha256: string;
   invitationId: string;
   refreshRequired?: boolean;
@@ -24,6 +25,7 @@ export function FoundationalOrientation({
   return <section className={styles.orientation} aria-labelledby="orientation-title">
     <header>
       <p className={styles.eyebrow}>Komaas Chamber · Foundational participation</p>
+      {participantName && <div className={styles.recognition}><p className={styles.eyebrow}>In recognition of</p><p className={styles.participant}>{participantName}</p></div>}
       <h1 id="orientation-title">Welcome to your AXPT Coordination Chamber.</h1>
       <p className={styles.subtitle}>An institutional home for our shared work.</p>
       <p className={styles.partnership}>Komaas Group of Companies <span aria-hidden="true">·</span> French-Ward, Inc.</p>

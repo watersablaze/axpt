@@ -1,14 +1,17 @@
 "use client";
 
 import { KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "./KomaasNetworkStage";
+import { useState } from "react";
 import styles from "./komaas-home.module.css";
 import composition from "../komaas/relationship-workspace.module.css";
 import { useChamberNavigation } from "../../../src/components/chambers/SharedChamberShell";
 
 export function KomaasHomeStage({
-  onSelect, entries = KOMAAS_NETWORK_ENTRIES, admittedCount = 0, awareness = [], welcomeDismissed = false, dismissWelcome, preview = false,
-}: { onSelect: (id: string) => void; entries?: readonly KomaasNetworkEntry[]; admittedCount?: number; welcomeDismissed?: boolean; dismissWelcome?: () => void; preview?: boolean; awareness?: readonly {label: string; ids: readonly string[]}[] }) {
+  onSelect, entries = KOMAAS_NETWORK_ENTRIES, admittedCount = 0, awareness = [], welcomeDismissed = false, dismissWelcome, preview = false, participantName,
+}: { onSelect: (id: string) => void; entries?: readonly KomaasNetworkEntry[]; admittedCount?: number; welcomeDismissed?: boolean; dismissWelcome?: () => void; preview?: boolean; participantName?: string; awareness?: readonly {label: string; ids: readonly string[]}[] }) {
   const navigate = useChamberNavigation();
+  const [stage,setStage] = useState(0);
+  const stages = [["Introduction","Introduce an institution","Select New Introduction within your Network. Provide the institution and representative particulars. French-Ward will coordinate the next steps."],["Reception","Private institutional reception","French-Ward reviews your introduction and coordinates the private invitation. The representative encounters our foundational principles and presents their institution’s resources."],["Participation","Independent commercial participation","Each institution may advance toward qualified and authorized trade through its own Commercial Chamber. Your Komaas Chamber remains the foundation of our partnership and the coordination of your network."]];
 
   function open(id: string, place: string) {
     onSelect(id);
@@ -18,17 +21,24 @@ export function KomaasHomeStage({
 
   return <div className={styles.root}>
     <section className={styles.welcome} aria-label="Chamber welcome">
-      <h2>Welcome to the Chamber.</h2>
+      <h2>{participantName ? `Welcome, ${participantName}.` : "Welcome to the Chamber."}</h2>
       {welcomeDismissed ? <p>An institutional home for our shared work. <a href="https://axpt.io">Powered by axpt.io.</a></p> : <>
-        <p>This is our digital home for genuine, real-world work.</p>
-        <p>Here, we gather, coordinate and bring our shared intentions into being:</p>
         <p><strong>Trade. Restoration. Cultural preservation. Building bridges.</strong></p>
         <a href="https://axpt.io">Powered by axpt.io.</a>
-        {dismissWelcome && <button type="button" onClick={dismissWelcome}>Dismiss welcome</button>}
+        {dismissWelcome && <button type="button" aria-label="Dismiss welcome" title="Dismiss welcome" onClick={dismissWelcome}>×</button>}
       </>}
     </section>
+    <section className={styles.homeLinks} aria-label="Continuing coordination">
+      <div><h3>Your Network</h3><p>Institutions and continuing relationships.</p><button type="button" onClick={()=>navigate?.("network")}>View your network</button></div>
+      <div><h3>Institutional Matters</h3><p>Correspondence and coordination.</p><button type="button" onClick={()=>navigate?.("matters")}>View institutional matters</button></div>
+    </section>
+    <section id="institutional-passage" className={styles.passageHome} aria-label="Guiding your network">
+      <p className={styles.eyebrow}>CHAMBER GUIDANCE</p><h3>Growing your network</h3>
+      <div className={styles.stageRail} style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))"}}>{stages.map(([label],i)=><button key={label} type="button" aria-pressed={stage===i} onClick={()=>setStage(i)}><span>{String(i+1).padStart(2,"0")}</span>{label}</button>)}</div>
+      <div className={styles.stageDetail} aria-live="polite"><strong>{stages[stage][1]}</strong><p>{stages[stage][2].split(/(New Introduction|Network)/g).map((part,i)=>/^(New Introduction|Network)$/.test(part)?<strong key={i}>{part}</strong>:part)}</p>{stage===0 && <button className={composition.secondary} type="button" onClick={()=>navigate?.("network")}>Open Network →</button>}<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"1rem",marginTop:"1rem"}}><button className={composition.secondary} type="button" disabled={stage===0} onClick={()=>setStage(stage-1)}>Previous</button><small>{stage+1} of 3</small><button className={composition.secondary} type="button" disabled={stage===2} onClick={()=>setStage(stage+1)}>Next →</button></div></div>
+    </section>
     <header className={composition.toolbar} aria-label="Komaas coordination overview">
-      <h2>Coordination Home</h2>
+      <h2>Commercial Activity</h2>
       <div className={composition.meta} aria-label="Continuing network totals">
         <span>{preview ? "Administrative preview · Example relationships" : `${companies.length} active institutional matters · ${admittedCount} admitted for coordination`}</span>
       </div>
