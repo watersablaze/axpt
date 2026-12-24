@@ -18,8 +18,9 @@ type Edition = {
 };
 
 
-export default function ManifestoScroll({ edition, draftKey, confirm, welcome }: {
+export default function ManifestoScroll({ edition, draftKey, confirm, welcome, readingContext = "administrator" }: {
   edition: Edition;
+  readingContext?: "administrator" | "institutional";
   welcome?: { institution: string; representative: string };
   /** Opaque key from the server, scoped to recipient, reception and edition digest. */
   draftKey?: string;
@@ -51,7 +52,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
     { id: "living-commitment", title: edition.commitment.title },
     { id: "our-standing", title: edition.standing.title },
   ], [edition]);
-  const readingKey = `ecn-manifesto-reading:${draftKey ?? "edition-01-admin-preview"}`;
+  const readingKey = `ecn-manifesto-reading:${draftKey ?? (readingContext === "institutional" ? "edition-01-institutional-reading" : "edition-01-admin-preview")}`;
 
   useEffect(() => {
     const article = scroll.current;
@@ -232,7 +233,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       <header id="manifesto-cover" className={styles.hero} data-living-line>
         <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
         {welcome && <p className={styles.welcomeIdentity}>Prepared for <strong>{welcome.representative}</strong><br />{welcome.institution}</p>}
-        <p className={styles.eyebrow}>Edition 01{!recipient && " · Administrator review"}</p>
+        <p className={styles.eyebrow}>Edition 01{!recipient && (readingContext === "institutional" ? " · Institutional reading" : " · Administrator review")}</p>
         <h1 aria-label={edition.title}>{edition.title}</h1>
         {edition.subtitle && <h2>{edition.subtitle}</h2>}
         <div className={styles.declaration}>{edition.introduction}</div>
