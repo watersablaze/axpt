@@ -1,3 +1,5 @@
+import type { InstitutionalDocumentaryRecord } from "./institutionalDocumentaryProjection";
+
 /**
  * Presentation-only projection.
  *
@@ -19,11 +21,7 @@ export type InstitutionalRelationshipProjectionInput = {
     edition: string;
     acknowledged: number;
   } | null;
-  expressions: readonly {
-    reference: string;
-    standing: string;
-    submittedBy: string;
-  }[] | null;
+  expressions: readonly InstitutionalDocumentaryRecord[] | null;
   correspondence: readonly string[] | null;
   commercialPreparation: readonly string[] | null;
   chamberStanding:
