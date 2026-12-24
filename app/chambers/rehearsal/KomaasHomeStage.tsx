@@ -1,6 +1,7 @@
 "use client";
 
 import { KOMAAS_NETWORK_ENTRIES, type KomaasNetworkEntry } from "./KomaasNetworkStage";
+import { useState } from "react";
 import styles from "./komaas-home.module.css";
 import composition from "../komaas/relationship-workspace.module.css";
 import { useChamberNavigation } from "../../../src/components/chambers/SharedChamberShell";
@@ -9,6 +10,8 @@ export function KomaasHomeStage({
   onSelect, entries = KOMAAS_NETWORK_ENTRIES, admittedCount = 0, awareness = [], welcomeDismissed = false, dismissWelcome, preview = false, participantName,
 }: { onSelect: (id: string) => void; entries?: readonly KomaasNetworkEntry[]; admittedCount?: number; welcomeDismissed?: boolean; dismissWelcome?: () => void; preview?: boolean; participantName?: string; awareness?: readonly {label: string; ids: readonly string[]}[] }) {
   const navigate = useChamberNavigation();
+  const [stage,setStage] = useState(0);
+  const stages = [["Introduction","Introduce the institution","Provide its name, representative’s full name and email through the established coordination channel."],["Reception","Private reception","Institutional administration prepares a private invitation."],["Alignment","Encounter our foundations","The representative reads the Eco-Nommo Manifesto and acknowledges its nine principles."],["Expression","Present resources and intentions","The Letter of Expression presents minerals, supply capacity, documentation and intentions for institutional review."],["Relationship","Develop commercial readiness","Continuing correspondence, documentary review and commercial alignment proceed within applicable authority."],["Trade","Advance toward responsible trade","Qualified and authorized undertakings may proceed through the institution’s Commercial Chamber."]];
 
   function open(id: string, place: string) {
     onSelect(id);
@@ -20,37 +23,20 @@ export function KomaasHomeStage({
     <section className={styles.welcome} aria-label="Chamber welcome">
       <h2>{participantName ? `Welcome, ${participantName}.` : "Welcome to the Chamber."}</h2>
       {welcomeDismissed ? <p>An institutional home for our shared work. <a href="https://axpt.io">Powered by axpt.io.</a></p> : <>
-        <p>This is our digital home for genuine, real-world work.</p>
-        <p>Here, we gather, coordinate and bring our shared intentions into being:</p>
         <p><strong>Trade. Restoration. Cultural preservation. Building bridges.</strong></p>
         <a href="https://axpt.io">Powered by axpt.io.</a>
         {dismissWelcome && <button type="button" aria-label="Dismiss welcome" title="Dismiss welcome" onClick={dismissWelcome}>×</button>}
       </>}
     </section>
-    <section className={styles.foundationHome} aria-label="Institutional foundation">
-      <p className={styles.eyebrow}>OUR INSTITUTIONAL FOUNDATION</p>
-      <h3>Foundational Partnership Agreement</h3>
-      <p>Komaas · French-Ward · KG-FWI-PA-2026-001</p>
-      <p>Our shared foundation for institutional engagement, coordination and responsible development.</p>
-    </section>
-    <section className={styles.passageHome} aria-label="Guiding your network">
-      <p className={styles.eyebrow}>GUIDING YOUR NETWORK</p><h3>The institutional passage</h3>
-      <p>From introduction to responsible trade, each relationship develops through coordinated steps.</p>
-      <ol>{[
-        ["Introduce an institution", "Provide its name, representative’s full name and email through the established coordination channel."],
-        ["Private reception", "Institutional administration prepares a private invitation."],
-        ["Foundational alignment", "The representative reads the Eco-Nommo Manifesto and acknowledges its nine principles."],
-        ["Letter of Expression", "The institution presents its minerals, supply capacity, documentation and intentions."],
-        ["Institutional review", "Komaas and French-Ward coordinate examination and clarification within their respective authority."],
-        ["Continuing relationship", "Correspondence, records and commercial preparation continue according to applicable standing and access."],
-        ["Cultivate commercial alignment", "Suitable resources and legitimate commercial counterparts are brought into alignment."],
-        ["Advance into trade", "Qualified and authorized undertakings may proceed through the institution’s Commercial Chamber."]
-      ].map(([title,detail])=><li key={title}><strong>{title}</strong><p>{detail}</p></li>)}</ol>
-      <p>Each opportunity develops according to readiness, alignment and agreed arrangements. These steps do not confer authority or automatic progression.</p>
-    </section>
     <section className={styles.homeLinks} aria-label="Continuing coordination">
       <div><h3>Your network</h3><p>Institutions and continuing relationships.</p><button type="button" onClick={()=>navigate?.("network")}>Open Network</button></div>
       <div><h3>Institutional matters</h3><p>Correspondence and coordination.</p><button type="button" onClick={()=>navigate?.("matters")}>Open Matters</button></div>
+    </section>
+    <section id="institutional-passage" className={styles.passageHome} aria-label="Guiding your network">
+      <p className={styles.eyebrow}>GUIDING YOUR NETWORK</p><h3>The institutional passage</h3>
+      <div className={styles.stageRail}>{stages.map(([label],i)=><button key={label} type="button" aria-pressed={stage===i} onClick={()=>setStage(i)}><span>{String(i+1).padStart(2,"0")}</span>{label}</button>)}</div>
+      <div className={styles.stageDetail} aria-live="polite"><strong>{String(stage+1).padStart(2,"0")} · {stages[stage][1]}</strong><p>{stages[stage][2]}</p></div>
+      <p className={styles.orientationNote}>Each opportunity develops according to readiness, alignment and agreed arrangements. This is guidance, not a record of commercial progress or authority.</p>
     </section>
     <header className={composition.toolbar} aria-label="Komaas coordination overview">
       <h2>Commercial activity</h2>

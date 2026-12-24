@@ -214,7 +214,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
         <nav id="manifesto-contents" aria-label="Manifesto contents" hidden={!navigationOpen} className={styles.index}>
           {sections.map(section => <a key={section.id} href={`#${section.id}`}
             aria-current={activeSection === section.id ? "location" : undefined}
-            onClick={() => setNavigationOpen(false)}>{section.title}{section.id.startsWith("principle-") && checked.includes(Number(section.id.slice(10)) - 1) && <span aria-label="Acknowledged in draft"> ✓</span>}</a>)}
+            onClick={() => setNavigationOpen(false)}><span className={styles.indexNumeral}>{section.id.startsWith("principle-") ? ["I","II","III","IV","V","VI","VII","VIII","IX"][Number(section.id.slice(10))-1] : ""}</span><span>{section.id.startsWith("principle-") ? section.title.replace(/^[IVX]+[.·\s]+/, "") : section.title}</span><span className={styles.indexCheck}>{section.id.startsWith("principle-") && checked.includes(Number(section.id.slice(10)) - 1) && <svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Acknowledged in draft"><circle cx="8" cy="8" r="7" fill="#78866e"/><path d="M4 8l3 3 5-6" fill="none" stroke="white" strokeWidth="1.5"/></svg>}</span></a>)}
         </nav>
       </div>
       <div className={styles.readingPane} ref={scroll} tabIndex={0} aria-label="Manifesto reading folio">

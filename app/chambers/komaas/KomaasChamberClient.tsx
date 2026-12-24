@@ -156,6 +156,10 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
     directoryCompanion={navigate => <section className={composition.announcement} aria-label="Chamber Voice">
       <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 9h5l10-5v16L8 15H3zM7 15l2 6h3l-2-6M21 8v8"/></svg> Chamber Voice</h2>
+      <p className={composition.guidanceLabel}>GUIDANCE FOR YOU</p>
+      <button type="button" className={composition.secondary} onClick={()=>{navigate("home");requestAnimationFrame(()=>document.getElementById("institutional-passage")?.scrollIntoView({block:"start"}));}}>Review the process of onboarding the network</button>
+      {nominationPreview ? <a className={composition.secondary} href="/manifesto-reading">Review the Eco-Nommo Manifesto</a> : <p>Eco-Nommo Manifesto · reading access pending institutional connection.</p>}
+      <div className={composition.foundationRail}><p className={composition.guidanceLabel}>OUR FOUNDATION</p><strong>Partnership Agreement</strong><p>KG-FWI-PA-2026-001</p><small>Document access pending authoritative connection.</small></div>
       <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
       <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}

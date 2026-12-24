@@ -57,3 +57,5 @@
 .card[data-selected=true] { border-color:#65765d; box-shadow:inset 3px 0 #65765d; }
 
 .announcement{margin-block:1rem;padding:.8rem 0;border-top:1px solid #b6a38a;color:#292e29;overflow-wrap:anywhere}.announcement h2{display:flex;align-items:center;gap:.6rem;font:600 1rem system-ui,sans-serif}.announcement strong,.announcement p{font-size:.8rem}.announcement button,.announcement a{background:transparent;border:0;padding:0;color:#525b49;text-decoration:underline;font-size:.8rem}
+
+.guidanceLabel{font-size:.7rem;letter-spacing:.12em;color:#525b49}.foundationRail{border-top:1px solid #b6a38a;margin:1rem 0;padding-top:.8rem}.foundationRail p,.foundationRail small{font-size:.75rem}.announcement .secondary{display:block;text-align:left;margin:.5rem 0;white-space:normal}
