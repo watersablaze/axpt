@@ -161,7 +161,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}
       {operational.length > 0 && <button type="button" className={composition.secondary} onClick={() => navigate("matters")}>Open in Matters</button>}
     </section>}
-    stageByPlace={{home:<KomaasHomeStage welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={matters} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
+    stageByPlace={{home:<KomaasHomeStage participantName={accountName} welcomeDismissed={welcomeDismissed} dismissWelcome={() => setWelcomeDismissed(true)} preview={nominationPreview} entries={matters} awareness={awareness} admittedCount={new Set(canonical.map(matter => matter.memberId)).size} onSelect={onSelect}/>,
       network:<KomaasNetworkStage entries={operational} referenceEntries={referenceEntries} selectedId={explicitEntry.id} onSelect={onSelect} creation={openMatter => <>
         {canOriginate && <a className={composition.primary} href="/french-ward/home?module=loe&amp;desk=admission&amp;prepare=1">Prepare institutional relationship</a>}
         {(saveCommercial || nominationPreview) && <CommercialPreparationDialog save={nominationPreview ? undefined : saveCommercial} preview={nominationPreview} />}

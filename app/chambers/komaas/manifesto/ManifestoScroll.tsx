@@ -191,7 +191,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
         <div className={styles.calmPetition}><div><small>Our collective intent</small><h3>This is not a competition.</h3><p>It is a <em>Calm Petition.</em></p></div><div><p>There is no need to hasten, compete for attention or measure your institution against another. Each institution is received in its own standing, with due regard for its circumstances and the space to express what it brings forward.</p><p>We invite you to approach this relationship with patience, clarity and confidence in the value of your contribution. The advancement of another institution need not come at the expense of your own.</p></div></div>
         <p className={styles.eyebrow}>Institutional onboarding</p><h3>The Passage Ahead</h3>
         <ol className={styles.passageAhead}><li><small>01 · Alignment</small><strong>Manifesto</strong><span>Encounter and acknowledge our foundational principles.</span></li><li><small>02 · Expression</small><strong>Letter of Expression</strong><span>Present your institutional and commercial particulars.</span></li><li><small>03 · Reception</small><strong>Submission confirmation</strong><span>Receive confirmation and guidance for continuing coordination.</span></li></ol>
-        <p>Participation does not guarantee a purchase, financing or commercial agreement.</p>
+        <p>Each commercial opportunity develops according to the readiness of the resources, the alignment of the participants and the agreements established between them.</p>
         <button type="button" onClick={() => setWelcomeEntered(true)}>Enter the Eco-Nommo Manifesto</button>
         <p className={styles.welcomeFooter}>Recognition · Alignment · Participation</p>
       </section>

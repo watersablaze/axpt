@@ -50,3 +50,5 @@
 /* Study 09.06 — consolidated material refinement */
 .orientation h1 { font:500 1.75rem/1.25 system-ui,sans-serif; letter-spacing:normal; }
 .orientation .subtitle,.foundation h2 { font:500 1rem/1.5 system-ui,sans-serif; }
+
+.orientation{background:#f0ece3;border:1px solid #b6a38a;border-top:3px solid #525b49;border-radius:2px;box-shadow:none;max-width:44rem}.orientation h1{font:500 clamp(1.5rem,3vw,1.9rem)/1.3 system-ui,sans-serif;letter-spacing:normal}.recognition{border-block:1px solid #b6a38a;padding:.75rem 0;margin:1rem 0}.orientation .participant{font-size:1.35rem;font-weight:600;margin:.2rem 0}.orientation .eyebrow{letter-spacing:.09em;text-transform:uppercase}.orientation button{background:#525b49;border-color:#525b49;border-radius:2px}.orientation button:disabled{background:#e4e8db;border-color:#9ca793;color:#465643}
