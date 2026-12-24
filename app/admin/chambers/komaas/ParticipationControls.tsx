@@ -44,7 +44,20 @@ export function ParticipationControls({ person, standing, canManage }: {
 
   return <>
     <p className={styles.standing} data-standing={standing}>{standing}</p>
-    {prepared && <p>Prepared for this session. Recording creates the participant’s access invitation.</p>}
+    <p>Displayed standing concerns personal access and participation records.</p>
+    {prepared && <section aria-label="Invitation preparation conditions">
+      <h4>Invitation preparation</h4>
+      <dl className={styles.document}>
+        <div><dt>Destination</dt><dd>Komaas Chamber</dd></div>
+        <div><dt>Current access standing</dt><dd>{standing}</dd></div>
+        <div><dt>Administrative availability</dt><dd>{canManage ? "Available" : "Unavailable"}</dd></div>
+        <div><dt>Invitation validity</dt><dd>Not disclosed by this interface</dd></div>
+        <div><dt>Authentication requirements</dt><dd>Not confirmed in this interface</dd></div>
+        <div><dt>PIN-free entrance</dt><dd>Integrated qualification pending</dd></div>
+        <div><dt>Returning access</dt><dd>Integrated qualification pending</dd></div>
+      </dl>
+      <p>Prepared for this session. Recording creates the participant’s access invitation. Correspondence dispatch is separate.</p>
+    </section>}
     <div className={styles.controls}>
       {canPrepare && !prepared && <button type="button" onClick={() => setPrepared(true)}>
         {renewable ? "Prepare renewal" : "Prepare invitation"}

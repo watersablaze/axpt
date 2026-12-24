@@ -61,15 +61,21 @@ export default async function KomaasAdminPage() {
   return <section className={styles.workspace}>
     <header className={styles.heading}>
       <Link href="/admin/chambers">← Chamber portfolio</Link>
-      <h1>Komaas Chamber</h1>
+      <h1>Komaas Administration</h1>
       <p>Komaas Group of Companies and French-Ward, Inc.</p>
+      <p>Institutional coordination and participation</p>
     </header>
     <nav className={styles.sectionNav} aria-label="Chamber management">
-      <a href="#participation">Participation</a><a href="#foundation">Foundation</a><a href="#review">Presentation review</a>
+      <a href="#participation">Foundational Participation</a>
+      <a href="#reception">Institutional Reception</a>
+      <a href="#invitations">Private Invitations</a>
+      <a href="#foundation">Foundation</a>
+      <a href="#review">Presentation Review</a>
     </nav>
     <section id="participation" className={styles.panel}>
       <h2>Foundational participation</h2>
-      <p>Prepare and record access here. Compose correspondence for a recorded invitation, or copy its entrance link.</p>
+      <p>Established personal participation under the governing institutional foundation.</p>
+      <p>Invitation standing is distinct from institutional standing. Preparation, recording and correspondence are separate administrative activities.</p>
       <ul className={styles.participants}>
         {participants.map(person => <li key={person.key}>
           <h3>{person.name}</h3>
@@ -78,6 +84,18 @@ export default async function KomaasAdminPage() {
           {person.correspondence && <InvitationComposer key={person.correspondence.invitationId} person={person.key} {...person.correspondence} />}
         </li>)}
       </ul>
+    </section>
+    <section id="reception" className={styles.panel}>
+      <h2>Institutional Reception</h2>
+      <p>Reception of institutional representatives through applicable nomination, foundational orientation, Expression and institutional review.</p>
+      <p>Continuing institutional participation and commercial qualification remain distinct from invitation issuance.</p>
+      <p>Representative reception integration is pending. This section does not represent a live onboarding register.</p>
+    </section>
+    <section id="invitations" className={styles.panel}>
+      <h2>Private Invitations</h2>
+      <p>Personal invitation preparation and correspondence are presently administered through Foundational Participation.</p>
+      <p>Invitation validity, PIN-free entrance and returning-access conditions require confirmation before the intended integrated entrance experience is represented as operational.</p>
+      <a className={styles.actionLink} href="#participation">Review personal participation</a>
     </section>
     <section id="foundation" className={styles.panel}>
       <h2>Institutional foundation</h2>
