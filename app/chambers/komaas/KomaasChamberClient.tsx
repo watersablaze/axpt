@@ -154,8 +154,8 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       ? undefined : accountName,
       chamberName:"Komaas Network",chamberKind:"Coordinating Chamber",representedInstitution:"Komaas Network",actorCapacityLabel:nominationPreview ? "Administrator draft preview" : "Institutional coordination",postureLabel:nominationPreview ? "PREVIEW" : loeMatters?.some(matter => matter.canNominate) || saveRoyalIntroduction || canOriginate ? "COORDINATION" : "READ ONLY"}}
     places={[{key:"home",label:"Home"},{key:"network",label:"Network"},{key:"matters",label:"Matters"}]}
-    directoryCompanion={navigate => <section className={composition.voice} aria-label="Chamber Voice">
-      <h2>Chamber Voice</h2>
+    directoryCompanion={navigate => <section className={composition.announcement} aria-label="Chamber Voice">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 9h5l10-5v16L8 15H3zM7 15l2 6h3l-2-6M21 8v8"/></svg> Chamber Voice</h2>
       <strong>{explicitEntry.actionHeading ?? (nominationPreview ? "Administrative preview" : "Recorded milestone")}</strong>
       <p>{operational.length ? explicitEntry.coordinationAction : "New relationships and recorded work will appear here."}</p>
       {frenchWardLoe && <a className={composition.secondary} href="/french-ward/home?module=loe">Open Letters of Expression</a>}

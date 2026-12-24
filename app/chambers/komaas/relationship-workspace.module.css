@@ -55,3 +55,5 @@
 .actions :is(button,a),.secondary { border-color:#898b72; background:#f5f1e7; color:#292e29; }
 .actions .primary,.primary,.actions a.primary,a.primary { background:#465248; border-color:#465248; color:#fff; }
 .card[data-selected=true] { border-color:#65765d; box-shadow:inset 3px 0 #65765d; }
+
+.announcement{margin-block:1rem;padding:.8rem 0;border-top:1px solid #b6a38a;color:#292e29;overflow-wrap:anywhere}.announcement h2{display:flex;align-items:center;gap:.6rem;font:600 1rem system-ui,sans-serif}.announcement strong,.announcement p{font-size:.8rem}.announcement button,.announcement a{background:transparent;border:0;padding:0;color:#525b49;text-decoration:underline;font-size:.8rem}

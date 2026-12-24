@@ -25,6 +25,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
   draftKey?: string;
   confirm?: (data: FormData) => Promise<void>;
 }) {
+  const [welcomeEntered, setWelcomeEntered] = useState(false);
   const [draft, setDraft] = useState<{ key: string; checked: number[] }>();
   const completeEdition = edition.movements.reduce((count, movement) => count + movement.principles.length, 0) === 9;
   const recipient = Boolean(confirm && draftKey && completeEdition);
@@ -137,7 +138,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       arrivals.disconnect();
       observer.disconnect();
     };
-  }, [readingKey]);
+  }, [readingKey, welcomeEntered]);
 
   useEffect(() => {
     if (!recipient || !draftKey) return;
@@ -179,6 +180,23 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
   }
 
   const activeTitle = sections.find(section => section.id === activeSection)?.title ?? "Opening";
+  if (recipient && welcome && !welcomeEntered) return (
+    <section className={styles.networkWelcome} aria-labelledby="network-welcome-title">
+        <div className={styles.welcomeHeader}><span>AXPT · Institutional onboarding</span><span>Komaas · French-Ward</span></div>
+        <p className={styles.eyebrow}>Private reception</p>
+        <div className={styles.recognition}><small>In recognition of</small><strong>{welcome.institution}</strong><span>Represented by {welcome.representative}</span></div>
+        <div className={styles.welcomeHero}><div><h2 id="network-welcome-title">We welcome you into a shared horizon.</h2><p>We honour the heritage your institution carries and the contribution it brings to our growing network.</p></div><LivingPillars /></div>
+        <p>Through Komaas and French-Ward, we are cultivating a coordinated foundation for the ethical commercialization of mineral resources — honouring the dignity of their origin, the responsibility of their stewardship and the enduring value of the relationships through which they enter the world.</p>
+        <p>This institutional onboarding introduces our foundational principles, provides the means to present your resources and commercial interests, and establishes the basis for continuing coordination within our network.</p>
+        <div className={styles.calmPetition}><div><small>Our collective intent</small><h3>This is not a competition.</h3><p>It is a <em>Calm Petition.</em></p></div><div><p>There is no need to hasten, compete for attention or measure your institution against another. Each institution is received in its own standing, with due regard for its circumstances and the space to express what it brings forward.</p><p>We invite you to approach this relationship with patience, clarity and confidence in the value of your contribution. The advancement of another institution need not come at the expense of your own.</p></div></div>
+        <p className={styles.eyebrow}>Institutional onboarding</p><h3>The Passage Ahead</h3>
+        <ol className={styles.passageAhead}><li><small>01 · Alignment</small><strong>Manifesto</strong><span>Encounter and acknowledge our foundational principles.</span></li><li><small>02 · Expression</small><strong>Letter of Expression</strong><span>Present your institutional and commercial particulars.</span></li><li><small>03 · Reception</small><strong>Submission confirmation</strong><span>Receive confirmation and guidance for continuing coordination.</span></li></ol>
+        <p>Participation does not guarantee a purchase, financing or commercial agreement.</p>
+        <button type="button" onClick={() => setWelcomeEntered(true)}>Enter the Eco-Nommo Manifesto</button>
+        <p className={styles.welcomeFooter}>Recognition · Alignment · Participation</p>
+      </section>
+  );
+
   return (
     <article className={styles.scroll}>
       <div className={styles.bar} onKeyDown={event => {
@@ -211,20 +229,6 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
           setResume(null);
         }}>Resume</button>
       </div>}
-      {recipient && welcome && <section className={styles.networkWelcome} aria-labelledby="network-welcome-title">
-        <div className={styles.welcomeHeader}><span>AXPT · Institutional onboarding</span><span>Komaas · French-Ward</span></div>
-        <p className={styles.eyebrow}>Private reception</p>
-        <div className={styles.recognition}><small>In recognition of</small><strong>{welcome.institution}</strong><span>Represented by {welcome.representative}</span></div>
-        <div className={styles.welcomeHero}><div><h2 id="network-welcome-title">We welcome you into a shared horizon.</h2><p>We honour the heritage your institution carries and the contribution it brings to our growing network.</p></div><LivingPillars /></div>
-        <p>Through Komaas and French-Ward, we are cultivating a coordinated foundation for the ethical commercialization of mineral resources — honouring the dignity of their origin, the responsibility of their stewardship and the enduring value of the relationships through which they enter the world.</p>
-        <p>This institutional onboarding introduces our foundational principles, provides the means to present your resources and commercial interests, and establishes the basis for continuing coordination within our network.</p>
-        <div className={styles.calmPetition}><div><small>Our collective intent</small><h3>This is not a competition.</h3><p>It is a <em>Calm Petition.</em></p></div><div><p>There is no need to hasten, compete for attention or measure your institution against another. Each institution is received in its own standing, with due regard for its circumstances and the space to express what it brings forward.</p><p>We invite you to approach this relationship with patience, clarity and confidence in the value of your contribution. The advancement of another institution need not come at the expense of your own.</p></div></div>
-        <p className={styles.eyebrow}>Institutional onboarding</p><h3>The Passage Ahead</h3>
-        <ol className={styles.passageAhead}><li><small>01 · Alignment</small><strong>Manifesto</strong><span>Encounter and acknowledge our foundational principles.</span></li><li><small>02 · Expression</small><strong>Letter of Expression</strong><span>Present your institutional and commercial particulars.</span></li><li><small>03 · Reception</small><strong>Submission confirmation</strong><span>Receive confirmation and guidance for continuing coordination.</span></li></ol>
-        <p>Participation does not guarantee a purchase, financing or commercial agreement.</p>
-        <a href="#manifesto-cover">Enter the Eco-Nommo Manifesto</a>
-        <p className={styles.welcomeFooter}>Recognition · Alignment · Participation</p>
-      </section>}
       <header id="manifesto-cover" className={styles.hero} data-living-line>
         <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
         {welcome && <p className={styles.welcomeIdentity}>Prepared for <strong>{welcome.representative}</strong><br />{welcome.institution}</p>}
