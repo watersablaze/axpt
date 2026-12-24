@@ -8,8 +8,9 @@ const sky = [[8,42],[18.5,29],[29,35],[39.5,18],[50,25],[60.5,13],[71,21],[81.5,
 const links = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[0,3],[1,4],[3,6],[4,7],[6,8]];
 const heights = [23,27,31,35,39,43,47,51,55];
 
-export function LivingPillars({ movement = false, acknowledged = [] }: {
+export function LivingPillars({ movement = false, acknowledged = [], selection }: {
   movement?: boolean;
+  selection?: readonly number[];
   acknowledged?: readonly number[];
 }) {
   const id = useId();
@@ -18,7 +19,7 @@ export function LivingPillars({ movement = false, acknowledged = [] }: {
     <g stroke="#a5a58d" strokeWidth=".24" opacity=".8">{links.map(([a,b]) => <line key={`${a}-${b}`} x1={sky[a][0]} y1={sky[a][1]} x2={sky[b][0]} y2={sky[b][1]}/>)}</g>
     {sky.map(([x,y],i) => <circle key={i} cx={x} cy={y} r=".65" fill={acknowledged.includes(i+1) ? "#d4c6b0" : "#898b72"}/>)}
     <path d="M4 69 H96" stroke="#b6a38a" strokeWidth=".3"/>
-    {heights.map((h,i) => { const x=8+i*10.5; const y=69-h*.65; return <g key={i} opacity={acknowledged.includes(i+1) ? 1 : .65}><rect x={x-1.1} y={y} width="2.2" height={69-y} fill={`url(#${id}-mineral)`}/><rect x={x-1.9} y={y-.6} width="3.8" height=".7" fill="#898b72"/><text x={x} y="75" textAnchor="middle" fontSize="2.5" fill="currentColor">{["I","II","III","IV","V","VI","VII","VIII","IX"][i]}</text></g>; })}
+    {heights.map((h,i) => { if (selection && !selection.includes(i+1)) return null; const x=8+i*10.5; const y=69-h*.65; return <g key={i} opacity={acknowledged.includes(i+1) ? 1 : .65}><rect x={x-1.1} y={y} width="2.2" height={69-y} fill={`url(#${id}-mineral)`}/><rect x={x-1.9} y={y-.6} width="3.8" height=".7" fill="#898b72"/><text x={x} y="75" textAnchor="middle" fontSize="2.5" fill="currentColor">{["I","II","III","IV","V","VI","VII","VIII","IX"][i]}</text></g>; })}
   </svg>;
 }
 
@@ -46,9 +47,10 @@ type Receipt = {
   submittedAt?: number | null;
 };
 
-export function ExpressionReceipt({ receipt, justSubmitted = false }: {
+export function ExpressionReceipt({ receipt, justSubmitted = false, onContinue }: {
   receipt: Receipt;
   justSubmitted?: boolean;
+  onContinue?: () => void;
 }) {
   const [animate, setAnimate] = useState(false);
 
@@ -67,7 +69,8 @@ export function ExpressionReceipt({ receipt, justSubmitted = false }: {
   return (
     <section className={styles.receipt} aria-labelledby="ecn-receipt-title">
       <div className={styles.receiptInner}>
-        <p className={styles.signature}>Eco—Nommo · Komaas × French-Ward</p>
+        <header className={styles.receiptHeader}>Komaas · French-Ward <span>03 / Institutional reception</span></header>
+        <p className={styles.signature}>Institutional reception · Submission confirmation</p>
         <svg className={animate ? styles.animatedSeal : styles.seal} aria-hidden="true" viewBox="0 0 100 100">
           <path className={styles.ring} pathLength="1" d="M 26.2 77 A 36 36 0 1 1 80.4 69.3" />
           <path className={styles.ring} pathLength="1" d="M 76.1 74.8 A 36 36 0 0 1 34.1 82.3" />
@@ -78,7 +81,8 @@ export function ExpressionReceipt({ receipt, justSubmitted = false }: {
           <path className={styles.check} pathLength="1" d="m 35 51 11 11 21 -23" />
         </svg>
         <h1 id="ecn-receipt-title">Your Expression has been received.</h1>
-        <p className={styles.welcome}>We recognize your expression of intention and welcome the opportunity to explore meaningful relations founded upon integrity, reciprocity and shared purpose.</p>
+        <p className={styles.welcome}>We honour the contribution your institution brings forward and welcome the continuing development of our relationship.</p>
+        <h2 className={styles.recordTitle}>Record of Expression</h2>
         <dl className={styles.register}>
           <div><dt>Institution</dt><dd>{receipt.institution}</dd></div>
           {receipt.submittedAt != null && <div><dt>Reception date</dt><dd>
@@ -91,6 +95,9 @@ export function ExpressionReceipt({ receipt, justSubmitted = false }: {
           <div><dt>Submitted by</dt><dd>{receipt.submittedBy}</dd></div>
         </dl>
         <p className={styles.fine}>Your Expression does not constitute institutional membership, commercial acceptance or contractual commitment.</p>
+        <h2>Our relationship continues.</h2>
+        <p>Your Expression will inform the continuing coordination of your institution’s resources and commercial intentions through Komaas and French-Ward.</p>
+        {onContinue ? <button type="button" className={styles.orientationButton} onClick={onContinue}>Enter your Institutional Relationship</button> : <p className={styles.fine}>Further communication will guide the development of this relationship.</p>}
       </div>
     </section>
   );

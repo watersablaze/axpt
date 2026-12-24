@@ -102,3 +102,18 @@
 .receipt h1,.thresholdContent h1 { font:400 2rem/1.2 Georgia,serif; }
 .receipt .check,.receipt .ring { stroke:#525b49; }
 .receipt .register { border-color:#b6a38a; }
+
+/* Study 09: reception and continuing relationship orientation. */
+.receipt { background: #f0ece3; padding: 1rem; }
+.receiptInner { background: linear-gradient(125deg,#a7b39d,#d5ddc9 48%,#eeeddf); border:1px solid #a5ad99; padding:clamp(1rem,4vw,2.5rem); box-sizing:border-box; }
+.receiptHeader { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; background:#292e29; color:#f0ece3; padding:1rem; font-size:.8rem; }
+.receipt h1 { font:500 clamp(1.5rem,3vw,2rem)/1.25 system-ui,sans-serif; }
+.receipt h2 { font:500 1.2rem/1.4 system-ui,sans-serif; }
+.receipt .welcome { font:400 1rem/1.65 system-ui,sans-serif; }
+.receipt .register { background:#f5f1e7; padding:.5rem; margin-top:.5rem; }
+.recordTitle { text-align:start; margin-bottom:0; }
+.orientationButton { background:#292e29; color:#f0ece3; border:1px solid #292e29; border-radius:.35rem; padding:.8rem 1rem; font:inherit; cursor:pointer; }
+.orientationButton:focus-visible { outline:2px solid #525b49; outline-offset:3px; }
+.orientation { background:#f5f1e7; border:1px solid #b6a38a; margin-top:1.5rem; padding:clamp(1rem,3vw,2rem); text-align:start; line-height:1.65; }
+.chamberArt { display:block; width:min(100%,22rem); margin:1rem auto; color:#65765d; }
+.orientation li { padding:.3rem 0; }

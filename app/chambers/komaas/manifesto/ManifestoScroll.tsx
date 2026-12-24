@@ -33,7 +33,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
   const [activeSection, setActiveSection] = useState("");
   const [readingProgress, setReadingProgress] = useState(0);
   const [navigationOpen, setNavigationOpen] = useState(false);
-  const scroll = useRef<HTMLElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const navigationToggle = useRef<HTMLButtonElement>(null);
   const [resume, setResume] = useState<{ id: string; offset: number } | null>(null);
   const sections = useMemo(() => [
@@ -57,7 +57,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
     if (!article) return;
     const anchors = Array.from(article.querySelectorAll<HTMLElement>("[data-reading-anchor]"));
     const reverseAnchors = [...anchors].reverse();
-    const readingLine = () => window.innerHeight * 0.3;
+    const readingLine = () => article.getBoundingClientRect().top + article.clientHeight * 0.3;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fields = Array.from(article.querySelectorAll<HTMLElement>("[data-living-line]"));
     const arrivals = new IntersectionObserver(entries => {
@@ -66,7 +66,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
         if (!reducedMotion.matches) entry.target.setAttribute("data-arriving", "");
         arrivals.unobserve(entry.target);
       }
-    }, { rootMargin: "0px 0px -22% 0px" });
+    }, { root: article, rootMargin: "0px 0px -22% 0px" });
     anchors.forEach(anchor => arrivals.observe(anchor));
     let frame = 0;
     let measured = false;
@@ -85,9 +85,8 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       frame = 0;
       measured = true;
       const line = readingLine();
-      const bounds = article!.getBoundingClientRect();
       const progress = Math.round(100 * Math.max(0, Math.min(1,
-        -bounds.top / Math.max(1, bounds.height - window.innerHeight))));
+        article!.scrollTop / Math.max(1, article!.scrollHeight - article!.clientHeight))));
       const current = progress === 100 ? anchors.at(-1)
         : reverseAnchors.find(anchor => anchor.getBoundingClientRect().top <= line);
       for (const field of fields) {
@@ -122,7 +121,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       update();
     });
     reducedMotion.addEventListener("change", scheduleUpdate);
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    article.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
     window.addEventListener("pagehide", savePosition);
     const observer = new ResizeObserver(scheduleUpdate);
@@ -131,7 +130,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       window.cancelAnimationFrame(restore);
       window.cancelAnimationFrame(frame);
       savePosition();
-      window.removeEventListener("scroll", scheduleUpdate);
+      article.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
       window.removeEventListener("pagehide", savePosition);
       reducedMotion.removeEventListener("change", scheduleUpdate);
@@ -168,9 +167,10 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
       : <h2>{section.title.replace(/^[IVX]+\. /, "")}</h2>;
     return <section id={id} tabIndex={-1} data-reading-anchor data-living-line={field ? "" : undefined}
       className={`${styles.passage} ${kind}`}>
-      {field && <div className={styles.livingLine}><LivingPillars movement acknowledged={checked.map(index => index + 1)} /></div>}
+      {field && <div className={styles.livingLine}><LivingPillars movement selection={field === 1 ? [1,2,3,4] : [5,6,7,8,9]} acknowledged={checked.map(index => index + 1)} /></div>}
       <div className={styles.chapter}>
         <span className={styles.ordinal} aria-hidden="true">{ordinal}</span>
+        {id.startsWith("principle-") && <svg className={styles.principlePillar} viewBox="0 0 24 64" aria-hidden="true"><rect x="9" y={44-Number(id.slice(10))*3} width="6" height={12+Number(id.slice(10))*3} fill="#898b72"/><path d={`M5 ${44-Number(id.slice(10))*3}H19 M5 56H19`} stroke="#525b49"/></svg>}
         {heading}
         {section.subtitle && <p className={styles.subtitle}>{section.subtitle}</p>}
       </div>
@@ -180,7 +180,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
 
   const activeTitle = sections.find(section => section.id === activeSection)?.title ?? "Opening";
   return (
-    <article className={styles.scroll} ref={scroll}>
+    <article className={styles.scroll}>
       <div className={styles.bar} onKeyDown={event => {
         if (event.key === "Escape" && navigationOpen) {
           setNavigationOpen(false);
@@ -188,6 +188,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
         }
       }}>
         <strong>ECO—NOMMO / 01</strong>
+        <span className={styles.stage}>01 Alignment · 02 Expression · 03 Reception</span>
         <span className={styles.where}>{activeTitle}</span>
         <button type="button" ref={navigationToggle} aria-expanded={navigationOpen} aria-controls="manifesto-contents"
           onClick={() => setNavigationOpen(open => !open)}>Index</button>
@@ -195,27 +196,34 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
         <nav id="manifesto-contents" aria-label="Manifesto contents" hidden={!navigationOpen} className={styles.index}>
           {sections.map(section => <a key={section.id} href={`#${section.id}`}
             aria-current={activeSection === section.id ? "location" : undefined}
-            onClick={() => setNavigationOpen(false)}>{section.title}</a>)}
+            onClick={() => setNavigationOpen(false)}>{section.title}{section.id.startsWith("principle-") && checked.includes(Number(section.id.slice(10)) - 1) && <span aria-label="Acknowledged in draft"> ✓</span>}</a>)}
         </nav>
       </div>
+      <div className={styles.readingPane} ref={scroll} tabIndex={0} aria-label="Manifesto reading folio">
       {resume && <div className={styles.resume}>Resume your previous reading position?
         <button type="button" onClick={() => {
           const anchor = document.getElementById(resume.id);
           if (anchor) {
             anchor.focus({ preventScroll: true });
-            window.scrollBy({ top: anchor.getBoundingClientRect().top + resume.offset - window.innerHeight * 0.3 });
+            const pane = scroll.current;
+            if (pane) pane.scrollBy({ top: anchor.getBoundingClientRect().top + resume.offset - pane.getBoundingClientRect().top - pane.clientHeight * 0.3 });
           }
           setResume(null);
         }}>Resume</button>
       </div>}
       {recipient && welcome && <section className={styles.networkWelcome} aria-labelledby="network-welcome-title">
-        <p className={styles.eyebrow}>Komaas · French-Ward / Institutional reception</p>
-        <h2 id="network-welcome-title">Welcome to the Network.</h2>
-        <p><strong>{welcome.institution}</strong><br />{welcome.representative}</p>
-        <p>Your institution is received into a framework for responsible commercialization and continuing institutional coordination.</p>
-        <ol><li><strong>Foundation.</strong> Receive and acknowledge our shared principles.</li><li><strong>Expression.</strong> Present your mineral resources, supply capabilities and commercial intentions.</li><li><strong>Coordination.</strong> Your particulars are reviewed individually to establish appropriate next steps.</li></ol>
+        <div className={styles.welcomeHeader}><span>AXPT · Institutional onboarding</span><span>Komaas · French-Ward</span></div>
+        <p className={styles.eyebrow}>Private reception</p>
+        <div className={styles.recognition}><small>In recognition of</small><strong>{welcome.institution}</strong><span>Represented by {welcome.representative}</span></div>
+        <div className={styles.welcomeHero}><div><h2 id="network-welcome-title">We welcome you into a shared horizon.</h2><p>We honour the heritage your institution carries and the contribution it brings to our growing network.</p></div><LivingPillars /></div>
+        <p>Through Komaas and French-Ward, we are cultivating a coordinated foundation for the ethical commercialization of mineral resources — honouring the dignity of their origin, the responsibility of their stewardship and the enduring value of the relationships through which they enter the world.</p>
+        <p>This institutional onboarding introduces our foundational principles, provides the means to present your resources and commercial interests, and establishes the basis for continuing coordination within our network.</p>
+        <div className={styles.calmPetition}><div><small>Our collective intent</small><h3>This is not a competition.</h3><p>It is a <em>Calm Petition.</em></p></div><div><p>There is no need to hasten, compete for attention or measure your institution against another. Each institution is received in its own standing, with due regard for its circumstances and the space to express what it brings forward.</p><p>We invite you to approach this relationship with patience, clarity and confidence in the value of your contribution. The advancement of another institution need not come at the expense of your own.</p></div></div>
+        <p className={styles.eyebrow}>Institutional onboarding</p><h3>The Passage Ahead</h3>
+        <ol className={styles.passageAhead}><li><small>01 · Alignment</small><strong>Manifesto</strong><span>Encounter and acknowledge our foundational principles.</span></li><li><small>02 · Expression</small><strong>Letter of Expression</strong><span>Present your institutional and commercial particulars.</span></li><li><small>03 · Reception</small><strong>Submission confirmation</strong><span>Receive confirmation and guidance for continuing coordination.</span></li></ol>
         <p>Participation does not guarantee a purchase, financing or commercial agreement.</p>
-        <a href="#manifesto-cover">Receive the Foundational Manifesto</a>
+        <a href="#manifesto-cover">Enter the Eco-Nommo Manifesto</a>
+        <p className={styles.welcomeFooter}>Recognition · Alignment · Participation</p>
       </section>}
       <header id="manifesto-cover" className={styles.hero} data-living-line>
         <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
@@ -265,6 +273,8 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome }:
           </div>
         </section>}
       </form>
+      </div>
+      {recipient && <footer className={styles.readingStatus}><span>Foundational acknowledgement · draft</span><strong>{checked.length} / 9</strong><progress aria-label="Draft acknowledgements" value={checked.length} max={9} /></footer>}
     </article>
   );
 }

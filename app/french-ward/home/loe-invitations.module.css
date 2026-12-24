@@ -69,3 +69,10 @@
 .detail,.creation { background:#f0ece3; color:#292e29; }
 .root .primary { background:#525b49; border-color:#525b49; }
 .root button[aria-pressed="true"] { background:#d4c6b0; color:#292e29; }
+
+/* Study 09.06 — consolidated material refinement */
+.root,.queue,.preview { background:#e6e0d4; color:#343832; }
+.root :is(h2,h3,p,dt,dd,span,strong,summary) { color:#343832; }
+.root button { background:#f0ece3; border-color:#898b72; color:#343832; }
+.root .primary { color:#fff; }
+.creation :is(input,select),.correspondence :is(input,textarea) { border-color:#898b72; color:#343832; }

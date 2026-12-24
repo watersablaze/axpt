@@ -48,3 +48,10 @@
 /* Study 09 */
 .card,.dialog,.recordBlock { background:#f0ece3; color:#292e29; border-color:#b6a38a; }
 .toolbar h2 { color:#292e29; font:400 1.5rem Georgia,serif; }
+
+/* Study 09.06 — consolidated material refinement */
+.toolbar h2,.voice h2 { font:550 1.25rem/1.35 system-ui,sans-serif; }
+.meta,.card p,.particulars dt { color:#525b49; }
+.actions :is(button,a),.secondary { border-color:#898b72; background:#f5f1e7; color:#292e29; }
+.actions .primary,.primary,.actions a.primary,a.primary { background:#465248; border-color:#465248; color:#fff; }
+.card[data-selected=true] { border-color:#65765d; box-shadow:inset 3px 0 #65765d; }

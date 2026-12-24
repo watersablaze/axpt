@@ -46,3 +46,7 @@
 /* Study 09 */
 .orientation { background:#f0ece3; color:#292e29; border-color:#b6a38a; box-shadow:none; }
 .orientation h1 { font-size:2rem; color:#292e29; }
+
+/* Study 09.06 — consolidated material refinement */
+.orientation h1 { font:500 1.75rem/1.25 system-ui,sans-serif; letter-spacing:normal; }
+.orientation .subtitle,.foundation h2 { font:500 1rem/1.5 system-ui,sans-serif; }
