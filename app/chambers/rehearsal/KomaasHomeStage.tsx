@@ -11,7 +11,7 @@ export function KomaasHomeStage({
 }: { onSelect: (id: string) => void; entries?: readonly KomaasNetworkEntry[]; admittedCount?: number; welcomeDismissed?: boolean; dismissWelcome?: () => void; preview?: boolean; participantName?: string; awareness?: readonly {label: string; ids: readonly string[]}[] }) {
   const navigate = useChamberNavigation();
   const [stage,setStage] = useState(0);
-  const stages = [["Introduction","Introduce the institution","Provide its name, representative’s full name and email through the established coordination channel."],["Reception","Private reception","Institutional administration prepares a private invitation."],["Alignment","Encounter our foundations","The representative reads the Eco-Nommo Manifesto and acknowledges its nine principles."],["Expression","Present resources and intentions","The Letter of Expression presents minerals, supply capacity, documentation and intentions for institutional review."],["Relationship","Develop commercial readiness","Continuing correspondence, documentary review and commercial alignment proceed within applicable authority."],["Trade","Advance toward responsible trade","Qualified and authorized undertakings may proceed through the institution’s Commercial Chamber."]];
+  const stages = [["Introduction","Introduce an institution","Provide French-Ward with the institution’s name, its representative’s full name and email address.","King Komana · Komaas"],["Reception","Private institutional invitation","French-Ward prepares and issues a private invitation to the recognized representative.","French-Ward"],["Alignment","Foundational alignment","The representative reads the Eco-Nommo Manifesto and acknowledges its nine principles.","Institutional representative"],["Expression","Present mineral resources","The representative completes the Letter of Expression, presenting minerals, supply capacity, documentation and commercial intentions.","Institutional representative"],["Relationship","Develop the institutional relationship","Komaas and French-Ward coordinate review, clarify outstanding particulars and support continuing commercial preparation.","Komaas · French-Ward"],["Trade","Advance into trade","French-Ward coordinates suitable commercial opportunities with legitimate counterparts. Once qualifications, agreements and authorizations are established, the undertaking may proceed through the institution’s Commercial Chamber.","Participating institutions · French-Ward"]];
 
   function open(id: string, place: string) {
     onSelect(id);
@@ -29,17 +29,19 @@ export function KomaasHomeStage({
       </>}
     </section>
     <section className={styles.homeLinks} aria-label="Continuing coordination">
-      <div><h3>Your network</h3><p>Institutions and continuing relationships.</p><button type="button" onClick={()=>navigate?.("network")}>Open Network</button></div>
-      <div><h3>Institutional matters</h3><p>Correspondence and coordination.</p><button type="button" onClick={()=>navigate?.("matters")}>Open Matters</button></div>
+      <div><h3>Your Network</h3><p>Institutions and continuing relationships.</p><button type="button" onClick={()=>navigate?.("network")}>View your network</button></div>
+      <div><h3>Institutional Matters</h3><p>Correspondence and coordination.</p><button type="button" onClick={()=>navigate?.("matters")}>View institutional matters</button></div>
     </section>
     <section id="institutional-passage" className={styles.passageHome} aria-label="Guiding your network">
-      <p className={styles.eyebrow}>GUIDING YOUR NETWORK</p><h3>The institutional passage</h3>
+      <p className={styles.eyebrow}>GUIDING YOUR NETWORK</p><h3>From institutional introduction to trade</h3>
+      <p>Follow the six stages below to understand how institutions within your network are received and how their mineral resources advance toward trade.</p>
+      <p><strong>Select each numbered stage</strong> to review the process and the responsibilities involved.</p>
       <div className={styles.stageRail}>{stages.map(([label],i)=><button key={label} type="button" aria-pressed={stage===i} onClick={()=>setStage(i)}><span>{String(i+1).padStart(2,"0")}</span>{label}</button>)}</div>
-      <div className={styles.stageDetail} aria-live="polite"><strong>{String(stage+1).padStart(2,"0")} · {stages[stage][1]}</strong><p>{stages[stage][2]}</p></div>
-      <p className={styles.orientationNote}>Each opportunity develops according to readiness, alignment and agreed arrangements. This is guidance, not a record of commercial progress or authority.</p>
+      <div className={styles.stageDetail} aria-live="polite"><strong>{String(stage+1).padStart(2,"0")} · {stages[stage][1]}</strong><p>{stages[stage][2]}</p><p><small>RESPONSIBILITY</small><br/>{stages[stage][3]}</p><div style={{display:"flex",justifyContent:"space-between",gap:"1rem"}}><button type="button" disabled={stage===0} onClick={()=>setStage(stage-1)}>Previous stage</button><button type="button" disabled={stage===5} onClick={()=>setStage(stage+1)}>Next stage →</button></div></div>
+      <p className={styles.orientationNote}>Each commercial opportunity develops according to the readiness of the resources, the alignment of the participants and the agreements established between them. This is guidance, not a record of commercial progress or authority.</p>
     </section>
     <header className={composition.toolbar} aria-label="Komaas coordination overview">
-      <h2>Commercial activity</h2>
+      <h2>Commercial Activity</h2>
       <div className={composition.meta} aria-label="Continuing network totals">
         <span>{preview ? "Administrative preview · Example relationships" : `${companies.length} active institutional matters · ${admittedCount} admitted for coordination`}</span>
       </div>
