@@ -1,17 +1,9 @@
+import type { InstitutionalRelationshipProjectionInput } from "@/domains/institutions/french-ward/commercial/loe/institutionalRelationshipProjection";
 import styles from './InstitutionalRelationship.module.css';
 
 export type CapabilityStanding = 'dormant' | 'qualification' | 'activated';
-export type InstitutionalRelationshipProperties = {
-  institution: string;
-  membershipStanding: string | null;
-  institutionalQualification: string | null;
-  representative: { name: string; capacity: string } | null;
-  foundationalRecognition: { edition: string; acknowledged: number } | null;
-  expressions: readonly { reference: string; standing: string; submittedBy: string }[] | null;
-  correspondence: readonly string[] | null;
-  commercialPreparation: readonly string[] | null;
-  chamberStanding: CapabilityStanding | null;
-};
+export type InstitutionalRelationshipProperties =
+  InstitutionalRelationshipProjectionInput;
 const labels = { dormant: 'Dormant', qualification: 'In qualification', activated: 'Activated' } as const;
 export function ConditionalCapability({ standing }: { standing: CapabilityStanding | null }) {
   return <div className={styles.capability} data-standing={standing ?? 'unconfirmed'}>
