@@ -71,6 +71,7 @@ export default async function KomaasChamberPage({searchParams}:{searchParams:Pro
 
   if (foundation.orientationRequired && invitationId && agreementSha256) {
     return <FoundationalOrientation
+      participantName={principal.displayName?.trim() || undefined}
       agreementSha256={agreementSha256}
       invitationId={invitationId}
       nominationAcknowledgment={Boolean(consent)}
