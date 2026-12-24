@@ -125,7 +125,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
       }[passage],
     };
   });
-  const operational = relationships.filter(item => nominationPreview || introductions[item.id] ||
+  const operational = relationships.filter(item => introductions[item.id] ||
     preparationByEntry.has(item.id) || item.id.startsWith("member:") || byEntry.get(item.id)?.receipts?.length);
   const referenceEntries = relationships.filter(item => !operational.includes(item));
   const matters = operational.filter(item => item.kind === "ASSET_GROUP" &&
@@ -174,7 +174,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
             onReturn={close} onOpen={id => { close(); openMatter(id); }} />}
         </RelationshipDialog>}
       </>}/>,matters:<>
-      {!nominationPreview && !matters.length && !referenceOpened ?
+      {!operational.length && !referenceOpened ?
         <section className={composition.voice}><h2>No active matters</h2><p>Start a relationship or open an existing record in Network.</p>
           {frenchWardLoe && <a href="/french-ward/home?module=loe">Open Letters of Expression</a>}</section> :
       <KomaasMattersStage entries={matterEntries} key={explicitEntry.id} selectedId={explicitEntry.id} onSelect={onSelect}
@@ -224,7 +224,7 @@ export default function KomaasChamberClient({ loeMatters = null, nominationPrevi
           save={saveContribution}
         />}
     </>}}
-    contextByPlace={{network:<KomaasNetworkInspector entry={explicitEntry}/>,matters:<KomaasNetworkInspector entry={explicitEntry}/>}}
+    contextByPlace={{network:operational.length ? <KomaasNetworkInspector entry={explicitEntry}/> : null,matters:operational.length || referenceOpened ? <KomaasNetworkInspector entry={explicitEntry}/> : null}}
     inspectorPlaces={["network","matters"]}
   /></div>;
 }
