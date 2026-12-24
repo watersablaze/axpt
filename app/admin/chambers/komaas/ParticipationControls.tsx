@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { KOMAAS_INVITATION_VALIDITY_DAYS } from "@/domains/instruments/access/komaasInvitationValidity";
 import { useRouter } from "next/navigation";
 import styles from "../chambers.module.css";
 
@@ -52,7 +53,7 @@ export function ParticipationControls({ person, standing, canManage }: {
         <div><dt>Destination</dt><dd>Komaas Chamber</dd></div>
         <div><dt>Current access standing</dt><dd>{standing}</dd></div>
         <div><dt>Administrative availability</dt><dd>{canManage ? "Available" : "Unavailable"}</dd></div>
-        <div><dt>Invitation validity</dt><dd>Not disclosed by this interface</dd></div>
+        <div><dt>Invitation validity</dt><dd>{KOMAAS_INVITATION_VALIDITY_DAYS} days from recording.</dd></div>
         <div><dt>Authentication requirements</dt><dd>Not confirmed in this interface</dd></div>
         <div><dt>PIN-free entrance</dt><dd>Integrated qualification pending</dd></div>
         <div><dt>Participation continuity</dt><dd>Valid acknowledged participation may continue beyond invitation expiration, subject to the governing agreement and applicable access conditions.</dd></div>

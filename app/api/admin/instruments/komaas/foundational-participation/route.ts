@@ -1,3 +1,4 @@
+import { KOMAAS_INVITATION_VALIDITY_MS } from "@/domains/instruments/access/komaasInvitationValidity";
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@/infrastructure/db/prisma';
 import { getPrincipal } from '@/domains/auth/getPrincipal';
@@ -39,7 +40,7 @@ export async function POST(request:Request):Promise<Response> {
         eventType:action==='INVITE'?KOMAAS_FOUNDATIONAL.invited:KOMAAS_FOUNDATIONAL.revoked,
         eventVersion:1,occurredAt:now,
         payload: action==='INVITE' ? {invitationId:eventId,userId:target.id,email:target.email,scope:KOMAAS_FOUNDATIONAL.scope,
-          reference:KOMAAS_FOUNDATIONAL.reference,agreementSha256:pin,issuedAt:now.toISOString(),expiresAt:new Date(now.getTime()+7*86400000).toISOString()}
+          reference:KOMAAS_FOUNDATIONAL.reference,agreementSha256:pin,issuedAt:now.toISOString(),expiresAt:new Date(now.getTime()+KOMAAS_INVITATION_VALIDITY_MS).toISOString()}
           : {userId:target.id,reason:'ADMINISTRATIVE_REVOCATION'},
         metadata:{actorUserId:principal.userId,source:'komaas.foundational-participation'},
       }});
