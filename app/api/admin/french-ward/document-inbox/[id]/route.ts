@@ -4,31 +4,45 @@ import { uuid } from "@/domains/institutions/french-ward/document-drop/contract"
 import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
 import { lockOperator } from "@/domains/institutions/french-ward/document-drop/intake-context";
 import { resolveFrenchWardReceipt } from "@/domains/security/document-inspection/registration";
+import { assertSameReceipt } from "@/domains/security/document-inspection/contract";
 import { inspectionAllowsRetrieval } from "@/domains/security/document-inspection/retrieval";
+import { verifiedAttachment } from "@/domains/security/document-inspection/verified-attachment";
 export const runtime="nodejs";
 export const maxDuration=300;
-export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){
+export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){
   const fail=()=>new Response(null,{status:404,headers:noStore});
-  const actor=await operator();if(!actor)return fail();
-  const {id}=await params;if(!uuid.test(id))return fail();
   try{
-    const file=await prisma.$transaction(async tx=>{
+    const actor=await operator();if(!actor)return fail();
+    const {id}=await params;if(!uuid.test(id))return fail();
+    const selected=await prisma.$transaction(async tx=>{
       await lockOperator(tx,actor);
       const scopedFile=await tx.frenchWardDropFile.findFirst({where:{id,receivedAt:{not:null},grant:{is:{receptionScope:"FRENCH_WARD"}}}});
       if(!scopedFile)return null;
       const receipt=await resolveFrenchWardReceipt(tx,id);
       if(!await inspectionAllowsRetrieval(tx,receipt))return null;
-      return scopedFile;
+      return {receipt,originalName:scopedFile.originalName};
     });
-    if(!file)return fail();
-    const blob=await get(file.storageKey,{access:"private",useCache:false});
-    if(!blob||blob.statusCode!==200)return fail();
-    if(blob.blob.size!==file.byteLength||blob.blob.contentType!==file.mediaType||blob.blob.etag!==file.etag){
-      await blob.stream.cancel();return fail();
-    }
-    const encoded=encodeURIComponent(file.originalName).replace(/['()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());
-    return new Response(blob.stream,{headers:{...noStore,"Content-Type":"application/octet-stream",
-      "Content-Disposition":"attachment; filename*=UTF-8''"+encoded,"Content-Length":String(file.byteLength),
-      "Content-Security-Policy":"default-src 'none'; sandbox","X-Frame-Options":"DENY"}});
+    if(!selected)return fail();
+    const {receipt,originalName}=selected;
+    const encoded=encodeURIComponent(originalName).replace(/['()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());
+    const stream=await verifiedAttachment(receipt,get,async()=>{
+      const current=await operator();
+      if(!current||current.userId!==actor.userId||current.sessionId!==actor.sessionId)return false;
+      return prisma.$transaction(async tx=>{
+        await lockOperator(tx,current);
+        const scopedFile=await tx.frenchWardDropFile.findFirst({
+          where:{id,receivedAt:{not:null},grant:{is:{receptionScope:"FRENCH_WARD"}}}
+        });
+        if(!scopedFile)return false;
+        const latest=await resolveFrenchWardReceipt(tx,id);
+        assertSameReceipt(receipt,latest);
+        return inspectionAllowsRetrieval(tx,latest);
+      });
+    },request.signal);
+    try{
+      return new Response(stream,{headers:{...noStore,"Content-Type":"application/octet-stream",
+        "Content-Disposition":"attachment; filename*=UTF-8''"+encoded,"Content-Length":String(receipt.byteLength),
+        "Content-Security-Policy":"default-src 'none'; sandbox","X-Frame-Options":"DENY"}});
+    }catch(error){await stream.cancel().catch(()=>{});throw error;}
   }catch{return fail();}
 }

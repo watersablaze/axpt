@@ -16,7 +16,7 @@ export function checkSignedUrl(url:string,expectedHost:string,key:string):URL {
 }
 // Call from a private worker only; signer is on AXPT control plane. No bearer
 // storage credential is accepted, redirected, persisted or logged here.
-export async function inspectClaim(receipt:Receipt,url:string,expectedHost:string,expiresAt:Date,scan:Scan,fetcher:Fetcher=fetch):Promise<Outcome>{
+export async function inspectClaim(receipt:Receipt,url:string,expectedHost:string,expiresAt:Date,validUntil:number,scan:Scan,fetcher:Fetcher=fetch):Promise<Outcome>{
  validateReceipt(receipt);
  let dir:string|undefined;
  const time=Math.min(540_000,expiresAt.getTime()-Date.now()-15_000);
@@ -24,8 +24,12 @@ export async function inspectClaim(receipt:Receipt,url:string,expectedHost:strin
  const stop=AbortSignal.timeout(time);
  try {
   const validated=checkSignedUrl(url,expectedHost,receipt.storageKey);
-  const signedExpiry=Number(validated.searchParams.get('vercel-blob-valid-until'));
-  if(!Number.isSafeInteger(signedExpiry)||signedExpiry<=Date.now()||signedExpiry>expiresAt.getTime())throw Error('Invalid signed read expiry');
+  const now=Date.now();
+  if(!Number.isSafeInteger(validUntil)||
+     validUntil<=now||
+     validUntil>now+120_000||
+     validUntil>expiresAt.getTime()-15_000)
+    return {disposition:'SCAN_FAILED',reason:'INVALID_READ_EXPIRY'};
   dir=await mkdtemp(join(tmpdir(),'axpt-inspection-'));
   const file=join(dir,'payload');
   const response=await fetcher(validated,{method:'GET',redirect:'error',cache:'no-store',signal:stop,headers:{'Accept-Encoding':'identity'}});
@@ -60,11 +64,11 @@ export async function inspectClaim(receipt:Receipt,url:string,expectedHost:strin
 // One bounded unit of work. Private transport supplies a committed lease; the
 // client adapter authenticates the worker independently. No parallel loop.
 export async function runInspectionOnce(client:{
- claim():Promise<null|{inspectionId:string;attempt:number;leaseId:string;workerId:string;receipt:Receipt;leaseExpiresAt:Date;presignedUrl:string}>;
+ claim():Promise<null|{inspectionId:string;attempt:number;leaseId:string;workerId:string;receipt:Receipt;leaseExpiresAt:Date;presignedUrl:string;validUntil:number}>;
  complete(claim:{inspectionId:string;attempt:number;leaseId:string;workerId:string},outcome:Outcome):Promise<unknown>;
 },host:string,scan:Scan,fetcher:Fetcher=fetch){
  const claim=await client.claim();if(!claim)return false;
- const outcome=await inspectClaim(claim.receipt,claim.presignedUrl,host,claim.leaseExpiresAt,scan,fetcher);
+ const outcome=await inspectClaim(claim.receipt,claim.presignedUrl,host,claim.leaseExpiresAt,claim.validUntil,scan,fetcher);
  await client.complete({inspectionId:claim.inspectionId,attempt:claim.attempt,leaseId:claim.leaseId,workerId:claim.workerId},outcome);
  return true;
 }

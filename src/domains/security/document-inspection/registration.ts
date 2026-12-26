@@ -67,3 +67,17 @@ export async function commitReceiptWithInspection(tx:InspectionTx,receiptId:stri
  await commitReceipt();
  return registerReceiptInspection(tx,await resolveFrenchWardReceipt(tx,receiptId));
 }
+
+// Explicit bounded historical enrollment; no automatic admission or grant renewal.
+// The caller owns the authorized transaction. An invalid member rolls back the batch.
+export async function registerHistoricalFrenchWardReceipts(tx:InspectionTx,receiptIds:readonly string[]){
+ requireTransaction(tx);
+ if(!Array.isArray(receiptIds)||receiptIds.length<1||receiptIds.length>25||
+    !receiptIds.every(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id)))throw Error('Invalid historical receipt batch');
+ const results:{receiptId:string;inspectionId:string;disposition:Disposition}[]=[];
+ for(const receiptId of [...new Set(receiptIds)].sort()){
+  const receipt=await resolveFrenchWardReceipt(tx,receiptId);
+  results.push({receiptId,...await registerReceiptInspection(tx,receipt)});
+ }
+ return results;
+}
