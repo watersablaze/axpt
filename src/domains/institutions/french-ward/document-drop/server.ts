@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { get, head, BlobNotFoundError } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
-import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { getDocumentDropPrisma } from "@/infrastructure/db/documentDropPrisma";
 import type { Prisma } from "@axpt/source-authority-join";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
 import { getSessionFromCookie } from "@/lib/auth/session";
@@ -24,7 +24,7 @@ import { verifyDropBlob, VerificationDeadline, VerificationRejected, verificatio
 export const noStore = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 type Tx = Prisma.TransactionClient;
 const observeReception=<T>(scope:ReceptionScope,operation:ReceptionOperation,work:(observe:(code:ReceptionDenial)=>void)=>Promise<T>)=>
-  withReceptionDiagnostics((s,o,c)=>recordReceptionDiagnostic(prisma,s,o,c),scope,operation,work);
+  withReceptionDiagnostics((s,o,c)=>recordReceptionDiagnostic(getDocumentDropPrisma(),s,o,c),scope,operation,work);
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 export async function operator(scope:ReceptionScope="FRENCH_WARD") {
   if (!receptionEnabled(scope)) return null;
@@ -34,16 +34,16 @@ export async function operator(scope:ReceptionScope="FRENCH_WARD") {
 }
 type Operator = NonNullable<Awaited<ReturnType<typeof operator>>>;
 export async function revokeGrant(actor:Operator,id:string,scope:ReceptionScope="FRENCH_WARD",institutionReference?:string) {
-  return prisma.$transaction(tx=>revokeScopedGrant(tx,actor,id,scope,institutionReference));
+  return getDocumentDropPrisma().$transaction(tx=>revokeScopedGrant(tx,actor,id,scope,institutionReference));
 }
 export async function acknowledgeFile(actor:Operator,id:string,scope:ReceptionScope="FRENCH_WARD",institutionReference?:string) {
-  return prisma.$transaction(tx=>acknowledgeScopedFile(tx,actor,id,scope,institutionReference));
+  return getDocumentDropPrisma().$transaction(tx=>acknowledgeScopedFile(tx,actor,id,scope,institutionReference));
 }
 export async function checkGrant(auth: string | null) {
-  return observeReception("FRENCH_WARD","check",()=>prisma.$transaction(async tx => { await getGrant(tx,auth); return true; }));
+  return observeReception("FRENCH_WARD","check",()=>getDocumentDropPrisma().$transaction(async tx => { await getGrant(tx,auth); return true; }));
 }
 export async function checkInstitutionalGrant(auth:string|null) {
-  return observeReception("AXPT_INSTITUTIONAL","check",()=>prisma.$transaction(async tx=>{
+  return observeReception("AXPT_INSTITUTIONAL","check",()=>getDocumentDropPrisma().$transaction(async tx=>{
     const grant=await getGrant(tx,auth,"AXPT_INSTITUTIONAL");
     return {available:true,institution:{reference:grant.institutionReference,name:grant.institutionName,capacity:grant.representativeCapacity,recipientName:grant.recipientName}};
   }));
@@ -53,10 +53,10 @@ export async function issueInstitutionalGrant(raw:unknown,actor:Operator) {
   const input=parseInstitutionalInvitation(raw);
   // No password or authorization role is given to the recipient.
   const passwordHash=await bcrypt.hash(randomBytes(48).toString("hex"),12);
-  return observeReception("AXPT_INSTITUTIONAL","issue",()=>prisma.$transaction(tx=>createInstitutionalGrant(tx,actor,input,passwordHash),{timeout:15000}));
+  return observeReception("AXPT_INSTITUTIONAL","issue",()=>getDocumentDropPrisma().$transaction(tx=>createInstitutionalGrant(tx,actor,input,passwordHash),{timeout:15000}));
 }
 export async function issueGrant(userId: string, actor: Operator) {
-  return observeReception("FRENCH_WARD","issue",()=>prisma.$transaction(async tx => {
+  return observeReception("FRENCH_WARD","issue",()=>getDocumentDropPrisma().$transaction(async tx => {
     await lockOperator(tx,actor);
     const who = await recognized(tx,userId);
     if (!who) throw new ReceptionDenied("INVITATION_STANDING_DENIED","No recognized French-Ward recipient");
@@ -73,7 +73,7 @@ export async function issueGrant(userId: string, actor: Operator) {
 }
 export async function reserve(auth: string | null, raw: unknown,scope:ReceptionScope="FRENCH_WARD") {
   const item = parseFile(raw);
-  return observeReception(scope,"reserve",observe=>prisma.$transaction(async tx => reserveFileInContext(tx,await getGrant(tx,auth,scope),item,generateClientTokenFromReadWriteToken,observe)));
+  return observeReception(scope,"reserve",observe=>getDocumentDropPrisma().$transaction(async tx => reserveFileInContext(tx,await getGrant(tx,auth,scope),item,generateClientTokenFromReadWriteToken,observe)));
 }
 async function fileForGrant(tx:Tx, auth:string|null, id:string,scope:ReceptionScope="FRENCH_WARD") {
   const grant = await getGrant(tx,auth,scope);
@@ -101,12 +101,12 @@ function requireAdministrativeIntake() {
 }
 export async function openAdminIntake(actor:Operator) {
   requireAdministrativeIntake();
-  return prisma.$transaction(tx=>openAdministrativeContext(tx,actor));
+  return getDocumentDropPrisma().$transaction(tx=>openAdministrativeContext(tx,actor));
 }
 export async function reserveAdminIntake(actor:Operator,contextId:string,raw:unknown) {
   requireAdministrativeIntake();
   const item=parseFile(raw);
-  return prisma.$transaction(async tx=>reserveFileInContext(
+  return getDocumentDropPrisma().$transaction(async tx=>reserveFileInContext(
     tx,await activeAdministrativeContext(tx,actor,contextId),item,generateClientTokenFromReadWriteToken
   ));
 }
@@ -116,7 +116,7 @@ export async function finalizeAdminIntake(actor:Operator,contextId:string,id:str
 }
 export async function cancelAdminIntake(actor:Operator,contextId:string) {
   requireAdministrativeIntake();
-  return prisma.$transaction(tx=>cancelAdministrativeContext(tx,actor,contextId));
+  return getDocumentDropPrisma().$transaction(tx=>cancelAdministrativeContext(tx,actor,contextId));
 }
 type DropFile = Awaited<ReturnType<typeof fileForGrant>>;
 async function checkVerificationBudget(tx:Tx,current:DropFile) {
@@ -141,7 +141,7 @@ async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForG
   const leaseId=randomUUID();
   // Both resolvers lock the same grant. Admit at most one bounded metadata slot
   // per grant; the monotonic generation prevents a stale probe from adopting a new slot.
-  const probe=await prisma.$transaction(async tx=>{
+  const probe=await getDocumentDropPrisma().$transaction(async tx=>{
     const current=await resolve(tx);
     if(current.receivedAt)return {kind:"received" as const};
     if(current.rejectedAt)return {kind:"rejected" as const};
@@ -167,7 +167,7 @@ async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForG
   // No payload is downloaded and no full-file attempt is charged for absent objects.
   // Errors other than the provider's explicit not-found are retryable failures.
   const present=await probeDropBlob(probe.key,probe.deadlineAt,objectPresent);
-  const admitted=await prisma.$transaction(async tx=>{
+  const admitted=await getDocumentDropPrisma().$transaction(async tx=>{
     const current=await resolve(tx);
     if(current.receivedAt)return {kind:"received" as const};
     if(current.rejectedAt)return {kind:"rejected" as const};
@@ -192,7 +192,7 @@ async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForG
     if(!file.verificationLeaseExpiresAt)throw new VerificationDeadline();
     const deadlineAt=Math.min(Date.now()+verificationDeadlineMs,file.verificationLeaseExpiresAt.getTime()-verificationLeaseMarginMs);
     const {sha256,etag}=await verifyDropBlob(file,deadlineAt,get);
-    return await prisma.$transaction(async tx=>{
+    return await getDocumentDropPrisma().$transaction(async tx=>{
       const current=await resolve(tx);
       if(Date.now()>=deadlineAt)throw new VerificationDeadline();
       if(current.verificationLeaseId!==leaseId || !current.verificationLeaseExpiresAt || current.verificationLeaseExpiresAt<=new Date() || current.receivedAt || current.rejectedAt)throw Error("Verification ownership expired");
@@ -205,7 +205,7 @@ async function confirmFile(id:string,resolve:(tx:Tx)=>ReturnType<typeof fileForG
     if(error instanceof VerificationDeadline)throw error;
     const terminal=error instanceof VerificationRejected;
     // Conditional ownership prevents a stale worker from clearing a replacement lease.
-    const changed=await prisma.frenchWardDropFile.updateMany({where:{id,verificationLeaseId:leaseId,verificationLeaseExpiresAt:{gt:new Date()},receivedAt:null,rejectedAt:null},data:{verificationLeaseId:null,verificationLeaseExpiresAt:null,...(terminal?{rejectedAt:new Date()}:{})}});
+    const changed=await getDocumentDropPrisma().frenchWardDropFile.updateMany({where:{id,verificationLeaseId:leaseId,verificationLeaseExpiresAt:{gt:new Date()},receivedAt:null,rejectedAt:null},data:{verificationLeaseId:null,verificationLeaseExpiresAt:null,...(terminal?{rejectedAt:new Date()}:{})}});
     if(terminal && changed.count===1)return {id,received:false,rejected:true};
     throw error;
   }

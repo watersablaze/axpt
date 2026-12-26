@@ -8,17 +8,17 @@ export const maxDuration=60;
 
 export async function POST(request:Request){
   return handleClaim(request,async workerId=>{
-    const {atelierPrisma}=await import(
-      '../../../../../src/domains/instruments/atelier/db'
+    const {getDocumentDropPrisma}=await import(
+      '../../../../../src/infrastructure/db/documentDropPrisma'
     );
 
-    const claim=await atelierPrisma.$transaction(
+    const claim=await getDocumentDropPrisma().$transaction(
       tx=>claimInspection(tx,workerId)
     );
 
     if(!claim)return null;
 
-    const authorized=await atelierPrisma.$transaction(
+    const authorized=await getDocumentDropPrisma().$transaction(
       tx=>authorizeInspectionRead(tx,claim)
     );
 

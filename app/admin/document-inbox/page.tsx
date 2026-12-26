@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { getDocumentDropPrisma } from "@/infrastructure/db/documentDropPrisma";
 import { operator } from "@/domains/institutions/french-ward/document-drop/server";
 import { institutionReferencePattern } from "@/domains/institutions/french-ward/document-drop/contract";
 import { lockOperator } from "@/domains/institutions/french-ward/document-drop/intake-context";
@@ -20,7 +20,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{institu
   if(reference!==undefined&&(typeof reference!=="string"||!institutionReferencePattern.test(reference)))notFound();
   const index=Math.max(1,Math.min(10000,Number.parseInt(params.page??"1",10)||1));
   const invitations=params.view==="invitations";
-  const data=await prisma.$transaction(async tx=>{
+  const data=await getDocumentDropPrisma().$transaction(async tx=>{
     await lockOperator(tx,actor);
     const contexts=await tx.frenchWardDropGrant.findMany({
       where:{receptionScope:scope},distinct:["institutionReference"],orderBy:{institutionReference:"asc"},take:100,
