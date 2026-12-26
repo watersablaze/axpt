@@ -1,7 +1,7 @@
 import { get } from "@vercel/blob";
 import { operator, noStore } from "@/domains/institutions/french-ward/document-drop/server";
 import { uuid } from "@/domains/institutions/french-ward/document-drop/contract";
-import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { getDocumentDropPrisma } from "@/infrastructure/db/documentDropPrisma";
 import { lockOperator } from "@/domains/institutions/french-ward/document-drop/intake-context";
 import { resolveFrenchWardReceipt } from "@/domains/security/document-inspection/registration";
 import { assertSameReceipt } from "@/domains/security/document-inspection/contract";
@@ -14,7 +14,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   try{
     const actor=await operator();if(!actor)return fail();
     const {id}=await params;if(!uuid.test(id))return fail();
-    const selected=await prisma.$transaction(async tx=>{
+    const selected=await getDocumentDropPrisma().$transaction(async tx=>{
       await lockOperator(tx,actor);
       const scopedFile=await tx.frenchWardDropFile.findFirst({where:{id,receivedAt:{not:null},grant:{is:{receptionScope:"FRENCH_WARD"}}}});
       if(!scopedFile)return null;
@@ -28,7 +28,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     const stream=await verifiedAttachment(receipt,get,async()=>{
       const current=await operator();
       if(!current||current.userId!==actor.userId||current.sessionId!==actor.sessionId)return false;
-      return prisma.$transaction(async tx=>{
+      return getDocumentDropPrisma().$transaction(async tx=>{
         await lockOperator(tx,current);
         const scopedFile=await tx.frenchWardDropFile.findFirst({
           where:{id,receivedAt:{not:null},grant:{is:{receptionScope:"FRENCH_WARD"}}}

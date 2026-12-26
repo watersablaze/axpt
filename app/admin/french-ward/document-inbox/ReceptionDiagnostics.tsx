@@ -1,12 +1,12 @@
 import "server-only";
-import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { getDocumentDropPrisma } from "@/infrastructure/db/documentDropPrisma";
 import { readReceptionDiagnostics } from "@/domains/institutions/french-ward/document-drop/diagnostics";
 import type { IntakeActor } from "@/domains/institutions/french-ward/document-drop/intake-context";
 import type { ReceptionScope } from "@/domains/institutions/french-ward/document-drop/contract";
 import styles from "./inbox.module.css";
 
 export async function ReceptionDiagnostics({actor,scope}:{actor:IntakeActor;scope:ReceptionScope}){
-  const rows=await prisma.$transaction(tx=>readReceptionDiagnostics(tx,actor,scope)).catch(()=>null);
+  const rows=await getDocumentDropPrisma().$transaction(tx=>readReceptionDiagnostics(tx,actor,scope)).catch(()=>null);
   return <details className={styles.file}>
     <summary>Restricted reception diagnostics</summary>
     <p>Latest 25 observations for this reception scope. Identical classifications and operations are coalesced within five-minute intervals.</p>

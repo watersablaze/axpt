@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { atelierPrisma as prisma } from "@/domains/instruments/atelier/db";
+import { getDocumentDropPrisma } from "@/infrastructure/db/documentDropPrisma";
 import { operator } from "@/domains/institutions/french-ward/document-drop/server";
 import { ReceptionDiagnostics } from "./ReceptionDiagnostics";
 import { InboxControls } from "./InboxControls";
@@ -16,28 +16,28 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
   const index=Math.max(1,Math.min(10000,Number.parseInt(params.page??"1",10)||1));
   const now=new Date();
   const view=params.view==="invitations"||params.view==="security"||(adminIntake&&params.view==="intake")?params.view:"inbox";
-  const ownContext=view==="intake"&&adminIntake?await prisma.frenchWardDropGrant.findFirst({
+  const ownContext=view==="intake"&&adminIntake?await getDocumentDropPrisma().frenchWardDropGrant.findFirst({
     where:{receptionScope:"FRENCH_WARD",originKind:"ADMINISTRATIVE_INTAKE",issuedByUserId:actor.userId,revokedAt:null,expiresAt:{gt:now}},
     select:{id:true,expiresAt:true},orderBy:{issuedAt:"desc"}
   }):null;
   const date=(d:Date)=>d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC";
   const standing={status:"ACTIVE",endedAt:null,recognizedAt:{lte:now}};
   const [users,grants,files,total,received,awaiting,grantTotal]=await Promise.all([
-    view==="invitations"?prisma.user.findMany({where:{OR:[{frenchWardInstitutionalParticipant:{is:standing}},{frenchWardGoverningOfficer:{is:standing}}]},
+    view==="invitations"?getDocumentDropPrisma().user.findMany({where:{OR:[{frenchWardInstitutionalParticipant:{is:standing}},{frenchWardGoverningOfficer:{is:standing}}]},
       select:{id:true,email:true,displayName:true,name:true},orderBy:{email:"asc"}}):Promise.resolve([]),
-    view==="invitations"?prisma.frenchWardDropGrant.findMany({
+    view==="invitations"?getDocumentDropPrisma().frenchWardDropGrant.findMany({
       where:{receptionScope:"FRENCH_WARD",originKind:"RECIPIENT_INVITATION"},
       orderBy:[{issuedAt:"desc"},{id:"desc"}],
       skip:(index-1)*50,take:50,
       select:{id:true,recipientName:true,expiresAt:true,revokedAt:true}
     }):Promise.resolve([]),
-    view==="inbox"?prisma.frenchWardDropFile.findMany({where:{grant:{is:{receptionScope:"FRENCH_WARD"}}},orderBy:[{reservedAt:"desc"},{id:"desc"}],skip:(index-1)*50,take:50,
+    view==="inbox"?getDocumentDropPrisma().frenchWardDropFile.findMany({where:{grant:{is:{receptionScope:"FRENCH_WARD"}}},orderBy:[{reservedAt:"desc"},{id:"desc"}],skip:(index-1)*50,take:50,
       select:{id:true,originalName:true,byteLength:true,context:true,notes:true,reservedAt:true,receivedAt:true,sha256:true,reviewedAt:true,
         tokenExpiresAt:true,rejectedAt:true,verificationAttempts:true,grant:{select:{originKind:true,recipientName:true,issuedByUserId:true,issuer:{select:{displayName:true,name:true}},revokedAt:true,expiresAt:true}}}}):Promise.resolve([]),
-    view==="inbox"?prisma.frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}}}}):Promise.resolve(0),
-    view!=="invitations"?prisma.frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}},receivedAt:{not:null}}}):Promise.resolve(0),
-    view==="inbox"?prisma.frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}},receivedAt:{not:null},reviewedAt:null}}):Promise.resolve(0),
-    view==="invitations"?prisma.frenchWardDropGrant.count({where:{receptionScope:"FRENCH_WARD",originKind:"RECIPIENT_INVITATION"}}):Promise.resolve(0)
+    view==="inbox"?getDocumentDropPrisma().frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}}}}):Promise.resolve(0),
+    view!=="invitations"?getDocumentDropPrisma().frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}},receivedAt:{not:null}}}):Promise.resolve(0),
+    view==="inbox"?getDocumentDropPrisma().frenchWardDropFile.count({where:{grant:{is:{receptionScope:"FRENCH_WARD"}},receivedAt:{not:null},reviewedAt:null}}):Promise.resolve(0),
+    view==="invitations"?getDocumentDropPrisma().frenchWardDropGrant.count({where:{receptionScope:"FRENCH_WARD",originKind:"RECIPIENT_INVITATION"}}):Promise.resolve(0)
   ]);
   return <main className={styles.main}>
     <Link href="/french-ward/home">← French-Ward Home</Link><div className={styles.brand}>FRENCH—WARD</div>

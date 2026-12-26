@@ -7,11 +7,11 @@ export const maxDuration=60;
 
 export async function POST(request:Request){
   return handleCompletion(request,async(workerId,input)=>{
-    const {atelierPrisma}=await import(
-      '../../../../../src/domains/instruments/atelier/db'
+    const {getDocumentDropPrisma}=await import(
+      '../../../../../src/infrastructure/db/documentDropPrisma'
     );
 
-    return atelierPrisma.$transaction(tx=>
+    return getDocumentDropPrisma().$transaction(tx=>
       completeInspection(tx,{
         inspectionId:input.inspectionId,
         attempt:input.attempt,
