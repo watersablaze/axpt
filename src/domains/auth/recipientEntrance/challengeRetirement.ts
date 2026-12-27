@@ -33,7 +33,7 @@ export function createExactChallengeRetirement(
 ) {
   return async function retireUndelivered(
     input: RetirementInput,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (
       !isRecipientEntranceCredential(input.credential) ||
       !Number.isFinite(input.now.getTime()) ||
@@ -43,7 +43,7 @@ export function createExactChallengeRetirement(
       !input.email ||
       input.email !== input.email.trim().toLowerCase()
     ) {
-      return;
+      return false;
     }
 
     const result = await update({
@@ -69,5 +69,7 @@ export function createExactChallengeRetirement(
         "UNEXPECTED_CHALLENGE_RETIREMENT_CARDINALITY",
       );
     }
+
+    return result.count === 1;
   };
 }

@@ -5001,6 +5001,8 @@ enum SessionAuthenticationMethod {
 model RecipientEntranceChallenge {
   institutionalGrantId String?
   publicationAuthorityId String?
+  foundationalInvitationId String?
+  foundationalAgreementSha256 String?
   institutionalGrant InstitutionalAccessGrant? @relation("RecipientEntranceGrant", fields: [institutionalGrantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   publicationAuthority InstrumentAuthority? @relation("RecipientEntrancePublicationAuthority", fields: [publicationAuthorityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   @@index([institutionalGrantId])

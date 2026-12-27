@@ -48,7 +48,7 @@ const royal: readonly KomaasNetworkEntry[] = Array.from({ length: 5 }, (_, index
 }));
 export const KOMAAS_NETWORK_ENTRIES: readonly KomaasNetworkEntry[] = [...companies, ...royal];
 
-export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = KOMAAS_NETWORK_ENTRIES, referenceEntries = [] }: Readonly<{ entries?: readonly KomaasNetworkEntry[]; referenceEntries?: readonly KomaasNetworkEntry[]; selectedId: string; onSelect: (id: string) => void; creation?: (openMatter: (id: string) => void) => ReactNode }>) {
+export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = KOMAAS_NETWORK_ENTRIES, referenceEntries = [], personalReception = false }: Readonly<{ personalReception?: boolean; entries?: readonly KomaasNetworkEntry[]; referenceEntries?: readonly KomaasNetworkEntry[]; selectedId: string; onSelect: (id: string) => void; creation?: (openMatter: (id: string) => void) => ReactNode }>) {
   const navigate = useChamberNavigation();
   const members = entries;
   const historical = referenceEntries.filter(entry => !/^royal-0[1-5]$/.test(entry.id) || !entry.name.startsWith("Prepared place "));
@@ -60,13 +60,13 @@ export function KomaasNetworkStage({ selectedId, onSelect, creation, entries = K
     <header className={composition.toolbar}>
       <div><h2>Institutional relationships</h2>
         <div className={composition.meta}>
-          <span>{members.length} recorded relationships</span>
+          <span>{personalReception ? "Personal reception" : `${members.length} recorded relationships`}</span>
         </div>
       </div>
       {creation && <div className={composition.actions} aria-label="Create relationship">{creation(openMatter)}</div>}
     </header>
     <section className={styles.directory} aria-label="Network relationships">
-      {!members.length && <div style={{textAlign:"center",padding:"3rem 1rem",borderBlock:"1px solid #d4d8cf"}}><h3>Your network begins here.</h3><p>Introduce an institution to begin its reception through our partnership.</p></div>}
+      {!members.length && <div style={{textAlign:"center",padding:"3rem 1rem",borderBlock:"1px solid #d4d8cf"}}><h3>{personalReception ? "Your continuing network" : "Your network begins here."}</h3><p>{personalReception ? "Network coordination is available under separately established authority. No relationship records are projected into this personal reception." : "Introduce an institution to begin its reception through our partnership."}</p></div>}
       <div className={composition.cards}>
         {members.map(entry => <article className={composition.card} key={entry.id} data-selected={selectedId === entry.id}>
           <div>

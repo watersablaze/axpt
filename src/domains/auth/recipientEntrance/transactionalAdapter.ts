@@ -1,3 +1,15 @@
+
+import {
+  KOMAAS_PERSONAL_DESTINATION,
+  resolveKomaasPersonalFoundationAuthority,
+  matchesPersonalFoundationReference,
+} from "./komaasPersonalFoundationAuthority";
+
+import {
+  confirmAdministrativeIssuanceAuthority,
+  type AdministrativeIssuanceAuthority,
+} from "./administrativeIssuanceAuthority";
+
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 
@@ -82,6 +94,7 @@ async function lockRecipient(
 async function transaction<T>(
   operation: (tx: Tx) => Promise<T>,
   conflictFallback: T,
+  retryRawSerialization = false,
 ): Promise<T> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -96,7 +109,18 @@ async function transaction<T>(
         typeof error === "object" &&
         error !== null &&
         "code" in error &&
-        error.code === "P2034";
+        (
+          error.code === "P2034" ||
+          (
+            retryRawSerialization &&
+            error.code === "P2010" &&
+            "meta" in error &&
+            typeof error.meta === "object" &&
+            error.meta !== null &&
+            "code" in error.meta &&
+            error.meta.code === "40001"
+          )
+        );
 
       if (!serializationConflict) throw error;
 
@@ -117,6 +141,8 @@ export function createRecipientEntranceAdapters(
     ip?: string | null;
     userAgent?: string | null;
   } = {},
+  personalFoundationOnly = false,
+  administrativeAuthority?: AdministrativeIssuanceAuthority,
 ): {
   issuance: RecipientEntranceIssueDependencies;
   redemption: RecipientEntranceRedemptionDependencies;
@@ -187,6 +213,19 @@ export function createRecipientEntranceAdapters(
             return false;
           }
 
+          const foundation = personalFoundationOnly
+            ? await resolveKomaasPersonalFoundationAuthority(tx, {
+                userId: input.userId,
+                email: input.recipientEmail,
+                destination: input.destination,
+                now,
+              })
+            : null;
+
+          if (personalFoundationOnly && !foundation) {
+            return false;
+          }
+
           const recent =
             await tx.recipientEntranceChallenge.findFirst({
               where: {
@@ -202,6 +241,17 @@ export function createRecipientEntranceAdapters(
 
           if (recent) return false;
 
+          if (administrativeAuthority) {
+            if (!personalFoundationOnly) return false;
+
+            if (!await confirmAdministrativeIssuanceAuthority(
+              tx,
+              administrativeAuthority,
+            )) {
+              return false;
+            }
+          }
+
           await tx.recipientEntranceChallenge.updateMany({
             where: {
               userId: input.userId,
@@ -215,13 +265,19 @@ export function createRecipientEntranceAdapters(
           await tx.recipientEntranceChallenge.create({
             data: {
               ...input,
+              ...(foundation ? {
+                foundationalInvitationId:
+                  foundation.invitationId,
+                foundationalAgreementSha256:
+                  foundation.agreementSha256,
+              } : {}),
               issuedAt: now,
               expiresAt: input.expiresAt,
             },
           });
 
           return true;
-        }, false);
+        }, false, Boolean(administrativeAuthority));
       },
     },
 
@@ -277,6 +333,31 @@ export function createRecipientEntranceAdapters(
             return null;
           }
 
+          if (personalFoundationOnly) {
+            const foundation =
+              await resolveKomaasPersonalFoundationAuthority(tx, {
+                userId: challenge.userId,
+                email: challenge.recipientEmail,
+                destination: challenge.destination,
+                now,
+              });
+
+            if (!matchesPersonalFoundationReference(
+              foundation,
+              {
+                invitationId:
+                  challenge.foundationalInvitationId ?? "",
+                agreementSha256:
+                  challenge.foundationalAgreementSha256 ?? "",
+              },
+            )) return null;
+          } else if (
+            challenge.foundationalInvitationId !== null ||
+            challenge.foundationalAgreementSha256 !== null
+          ) {
+            return null;
+          }
+
           const consumed =
             await tx.recipientEntranceChallenge.updateMany({
               where: {
@@ -286,6 +367,10 @@ export function createRecipientEntranceAdapters(
                 userId: input.expectedUserId,
                 recipientEmail: input.expectedEmail,
                 destination: input.expectedDestination,
+                foundationalInvitationId:
+                  challenge.foundationalInvitationId,
+                foundationalAgreementSha256:
+                  challenge.foundationalAgreementSha256,
                 consumedAt: null,
                 revokedAt: null,
                 sessionId: null,
@@ -345,4 +430,27 @@ export function createRecipientEntranceAdapters(
       },
     },
   };
+}
+
+/**
+ * Confined server-side adapter construction.
+ * No conventional principal or commercial authority.
+ */
+export function createKomaasPersonalEntranceAdapters(
+  metadata: {
+    ip?: string | null;
+    userAgent?: string | null;
+  } = {},
+  administrativeAuthority?: AdministrativeIssuanceAuthority,
+) {
+  return createRecipientEntranceAdapters(
+    async (tx, input) =>
+      input.destination === KOMAAS_PERSONAL_DESTINATION &&
+      Boolean(
+        await resolveKomaasPersonalFoundationAuthority(tx, input)
+      ),
+    metadata,
+    true,
+    administrativeAuthority,
+  );
 }

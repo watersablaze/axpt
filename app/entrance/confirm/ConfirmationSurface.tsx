@@ -100,7 +100,7 @@ export default function ConfirmationSurface() {
                   credentials: "same-origin",
                   redirect: "error",
                   cache: "no-store",
-                  referrerPolicy: "no-referrer",
+                  referrerPolicy: "strict-origin",
                   signal: transport.signal,
                   headers: {
                     "Content-Type":

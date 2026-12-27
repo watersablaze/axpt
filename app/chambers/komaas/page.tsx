@@ -1,3 +1,9 @@
+import {
+  readKomaasPersonalRecipientSession,
+} from "@/domains/auth/recipientEntrance/recipientSessionReader";
+import {
+  acknowledgeKomaasPersonalFoundation,
+} from "@/domains/instruments/commands/acknowledgeKomaasPersonalFoundation";
 import { KOMAAS_FOUNDATIONAL } from "@/domains/instruments/access/komaasFoundationalParticipation";
 import { resolveFrenchWardDirectLoeScope } from "@/domains/institutions/french-ward/commercial/loe/resolveFrenchWardDirectLoeScope";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
@@ -19,6 +25,7 @@ import { prisma } from "@/infrastructure/db/prisma";
 import { resolveKomaasChamberAdmissionWithClient } from "@/domains/instruments/access/resolveKomaasChamberAdmissionWithClient";
 import { loadKomaasLoeMattersWithClient } from "@/domains/institutions/french-ward/commercial/loe/loadKomaasLoeMattersWithClient";
 import KomaasChamberClient from "./KomaasChamberClient";
+import { KomaasPersonalReception } from "./KomaasPersonalReception";
 import {
   readRelationshipContributions,
   appendRelationshipContribution,
@@ -27,7 +34,61 @@ export const dynamic = "force-dynamic";
 export default async function KomaasChamberPage({searchParams}:{searchParams:Promise<{orientation?:string}>}) {
   const orientationQuery=await searchParams;
   const session = await getSessionFromCookie();
-  if (!session?.userId) redirect("/login?next=%2Fchambers%2Fkomaas");
+  if (!session?.userId) {
+    const reception = await readKomaasPersonalRecipientSession();
+
+    if (!reception?.foundation) {
+      redirect("/login?next=%2Fchambers%2Fkomaas");
+    }
+
+    const displayedInvitationId =
+      reception.foundation.invitationId;
+    const displayedAgreementSha256 =
+      reception.foundation.agreementSha256;
+    const acknowledged =
+      reception.foundation.stage === "ACKNOWLEDGED";
+
+    async function acknowledgePersonal(formData: FormData) {
+      "use server";
+
+      if (
+        formData.get("acknowledged") !== "yes" ||
+        formData.has("nominationAcknowledged")
+      ) notFound();
+
+      try {
+        await acknowledgeKomaasPersonalFoundation(
+          displayedInvitationId,
+          displayedAgreementSha256,
+        );
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "FOUNDATIONAL_ORIENTATION_STALE"
+        ) {
+          redirect("/chambers/komaas?orientation=refresh-required");
+        }
+        throw error;
+      }
+
+      redirect("/chambers/komaas");
+    }
+
+    if (acknowledged) {
+      return <KomaasPersonalReception participantName="King Komana" />;
+    }
+
+    return <FoundationalOrientation
+      participantName="King Komana"
+      agreementSha256={displayedAgreementSha256}
+            agreementHref="/chambers/komaas/personal/agreement"
+      invitationId={displayedInvitationId}
+      acknowledged={acknowledged}
+      nominationAcknowledgment={false}
+      refreshRequired={orientationQuery.orientation === "refresh-required"}
+      acknowledge={acknowledged ? undefined : acknowledgePersonal}
+    />;
+  }
   const principal = await getPrincipal();
   if (
     !principal ||

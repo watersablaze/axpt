@@ -8,9 +8,11 @@ export function NominationAcknowledgment() {
 }
 
 export function FoundationalOrientation({
-  agreementSha256, invitationId, refreshRequired, acknowledge, nominationAcknowledgment = false, participantName,
+  agreementSha256, invitationId, refreshRequired, acknowledge, nominationAcknowledgment = false, participantName, acknowledged = false, agreementHref,
 }: {
   participantName?: string;
+  acknowledged?: boolean;
+  agreementHref?: "/chambers/komaas/personal/agreement";
   agreementSha256: string;
   invitationId: string;
   refreshRequired?: boolean;
@@ -22,7 +24,7 @@ export function FoundationalOrientation({
     <span>I acknowledge the conditions of foundational participation.</span>
   </label>;
 
-  return <section className={styles.orientation} aria-labelledby="orientation-title">
+  return <section className={agreementHref ? `${styles.orientation} ${styles.personal}` : styles.orientation} aria-labelledby="orientation-title">
     <header>
       <p className={styles.eyebrow}>Komaas Chamber · Foundational participation</p>
       {participantName && <div className={styles.recognition}><p className={styles.eyebrow}>In recognition of</p><p className={styles.participant}>{participantName}</p></div>}
@@ -40,6 +42,15 @@ export function FoundationalOrientation({
     <section className={styles.foundation} aria-label="Partnership foundation">
       <h2>Partnership foundation</h2>
       <p>Partnership Agreement, November 2026 · KG-FWI-PA-2026-001. Clauses 2(a), 2(c), 2(e)(V), 2(f) and 2(g) address project coordination, institutional engagement, AXPT coordination and records, authorized representation, and stakeholder development.</p>
+      {agreementHref && (
+        <p>
+          <a href={agreementHref}
+             target="_blank"
+             rel="noopener noreferrer">
+            Read the executed Partnership Agreement (PDF)
+          </a>
+        </p>
+      )}
     </section>
     <details className={styles.technical}>
       <summary>Technical verification</summary>
@@ -48,7 +59,9 @@ export function FoundationalOrientation({
         <dt>Invitation reference</dt><dd><code>{invitationId}</code></dd>
       </dl>
     </details>
-    {acknowledge
+    {acknowledged
+      ? <p role="status">Foundational participation acknowledged.</p>
+      : acknowledge
       ? <form action={acknowledge}>{acknowledgement}{nominationAcknowledgment && <NominationAcknowledgment />}<button type="submit">Enter Chamber <span aria-hidden="true">→</span></button></form>
       : <div className={styles.previewActions}>{acknowledgement}<button type="button" disabled>Enter Chamber <span aria-hidden="true">→</span></button></div>}
   </section>;

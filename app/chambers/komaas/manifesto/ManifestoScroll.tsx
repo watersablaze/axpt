@@ -20,7 +20,7 @@ type Edition = {
 
 export default function ManifestoScroll({ edition, draftKey, confirm, welcome, readingContext = "administrator" }: {
   edition: Edition;
-  readingContext?: "administrator" | "institutional";
+  readingContext?: "administrator" | "institutional" | "personal";
   welcome?: { institution: string; representative: string };
   /** Opaque key from the server, scoped to recipient, reception and edition digest. */
   draftKey?: string;
@@ -29,7 +29,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome, r
   const [welcomeEntered, setWelcomeEntered] = useState(false);
   const [draft, setDraft] = useState<{ key: string; checked: number[] }>();
   const completeEdition = edition.movements.reduce((count, movement) => count + movement.principles.length, 0) === 9;
-  const recipient = Boolean(confirm && draftKey && completeEdition);
+  const recipient = readingContext !== "personal" && Boolean(confirm && draftKey && completeEdition);
   const checked = recipient && draft?.key === draftKey ? draft?.checked ?? [] : [];
 
   const [activeSection, setActiveSection] = useState("");
@@ -52,7 +52,9 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome, r
     { id: "living-commitment", title: edition.commitment.title },
     { id: "our-standing", title: edition.standing.title },
   ], [edition]);
-  const readingKey = `ecn-manifesto-reading:${draftKey ?? (readingContext === "institutional" ? "edition-01-institutional-reading" : "edition-01-admin-preview")}`;
+  const readingKey = readingContext === "personal"
+    ? "ecn-manifesto-reading:edition-01-personal-reading"
+    : `ecn-manifesto-reading:${draftKey ?? (readingContext === "institutional" ? "edition-01-institutional-reading" : "edition-01-admin-preview")}`;
 
   useEffect(() => {
     const article = scroll.current;
@@ -207,7 +209,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome, r
         }
       }}>
         <strong>ECO—NOMMO / 01</strong>
-        <span className={styles.stage}>01 Alignment · 02 Expression · 03 Reception</span>
+        <span className={styles.stage}>{readingContext === "personal" ? "Foundational reading" : "01 Alignment · 02 Expression · 03 Reception"}</span>
         <span className={styles.where}>{activeTitle}</span>
         <button type="button" ref={navigationToggle} aria-expanded={navigationOpen} aria-controls="manifesto-contents"
           onClick={() => setNavigationOpen(open => !open)}>Index</button>
@@ -233,7 +235,7 @@ export default function ManifestoScroll({ edition, draftKey, confirm, welcome, r
       <header id="manifesto-cover" className={styles.hero} data-living-line>
         <div className={styles.livingLine}><LivingPillars acknowledged={checked.map(index => index + 1)} /></div>
         {welcome && <p className={styles.welcomeIdentity}>Prepared for <strong>{welcome.representative}</strong><br />{welcome.institution}</p>}
-        <p className={styles.eyebrow}>Edition 01{!recipient && (readingContext === "institutional" ? " · Institutional reading" : " · Administrator review")}</p>
+        <p className={styles.eyebrow}>Edition 01{!recipient && (readingContext === "personal" ? " · Personal reading" : readingContext === "institutional" ? " · Institutional reading" : " · Administrator review")}</p>
         <h1 aria-label={edition.title}>{edition.title}</h1>
         {edition.subtitle && <h2>{edition.subtitle}</h2>}
         <div className={styles.declaration}>{edition.introduction}</div>

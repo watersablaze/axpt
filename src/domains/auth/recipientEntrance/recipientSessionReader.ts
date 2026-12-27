@@ -1,5 +1,12 @@
 import "server-only";
 
+import {
+  KOMAAS_PERSONAL_DESTINATION,
+  resolveKomaasPersonalFoundationAuthority,
+  matchesPersonalFoundationReference,
+} from "./komaasPersonalFoundationAuthority";
+
+
 import { cookies } from "next/headers";
 import { Prisma } from "@prisma/client";
 
@@ -34,6 +41,7 @@ export const RECIPIENT_SESSION_COOKIE =
 export async function readRecipientSession(
   requestedDestination: string,
   resolveAuthority: RecipientAuthorityResolver,
+  personalFoundationOnly = false,
 ) {
   const destination =
     resolveRecipientEntranceDestination(
@@ -51,6 +59,7 @@ export async function readRecipientSession(
     token,
     destination,
     resolveAuthority,
+    personalFoundationOnly,
   );
 }
 
@@ -58,6 +67,7 @@ export async function verifyRecipientSessionToken(
   token: string | undefined,
   requestedDestination: string,
   resolveAuthority: RecipientAuthorityResolver,
+  personalFoundationOnly = false,
 ) {
   const destination =
     resolveRecipientEntranceDestination(
@@ -129,6 +139,8 @@ export async function verifyRecipientSessionToken(
               consumedAt: true,
               revokedAt: true,
               sessionId: true,
+              foundationalInvitationId: true,
+              foundationalAgreementSha256: true,
             },
           },
         },
@@ -179,6 +191,38 @@ export async function verifyRecipientSessionToken(
        * No roles, permissions, governing standing,
        * commercial or transfer authority returned.
        */
+      const attribution =
+        session.recipientEntranceChallenge;
+
+      if (!attribution) return null;
+
+      if (personalFoundationOnly) {
+        const foundation =
+          await resolveKomaasPersonalFoundationAuthority(tx, {
+            userId: binding.userId,
+            email: binding.email,
+            destination: binding.destination,
+            now,
+          });
+
+        if (
+          !foundation ||
+          !matchesPersonalFoundationReference(foundation, {
+            invitationId:
+              attribution.foundationalInvitationId ?? "",
+            agreementSha256:
+              attribution.foundationalAgreementSha256 ?? "",
+          })
+        ) return null;
+
+        return { ...binding, foundation };
+      }
+
+      if (
+        attribution.foundationalInvitationId !== null ||
+        attribution.foundationalAgreementSha256 !== null
+      ) return null;
+
       return binding;
     }, {
       isolationLevel:
@@ -189,4 +233,24 @@ export async function verifyRecipientSessionToken(
   } catch {
     return null;
   }
+}
+
+/**
+ * Restricted personal documentary reception.
+ * Never returns a conventional Principal.
+ */
+export async function readKomaasPersonalRecipientSession() {
+  if (process.env.KOMAAS_PERSONAL_RECIPIENT_ENTRANCE_ENABLED !== "true") return null;
+  const result = await readRecipientSession(
+    KOMAAS_PERSONAL_DESTINATION,
+    async (tx, input) =>
+      Boolean(
+        await resolveKomaasPersonalFoundationAuthority(tx, input)
+      ),
+    true,
+  );
+
+  if (!result || !("foundation" in result)) return null;
+
+  return result;
 }
