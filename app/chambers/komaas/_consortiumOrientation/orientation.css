@@ -1,0 +1,1416 @@
+@font-face{font-family:KomaasFolioPlex;src:url("./assets/folio-material-01.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:KomaasFolioPlex;src:url("./assets/folio-material-02.ttf") format("truetype");font-weight:600 900;font-display:swap}
+@font-face{font-family:KomaasFolioBarlow;src:url("./assets/folio-material-03.ttf") format("truetype");font-weight:700;font-display:swap}
+.komaas-consortium-folio{--coal:#1e2422;--graphite:#2b332f;--stone:#edeae1;--paper:#f7f5ef;--white:#fdfbf6;--sand:#e6d8bd;--brass:#b78c4f;--amber:#805b2c;--sage:#53715b;--ink:#202a25;--muted:#5c655d;--line:#c9c7bb;--darkline:#48524c;--rail:205px;--mineral:url("./assets/folio-material-04.webp")}
+.komaas-consortium-folio, .komaas-consortium-folio *{box-sizing:border-box}
+.komaas-consortium-folio [hidden]{display:none!important}
+.komaas-consortium-folio{scroll-behavior:smooth}
+.komaas-consortium-folio{margin:0;background:#e5e4dc;color:var(--ink);font:15px/1.53 KomaasFolioPlex,"Avenir Next","Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.komaas-consortium-folio button{font:inherit;color:inherit;cursor:pointer}
+.komaas-consortium-folio button:disabled{opacity:.42;cursor:default}
+.komaas-consortium-folio button:focus-visible, .komaas-consortium-folio summary:focus-visible{outline:3px solid #bb8c3e;outline-offset:3px}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3, .komaas-consortium-folio p, .komaas-consortium-folio figure{margin:0}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3{line-height:1.13}
+.komaas-consortium-folio h1{font-size:clamp(31px,4.2vw,57px);font-weight:700;letter-spacing:-.05em}
+.komaas-consortium-folio h2{font-size:clamp(20px,2.25vw,29px);font-weight:700;letter-spacing:-.037em}
+.komaas-consortium-folio h3{font-size:16px;font-weight:700;letter-spacing:-.016em}
+.komaas-consortium-folio p{margin-top:10px}
+.komaas-consortium-folio strong, .komaas-consortium-folio b{font-weight:700}
+.komaas-consortium-folio small{font-size:12px;color:var(--muted)}
+.komaas-consortium-folio .eyebrow, .komaas-consortium-folio .label{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.komaas-consortium-folio .eyebrow{color:var(--amber)}
+.komaas-consortium-folio .label{color:#535f51}
+.komaas-consortium-folio .quiet, .komaas-consortium-folio .subtle{font-size:13px;color:var(--muted)}
+.komaas-consortium-folio .lead{font-size:clamp(16px,1.64vw,19px);line-height:1.52;color:#48564b;max-width:890px}
+.komaas-consortium-folio .mast{background:var(--coal);color:var(--white);border-bottom:3px solid #b2905d}
+.komaas-consortium-folio .mast-inner{max-width:1660px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(20px,3.5vw,52px);gap:25px;min-height:82px}
+.komaas-consortium-folio .mark{display:flex;align-items:center;gap:15px}
+.komaas-consortium-folio .markshape{width:28px;height:28px;border:1px solid #c7a76f;transform:rotate(45deg);flex:none;position:relative}
+.komaas-consortium-folio .markshape:before, .komaas-consortium-folio .markshape:after{content:"";position:absolute;inset:5px;border:1px solid #c7a76f}
+.komaas-consortium-folio .markshape:after{inset:10px}
+.komaas-consortium-folio .wordmark{font-size:17px;line-height:1.1;letter-spacing:.15em;font-weight:700}
+.komaas-consortium-folio .wordmark span{display:block;margin-top:5px;letter-spacing:.14em;color:#c5c8bb;font-size:9.5px;font-weight:400}
+.komaas-consortium-folio .mastnote{text-align:right;font-size:11px;line-height:1.5;text-transform:uppercase;letter-spacing:.12em;color:#e3d7bf}
+.komaas-consortium-folio .reader{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);max-width:1660px;min-height:calc(100vh - 85px);margin:0 auto}
+.komaas-consortium-folio .navigator{background:#edece4;border-right:1px solid #cbc9bd;min-width:0}
+.komaas-consortium-folio .navwrap{position:sticky;top:16px;display:grid;gap:2px;padding:20px 12px 16px}
+.komaas-consortium-folio .nav-btn{border:0;background:transparent;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;color:#405046;text-align:left;padding:11px 10px;line-height:1.25;font-size:13px;min-height:48px;border-left:3px solid transparent}
+.komaas-consortium-folio .nav-btn span{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;font-weight:700;font-size:16px;line-height:1;color:#a37a42;letter-spacing:.01em}
+.komaas-consortium-folio .nav-btn:hover{background:#e3e3d8}
+.komaas-consortium-folio .nav-btn[aria-current=true]{background:#2d3931;color:#fffdf5;border-left-color:#bc9a66;font-weight:700}
+.komaas-consortium-folio .nav-btn[aria-current=true] span{color:#e7c795}
+.komaas-consortium-folio .workspace{min-width:0;background:var(--paper)}
+.komaas-consortium-folio main{padding:clamp(20px,3.1vw,43px) clamp(18px,3.1vw,44px) 24px;min-height:66vh}
+.komaas-consortium-folio .chapter{animation:komaasFolioArrive .22s ease-out;min-width:0}
+@keyframes komaasFolioArrive{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:none}}
+.komaas-consortium-folio .chapter-head{position:relative;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.komaas-consortium-folio .chapter-head .eyebrow{display:flex;align-items:center;gap:10px}
+.komaas-consortium-folio .chapter-head .eyebrow:before{content:"";width:26px;height:2px;background:#ae894f;flex:none}
+.komaas-consortium-folio .chapter-head .lead{margin:0}
+.komaas-consortium-folio .chapter-head h1{max-width:980px}
+.komaas-consortium-folio .section-title{margin:0 0 12px;font-size:20px}
+.komaas-consortium-folio .split-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.15fr);gap:clamp(21px,3vw,36px);align-items:start}
+.komaas-consortium-folio .equal-layout{display:grid;grid-template-columns:1fr 1fr;gap:23px;align-items:start}
+.komaas-consortium-folio .split-layout>*, .komaas-consortium-folio .equal-layout>*, .komaas-consortium-folio .intro-grid>*, .komaas-consortium-folio .chapter-head>*{min-width:0}
+.komaas-consortium-folio .primary, .komaas-consortium-folio .secondary{padding:11px 17px;font-size:14px;font-weight:700;border:1px solid #445846;background:#445846;color:#fff}
+.komaas-consortium-folio .primary:hover{background:#2f4635}
+.komaas-consortium-folio .secondary{background:transparent;color:var(--ink);border-color:#a7aa9b}
+.komaas-consortium-folio .secondary:hover{background:#e1e4da}
+.komaas-consortium-folio .callout{margin-top:17px;padding:13px 15px 13px 17px;border-left:3px solid #b28c54;background:#eae5d9;line-height:1.43}
+.komaas-consortium-folio .callout p{font-size:13.5px;margin-top:8px;color:#3d4b40}
+.komaas-consortium-folio .callout p:first-child{margin-top:0}
+.komaas-consortium-folio .callout strong{color:#283b2e}
+.komaas-consortium-folio .block{background:#edeadf;border:1px solid #ccc7b9;padding:20px}
+.komaas-consortium-folio .block p{font-size:14px}
+.komaas-consortium-folio .refs{border-top:1px solid #bcbfb1;margin-top:20px;color:#465449}
+.komaas-consortium-folio .refs summary{list-style:none;font-size:12.5px;font-weight:700;cursor:pointer;padding:13px 2px}
+.komaas-consortium-folio .refs summary::-webkit-details-marker{display:none}
+.komaas-consortium-folio .refs summary:before{content:"+";color:#936d36;font-weight:700;margin-right:8px}
+.komaas-consortium-folio .refs[open] summary:before{content:"−"}
+.komaas-consortium-folio .refs p{font-size:13px;margin-top:7px}
+.komaas-consortium-folio .refs small{display:block;margin:10px 0 3px}
+.komaas-consortium-folio .refs strong{color:#324738}
+.komaas-consortium-folio .mineral-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);padding:0;background:var(--coal);color:#fffdf6;overflow:hidden;border-top:3px solid #b8945b;min-height:420px;position:relative}
+.komaas-consortium-folio .cover-copy{padding:clamp(25px,4.3vw,57px) clamp(22px,3.5vw,45px);display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+.komaas-consortium-folio .cover-copy .eyebrow{color:#dfc697;letter-spacing:.16em}
+.komaas-consortium-folio .cover-copy h1{margin-top:18px;font-size:clamp(36px,4.5vw,65px);letter-spacing:-.055em;line-height:1.02;max-width:640px}
+.komaas-consortium-folio .cover-copy h1 br{display:block}
+.komaas-consortium-folio .cover-copy p{font-size:clamp(15px,1.55vw,18px);line-height:1.44;color:#e4e3d8;margin-top:20px}
+.komaas-consortium-folio .cover-image{margin:0;position:relative;min-height:100%;display:flex;background:#333a31}
+.komaas-consortium-folio .cover-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% 50%}
+.komaas-consortium-folio .cover-image figcaption{position:absolute;bottom:0;right:0;left:0;padding:11px 15px;text-align:right;font-size:10px;letter-spacing:.09em;color:#f7f1e4;background:linear-gradient(transparent,#171d19e5)}
+.komaas-consortium-folio .launchline{border-top:1px solid #677164;margin-top:25px;padding-top:16px;display:grid;gap:6px}
+.komaas-consortium-folio .launch-date{font-size:21px;color:#e6c88f;font-weight:700;letter-spacing:-.025em}
+.komaas-consortium-folio .launch-note{font-size:12.5px;color:#cbd1c7;line-height:1.45}
+.komaas-consortium-folio .cover-copy .primary{background:#d0b27d;border-color:#d0b27d;color:#202822;align-self:flex-start;margin-top:22px}
+.komaas-consortium-folio .cover-copy .primary:hover{background:#e4c99b}
+.komaas-consortium-folio .intro-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:35px;margin-top:31px}
+.komaas-consortium-folio .intro-grid h2{margin:8px 0 6px}
+.komaas-consortium-folio .intro-grid h2.section-title{margin:0 0 10px}
+.komaas-consortium-folio .intro-grid .quiet{margin-top:12px}
+.komaas-consortium-folio .glossary{border-top:2px solid #a99165}
+.komaas-consortium-folio .glossary>div{display:grid;grid-template-columns:minmax(125px,1fr) minmax(0,1.8fr);gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
+.komaas-consortium-folio .glossary strong{font-size:14px;color:#354c39}
+.komaas-consortium-folio .glossary span{font-size:13px;color:#49574c}
+.komaas-consortium-folio .start-row{margin-top:17px}
+.komaas-consortium-folio .photo{display:block;position:relative;background:#d5cbb6;overflow:hidden;min-width:0}
+.komaas-consortium-folio .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.komaas-consortium-folio .photo figcaption{position:absolute;bottom:0;right:0;left:0;color:#fff6e5;font-size:10px;line-height:1.3;letter-spacing:.04em;background:linear-gradient(transparent,#1c251fe8);padding:17px 11px 9px;text-align:right}
+.komaas-consortium-folio .media-head{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:25px;align-items:stretch;border-bottom:0;padding:0}
+.komaas-consortium-folio .head-content{display:flex;flex-direction:column;gap:12px;justify-content:center;padding:5px 0}
+.komaas-consortium-folio .media-head .photo{min-height:230px;max-height:360px}
+.komaas-consortium-folio .media-head .photo img{position:absolute;inset:0}
+.komaas-consortium-folio #chapter-1 .media-head{border-bottom:1px solid var(--line);padding-bottom:22px}
+.komaas-consortium-folio #chapter-1 h1{max-width:560px}
+.komaas-consortium-folio .charge-list{display:grid;gap:0;border-top:1px solid var(--line)}
+.komaas-consortium-folio .charge{display:grid;grid-template-columns:41px 1fr;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.komaas-consortium-folio .charge .num{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;color:#9e7943;font-size:30px;line-height:1;font-weight:700}
+.komaas-consortium-folio .charge strong{font-size:17px;color:#283d2d}
+.komaas-consortium-folio .charge p{font-size:14px;color:#515d51;margin-top:5px}
+.komaas-consortium-folio .architecture{background:#e6e6dc;border:1px solid #bfc4b5;padding:20px;position:relative}
+.komaas-consortium-folio .arch-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #bac0b2}
+.komaas-consortium-folio .arch-top .label{color:#825f30}
+.komaas-consortium-folio .arch-top small{font-size:11px;text-align:right}
+.komaas-consortium-folio .arch-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.komaas-consortium-folio .arch-cards>div{background:#faf8f1;border:1px solid #bfc3b4;padding:14px 15px}
+.komaas-consortium-folio .arch-cards h3{font-size:18px;color:#304a36}
+.komaas-consortium-folio .arch-cards p{font-size:12.5px;color:#4c594e;line-height:1.4;margin-top:7px}
+.komaas-consortium-folio .connector{height:19px;position:relative}
+.komaas-consortium-folio .connector:after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#9b8055}
+.komaas-consortium-folio .connector.merge:before{content:"";position:absolute;top:0;left:25%;right:25%;height:9px;border:solid #9b8055;border-width:0 1px 1px}
+.komaas-consortium-folio .arch-node{background:#f8f7f0;border:1px solid #bfc3b4;padding:11px;text-align:center}
+.komaas-consortium-folio .arch-node.dark{background:#354b3d;color:#fffdf5;border-color:#354b3d}
+.komaas-consortium-folio .arch-node.dark .label{color:#deca9f}
+.komaas-consortium-folio .arch-node strong{display:block;font-size:16px}
+.komaas-consortium-folio .arch-node small{display:block;font-size:12px;color:#59645a;margin-top:4px}
+.komaas-consortium-folio .arch-node.dark small{color:#d7ddd3}
+.komaas-consortium-folio .arch-foot{margin-top:14px;padding-top:12px;border-top:1px solid #bfc3b4;font-size:13px;color:#4a5b4e}
+.komaas-consortium-folio #chapter-2 .chapter-head{padding:23px 25px;color:#fffdf6;background-color:#293d31;background-image:linear-gradient(90deg,#273c31 0%,#273c31f0 55%,#273c318c),var(--mineral);background-position:center;background-size:cover;border-bottom:0}
+.komaas-consortium-folio #chapter-2 .chapter-head .eyebrow{color:#e5cfa4}
+.komaas-consortium-folio #chapter-2 .chapter-head .lead{color:#e3e8df;max-width:800px}
+.komaas-consortium-folio .manifesto-stages{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 14px;align-items:center}
+.komaas-consortium-folio .manifesto-stages span{background:#e4e8db;padding:7px 9px;border:1px solid #b8c2b1;font-size:12px;font-weight:700;color:#344e3b}
+.komaas-consortium-folio .manifesto-stages i{color:#8d6b3a;font-style:normal}
+.komaas-consortium-folio .principles{margin-top:18px;border-top:2px solid #ae925e}
+.komaas-consortium-folio .principles-group{display:grid;grid-template-columns:109px minmax(0,1fr);gap:8px;padding:11px 0;border-bottom:1px solid #c7c8ba;align-items:start}
+.komaas-consortium-folio .principles-group>.label{padding:4px 4px 0 0;letter-spacing:.085em;line-height:1.6;color:#775a32}
+.komaas-consortium-folio .principles-group ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.komaas-consortium-folio .principles-group li{display:grid;grid-template-columns:25px 1fr;gap:5px;align-items:start;padding:5px;border-left:1px solid #c0c3b4;font-size:13px;line-height:1.34;font-weight:700;color:#394b3e}
+.komaas-consortium-folio .principles-group li span{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;color:#a17b43;font-size:15px;line-height:1.05;text-align:center}
+.komaas-consortium-folio #chapter-2 .split-layout>div:first-child>p{font-size:14px}
+.komaas-consortium-folio .chamber-tree{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.15fr);gap:27px;padding:28px 25px;background-color:#252e29;background-image:radial-gradient(#a5b19a38 1px,transparent 1.2px);background-size:17px 17px;color:#f8f7ed;border:1px solid #3e4a40;margin-bottom:25px}
+.komaas-consortium-folio .origin{background:#344a3a;border:1px solid #809077;border-left:4px solid #c2a16e;padding:15px 15px 16px;position:relative}
+.komaas-consortium-folio .origin .label{color:#efd7a5}
+.komaas-consortium-folio .origin h2{font-size:24px;color:#fffdf5;margin-top:6px}
+.komaas-consortium-folio .origin p{font-size:12px;color:#e5eadd;line-height:1.38;margin-top:7px}
+.komaas-consortium-folio .memberline{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.komaas-consortium-folio .memberline span{border:1px solid #80937a;background:#283c2e;color:#fffdf5;padding:5px 9px;font-size:11.5px;font-weight:700}
+.komaas-consortium-folio .branch{display:grid;grid-template-columns:1fr 24px 1fr;align-items:stretch;gap:0;position:relative;min-width:0}
+.komaas-consortium-folio .branch:before{content:"";position:absolute;width:28px;height:1px;left:-28px;top:50%;background:#c2a16e}
+.komaas-consortium-folio .branch-box{background:#303a33;border:1px solid #72816e;padding:14px 12px;min-width:0}
+.komaas-consortium-folio .branch-box .label{color:#d9c599;font-size:10px;letter-spacing:.12em}
+.komaas-consortium-folio .branch-box h3{color:#faf8ee;margin-top:8px;font-size:18px;line-height:1.18}
+.komaas-consortium-folio .branch-box p{color:#d6dfd4;margin-top:7px;line-height:1.42;font-size:12px}
+.komaas-consortium-folio .branch-box.commercial{border-color:#bd9c67;background:#3f4637}
+.komaas-consortium-folio .branch .connector{height:auto;min-height:30px}
+.komaas-consortium-folio .branch .connector:after{height:1px;width:auto;left:0;right:0;top:50%;background:#c2a16e}
+.komaas-consortium-folio .anchor-list{border-top:3px solid #a99165}
+.komaas-consortium-folio .anchor-list>div{padding:13px 0;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;border-bottom:1px solid var(--line)}
+.komaas-consortium-folio .anchor-list strong{color:#36503c;font-size:14px}
+.komaas-consortium-folio .anchor-list span{color:#4a594e;font-size:13px;line-height:1.4}
+.komaas-consortium-folio .entry-board{border:1px solid #bcbaaa;background:#eae7dd;padding:20px;margin-bottom:25px}
+.komaas-consortium-folio .inlet-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.komaas-consortium-folio .inlet{border:1px solid #b8c1b2;border-top:3px solid #a38655;background:#fcfaf3;padding:15px 16px}
+.komaas-consortium-folio .inlet .label{color:#826335}
+.komaas-consortium-folio .inlet h3{font-size:19px;margin:5px 0;color:#2d4333}
+.komaas-consortium-folio .inlet p{color:#4d5b50;font-size:13.5px;line-height:1.4;margin:5px 0 0}
+.komaas-consortium-folio .intake-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #b8bea9;background:#f9f7ef}
+.komaas-consortium-folio .flow-step{padding:13px 10px 14px;position:relative;border-right:1px solid #c9cbbd;min-width:0}
+.komaas-consortium-folio .flow-step:last-child{background:#d8e0d0;border-right:0}
+.komaas-consortium-folio .flow-step .num{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;font-size:28px;color:#9b783f;line-height:1;display:block;margin-bottom:10px;font-weight:700}
+.komaas-consortium-folio .flow-step b{display:block;color:#2f4636;font-size:14px;line-height:1.2}
+.komaas-consortium-folio .flow-step p{font-size:12.4px;line-height:1.4;color:#4d5a50;margin-top:6px}
+.komaas-consortium-folio #chapter-4 .split-layout>.left .callout{margin-top:0}
+.komaas-consortium-folio #chapter-5 .media-head{background:#242e28;color:#fffdf5;padding:0}
+.komaas-consortium-folio #chapter-5 .head-content{padding:27px 23px}
+.komaas-consortium-folio #chapter-5 .media-head .eyebrow{color:#dfc99c}
+.komaas-consortium-folio #chapter-5 .media-head .lead{color:#e0e5da;font-size:15px}
+.komaas-consortium-folio #chapter-5 .media-head h1{font-size:clamp(31px,3.6vw,48px)}
+.komaas-consortium-folio #chapter-5 .media-head .photo{max-height:none;min-height:270px}
+.komaas-consortium-folio .sequence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:-5px 0 23px;border:1px solid #b6beae;background:#e5e8dd}
+.komaas-consortium-folio .sequence>div{display:flex;align-items:baseline;gap:8px;padding:12px 11px;line-height:1.25;font-size:13px;font-weight:700;border-right:1px solid #b8bcad;min-width:0;color:#354a39}
+.komaas-consortium-folio .sequence>div:last-child{border:0;background:#d5dfce}
+.komaas-consortium-folio .sequence strong{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;font-size:21px;color:#9a7744}
+.komaas-consortium-folio .questions{display:grid;gap:11px}
+.komaas-consortium-folio .question{border-bottom:1px solid var(--line);padding-bottom:12px}
+.komaas-consortium-folio .question h3{font-size:16px;color:#35513e}
+.komaas-consortium-folio .question p{font-size:14px;color:#4b584e;margin-top:5px}
+.komaas-consortium-folio .checks{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:9px}
+.komaas-consortium-folio .checks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.42}
+.komaas-consortium-folio .checks li:before{content:"";width:12px;height:12px;border:1.5px solid #9b7a48;margin-top:4px;background:#fdfaf3}
+.komaas-consortium-folio .status-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:7px;align-items:center;margin-top:17px}
+.komaas-consortium-folio .status-flow .state{padding:10px 5px;background:#e6e7df;border:1px solid #bdc1b4;text-align:center;font-size:12px;font-weight:700;color:#344b39;line-height:1.3}
+.komaas-consortium-folio .status-flow .state:last-child{background:#d4e0ce;border-color:#9aac94}
+.komaas-consortium-folio .status-flow i{font-style:normal;color:#94713c}
+.komaas-consortium-folio .treasury{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr);gap:29px;margin-top:26px;padding:25px;background:#29392e;color:#f6f3e8;border-top:3px solid #b99863;align-items:start}
+.komaas-consortium-folio .treasury .label{color:#dac198}
+.komaas-consortium-folio .treasury h2{font-size:25px;margin-top:7px}
+.komaas-consortium-folio .percent{display:flex;align-items:baseline;gap:16px;margin-top:12px}
+.komaas-consortium-folio .percent b{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;color:#f0c987;font-size:83px;line-height:.9;letter-spacing:-.035em}
+.komaas-consortium-folio .percent span{font-size:14px;line-height:1.4;color:#e5e7da;max-width:210px}
+.komaas-consortium-folio .bar{display:flex;height:20px;margin:17px 0 12px;border:1px solid #b2b8a8;overflow:hidden;background:#e7e3d9}
+.komaas-consortium-folio .bar span:nth-child(1){flex:13;background:#88a17d}
+.komaas-consortium-folio .bar span:nth-child(2){flex:2;background:#d6a451}
+.komaas-consortium-folio .bar span:nth-child(3){flex:85;background:#deddd3}
+.komaas-consortium-folio .legend{display:grid;gap:7px;font-size:12px;font-weight:700;color:#e8eddf}
+.komaas-consortium-folio .legend span{display:flex;align-items:center;gap:7px}
+.komaas-consortium-folio .legend i{background:#88a17d;display:inline-block;width:9px;height:9px}
+.komaas-consortium-folio .legend span:nth-child(2) i{background:#d6a451}
+.komaas-consortium-folio .legend span:nth-child(3) i{background:#deddd3}
+.komaas-consortium-folio .treasury p{font-size:13.5px;color:#e3e8dc;line-height:1.49;margin:7px 0 10px}
+.komaas-consortium-folio .treasury strong{color:#f7e0b4}
+.komaas-consortium-folio .desk-plate{margin:0 0 23px}
+.komaas-consortium-folio #chapter-6 .chapter-head{padding-bottom:16px}
+.komaas-consortium-folio .ops-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.komaas-consortium-folio .ops-row .num{font-family:KomaasFolioBarlow,KomaasFolioPlex,sans-serif;font-size:26px;line-height:1;color:#a48149;font-weight:700}
+.komaas-consortium-folio .ops-row h3{font-size:17px;color:#34513e}
+.komaas-consortium-folio .ops-row p{font-size:13.5px;line-height:1.45;color:#49564d;margin-top:4px}
+.komaas-consortium-folio #chapter-6 .ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;border-top:1px solid var(--line)}
+.komaas-consortium-folio #chapter-6 .desk-plate .capture img{height:auto;max-height:330px;aspect-ratio:3.3/1;object-fit:contain;background:#e9e9df}
+.komaas-consortium-folio #chapter-6 .desk-plate .capture{min-height:auto}
+.komaas-consortium-folio .readiness{margin-top:17px;padding:16px;background:#e0e7d8;border:1px solid #b6c1ae;border-left:3px solid #7a926e}
+.komaas-consortium-folio .readiness .label{color:#53694d}
+.komaas-consortium-folio .ready-date{font-size:20px;line-height:1.17;font-weight:700;color:#304d36;margin-top:6px}
+.komaas-consortium-folio .readiness p{font-size:13px;color:#425644;margin-top:8px}
+.komaas-consortium-folio #chapter-6 .readiness{margin-top:0}
+.komaas-consortium-folio #chapter-7 .chapter-head{border-bottom:3px solid #a88c59}
+.komaas-consortium-folio #chapter-7 .block{background:#263831;color:#f5f4ea;border:0;padding:22px 23px;border-top:3px solid #b99a61}
+.komaas-consortium-folio #chapter-7 .block p{color:#e0e4d9;font-size:14px}
+.komaas-consortium-folio #chapter-7 .block h2{color:#fffdf4}
+.komaas-consortium-folio .scenarios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.komaas-consortium-folio .scenario{background:#faf8f0;border:1px solid #ccc8b7;border-left:3px solid #ac905f;padding:15px 17px}
+.komaas-consortium-folio .scenario .label{color:#88693e;font-size:10px;margin-bottom:6px}
+.komaas-consortium-folio .scenario h3{color:#2f4b38;font-size:17px}
+.komaas-consortium-folio .scenario p{font-size:13.5px;line-height:1.45;color:#4f5e52;margin-top:6px}
+.komaas-consortium-folio .end-band{margin-top:25px;background-color:#28382e;background-image:linear-gradient(90deg,#24382de8 0%,#24382de0 67%,#24382d69),var(--mineral);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 25px;color:#fffdf5;border-top:3px solid #b18c55}
+.komaas-consortium-folio .end-band h2{font-size:25px;max-width:680px}
+.komaas-consortium-folio .end-band p{color:#e8eddc;font-size:14px;max-width:625px}
+.komaas-consortium-folio .end-band button{white-space:nowrap;background:#d0b27d;color:#1e2a20;border:0;padding:10px 14px;font-size:13px;font-weight:700}
+.komaas-consortium-folio .end-band button:hover{background:#edd0a1}
+.komaas-consortium-folio .gallery{border:1px solid #aeb9a7;background:#e5e8dc;min-width:0;box-shadow:0 10px 24px #25352b12}
+.komaas-consortium-folio .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:13px 14px;background:#35493b;color:#fffdf4}
+.komaas-consortium-folio .gallery-head strong{font-size:14px;line-height:1.3}
+.komaas-consortium-folio .gallery-head span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#dfc697;text-align:right;flex:none}
+.komaas-consortium-folio .capture-frame{padding:10px;background:#d9ded0}
+.komaas-consortium-folio .capture{position:relative;display:block;width:100%;border:1px solid #aeb6a4;padding:0;background:#e8eae1;cursor:zoom-in;min-height:170px}
+.komaas-consortium-folio .capture:hover{border-color:#ad8a50}
+.komaas-consortium-folio .capture img{display:block;width:100%;height:clamp(215px,29vw,420px);object-fit:contain;background:#eeeFE6}
+.komaas-consortium-folio .enlarge-tag{position:absolute;bottom:8px;right:8px;background:#293b30ed;color:#fff6e5;font-size:11px;font-weight:700;padding:6px 9px;border:1px solid #c4af88}
+.komaas-consortium-folio .gallery-note{padding:13px 14px;background:#fcfaf3}
+.komaas-consortium-folio .gallery-note strong{display:block;font-size:15px;line-height:1.27;color:#314e3b}
+.komaas-consortium-folio .gallery-note p{font-size:13px;margin-top:5px;color:#4f5e51}
+.komaas-consortium-folio .gallery-actions{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:7px}
+.komaas-consortium-folio .gallery-actions small{font-size:11px;text-align:center}
+.komaas-consortium-folio .gallery-actions button{border:1px solid #b8bfac;background:transparent;font-size:12px;font-weight:700;padding:6px 9px}
+.komaas-consortium-folio .gallery-actions button:hover:not(:disabled){background:#e2e7da}
+.komaas-consortium-folio .gallery-views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 11px 12px}
+.komaas-consortium-folio .gallery-views[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.komaas-consortium-folio .viewBtn{padding:5px;background:#f7f6ed;border:1px solid #bcc2b0;display:flex;flex-direction:column;text-align:left;gap:5px;min-width:0}
+.komaas-consortium-folio .viewBtn img{display:block;width:100%;height:52px;object-fit:contain;background:#dfe2d6}
+.komaas-consortium-folio .viewBtn span{color:#46584b;font-size:10.5px;line-height:1.2;overflow-wrap:anywhere}
+.komaas-consortium-folio .viewBtn[aria-pressed=true]{outline:2px solid #987542;outline-offset:-2px;background:#dce6d6}
+.komaas-consortium-folio .viewBtn[aria-pressed=true] span{font-weight:700;color:#2c4532}
+.komaas-consortium-folio .footnote{margin-top:30px;padding-top:12px;border-top:1px solid #c7c7b9;color:#656d60;font-size:11.5px;line-height:1.45}
+.komaas-consortium-folio .pager{border-top:1px solid #c9cabd;background:#edede4}
+.komaas-consortium-folio .pager-inner{padding:15px clamp(18px,3.1vw,44px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.komaas-consortium-folio .pager button{border:1px solid #a9b2a0;background:transparent;font-size:13px;font-weight:700;padding:8px 15px;min-width:95px}
+.komaas-consortium-folio .pager button:hover:not(:disabled){background:#dbdfd2}
+.komaas-consortium-folio .pager-status{display:flex;align-items:center;gap:10px;color:#4b5b4e;font-size:12px;font-weight:700}
+.komaas-consortium-folio .pager progress{width:72px;height:7px;accent-color:#607a60;vertical-align:middle}
+.komaas-consortium-folio dialog{border:1px solid #a7b29e;background:#f7f5ed;color:var(--ink);padding:15px;width:min(96vw,1500px);max-height:94vh;max-height:94dvh;box-shadow:0 15px 100px #17271b80}
+.komaas-consortium-folio dialog::backdrop{background:#18221bea}
+.komaas-consortium-folio .modal-head{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;margin-bottom:12px}
+.komaas-consortium-folio .modal-head strong{text-align:center;font-size:14px}
+.komaas-consortium-folio .modal-head button{background:transparent;border:1px solid #b2b9a9;padding:7px 12px;font-weight:700;font-size:13px}
+.komaas-consortium-folio .modal-head button:hover:not(:disabled){background:#dfe5d7}
+.komaas-consortium-folio dialog img{display:block;width:100%;height:min(72vh,72dvh);object-fit:contain;background:#e1e5d9}
+.komaas-consortium-folio dialog p{font-size:13px;color:#465749;margin:10px 3px 2px}
+.komaas-consortium-folio .modal-index{font-size:11px;color:#677568}
+@media(min-width:1500px){
+.komaas-consortium-folio{--rail:220px}
+.komaas-consortium-folio .nav-btn{font-size:14px}
+.komaas-consortium-folio .capture img{height:430px}
+}
+@media(max-width:1150px){
+.komaas-consortium-folio{--rail:178px}
+.komaas-consortium-folio .navwrap{padding:16px 8px}
+.komaas-consortium-folio .nav-btn{font-size:12px;grid-template-columns:20px 1fr;gap:6px;padding:10px 7px}
+.komaas-consortium-folio .nav-btn span{font-size:15px}
+.komaas-consortium-folio .chamber-tree{padding:19px 16px;gap:20px}
+.komaas-consortium-folio .branch:before{width:21px;left:-21px}
+.komaas-consortium-folio .origin{padding:12px}
+.komaas-consortium-folio .origin h2{font-size:20px}
+.komaas-consortium-folio .branch-box h3{font-size:16px}
+.komaas-consortium-folio .flow-step{padding:12px 8px}
+.komaas-consortium-folio .flow-step p{font-size:12px}
+.komaas-consortium-folio .flow-step b{font-size:13px}
+}
+@media(max-width:980px){
+.komaas-consortium-folio .reader{display:block}
+.komaas-consortium-folio .navigator{border-right:0;border-bottom:1px solid #c7c9bc}
+.komaas-consortium-folio .navwrap{position:static;grid-template-columns:repeat(4,minmax(0,1fr));padding:8px 18px;gap:3px}
+.komaas-consortium-folio .nav-btn{min-height:42px;align-items:center;border-left:0;border-bottom:2px solid transparent;font-size:13px;padding:8px 8px}
+.komaas-consortium-folio .nav-btn[aria-current=true]{border-bottom-color:#b89660}
+.komaas-consortium-folio .capture img{height:clamp(220px,42vw,420px)}
+.komaas-consortium-folio .cover-copy{padding:35px 27px}
+.komaas-consortium-folio .cover-copy h1{font-size:clamp(35px,5.2vw,60px)}
+.komaas-consortium-folio .mineral-hero{min-height:365px}
+.komaas-consortium-folio .chamber-tree{gap:24px}
+.komaas-consortium-folio .branch:before{width:25px;left:-25px}
+}
+@media(max-width:720px){
+.komaas-consortium-folio main{padding-block:20px 21px}
+.komaas-consortium-folio .split-layout, .komaas-consortium-folio .equal-layout, .komaas-consortium-folio .intro-grid, .komaas-consortium-folio .media-head, .komaas-consortium-folio .treasury{grid-template-columns:1fr}
+.komaas-consortium-folio .media-head{gap:18px}
+.komaas-consortium-folio .media-head .photo{min-height:215px}
+.komaas-consortium-folio .media-head .head-content{padding:0}
+.komaas-consortium-folio .mineral-hero{grid-template-columns:1fr;min-height:0}
+.komaas-consortium-folio .cover-copy{padding:28px 23px}
+.komaas-consortium-folio .cover-copy h1{max-width:520px;font-size:clamp(38px,8vw,59px)}
+.komaas-consortium-folio .cover-image{min-height:240px}
+.komaas-consortium-folio .cover-image img{object-position:50% 52%}
+.komaas-consortium-folio .intro-grid{gap:23px;margin-top:24px}
+.komaas-consortium-folio .chapter-head{margin-bottom:20px;padding-bottom:17px}
+.komaas-consortium-folio .chapter-head .lead{font-size:16px}
+.komaas-consortium-folio .gallery{max-width:none}
+.komaas-consortium-folio .capture img{height:clamp(225px,60vw,410px)}
+.komaas-consortium-folio .viewBtn img{height:60px}
+.komaas-consortium-folio .chamber-tree{grid-template-columns:1fr;gap:19px;padding:20px}
+.komaas-consortium-folio .branch:before{left:50%;top:-20px;width:1px;height:20px}
+.komaas-consortium-folio .branch{grid-template-columns:1fr 18px 1fr}
+.komaas-consortium-folio .origin h2{font-size:23px}
+.komaas-consortium-folio .branch-box h3{font-size:17px}
+.komaas-consortium-folio .entry-board{padding:14px}
+.komaas-consortium-folio .intake-flow{grid-template-columns:1fr}
+.komaas-consortium-folio .flow-step{display:grid;grid-template-columns:35px minmax(0,1fr);gap:9px;border-right:0;border-bottom:1px solid #c6cbba;padding:11px 12px}
+.komaas-consortium-folio .flow-step .num{margin:0;font-size:29px;padding-top:1px}
+.komaas-consortium-folio .flow-step p{font-size:13px}
+.komaas-consortium-folio .flow-step b{font-size:14px}
+.komaas-consortium-folio .flow-step:last-child{border-bottom:0}
+.komaas-consortium-folio .sequence{grid-template-columns:repeat(2,minmax(0,1fr))}
+.komaas-consortium-folio .sequence>div{border-bottom:1px solid #b8bcad}
+.komaas-consortium-folio .sequence>div:nth-child(2){border-right:0}
+.komaas-consortium-folio .sequence>div:nth-child(3){border-bottom:0}
+.komaas-consortium-folio #chapter-5 .media-head{gap:0}
+.komaas-consortium-folio #chapter-5 .head-content{padding:24px 20px}
+.komaas-consortium-folio #chapter-5 .media-head .photo{min-height:210px}
+.komaas-consortium-folio .treasury{gap:12px}
+.komaas-consortium-folio .percent b{font-size:70px}
+.komaas-consortium-folio .treasury p{margin-top:6px}
+.komaas-consortium-folio .end-band{flex-direction:column;align-items:start}
+.komaas-consortium-folio .mastnote{font-size:10px}
+.komaas-consortium-folio .scenarios{gap:9px}
+}
+@media(max-width:480px){
+.komaas-consortium-folio .mast-inner{min-height:67px;padding:15px 20px}
+.komaas-consortium-folio .mastnote{display:none}
+.komaas-consortium-folio .wordmark{font-size:15px}
+.komaas-consortium-folio .wordmark span{font-size:9px}
+.komaas-consortium-folio .markshape{width:24px;height:24px}
+.komaas-consortium-folio .navwrap{padding:6px 7px;gap:2px}
+.komaas-consortium-folio .nav-btn{font-size:10.5px;min-height:49px;padding:6px 5px;gap:4px;grid-template-columns:16px minmax(0,1fr);align-items:start}
+.komaas-consortium-folio .nav-btn span{font-size:14px}
+.komaas-consortium-folio .cover-image{min-height:205px}
+.komaas-consortium-folio .cover-copy h1{font-size:42px}
+.komaas-consortium-folio .cover-copy p{font-size:16px}
+.komaas-consortium-folio .launch-date{font-size:19px}
+.komaas-consortium-folio .glossary>div{grid-template-columns:110px 1fr}
+.komaas-consortium-folio .arch-top{flex-direction:column;align-items:start}
+.komaas-consortium-folio .arch-top small{text-align:left}
+.komaas-consortium-folio .arch-cards>div{padding:12px 9px}
+.komaas-consortium-folio .arch-cards h3{font-size:16px}
+.komaas-consortium-folio .principles-group{grid-template-columns:86px 1fr}
+.komaas-consortium-folio .branch{grid-template-columns:1fr;gap:0}
+.komaas-consortium-folio .branch .connector{height:20px;min-height:20px}
+.komaas-consortium-folio .branch .connector:after{height:auto;width:1px;left:50%;right:auto;top:0;bottom:0}
+.komaas-consortium-folio .inlet-grid{grid-template-columns:1fr}
+.komaas-consortium-folio .connector.merge:before{display:none}
+.komaas-consortium-folio .anchor-list>div{grid-template-columns:113px 1fr;gap:7px}
+.komaas-consortium-folio .gallery-head span{font-size:9px}
+.komaas-consortium-folio .gallery-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+.komaas-consortium-folio .capture-frame{padding:7px}
+.komaas-consortium-folio .viewBtn img{height:65px}
+.komaas-consortium-folio .gallery-actions button{font-size:11px;padding:6px 7px}
+.komaas-consortium-folio .gallery-actions small{font-size:10px}
+.komaas-consortium-folio .scenarios{grid-template-columns:1fr}
+.komaas-consortium-folio .ops-row{grid-template-columns:30px 1fr}
+.komaas-consortium-folio .ops-row .num{font-size:23px}
+.komaas-consortium-folio #chapter-6 .ops-grid{grid-template-columns:1fr}
+.komaas-consortium-folio .status-flow{gap:4px}
+.komaas-consortium-folio .status-flow .state{font-size:11px}
+.komaas-consortium-folio .pager progress{display:none}
+.komaas-consortium-folio .pager button{min-width:0;padding:8px 11px}
+.komaas-consortium-folio .modal-head{gap:4px}
+.komaas-consortium-folio .modal-head button{font-size:11px;padding:7px}
+.komaas-consortium-folio .modal-head strong{font-size:12px}
+.komaas-consortium-folio .gallery-head{align-items:flex-start}
+.komaas-consortium-folio .gallery-head span{max-width:100px;flex:1}
+.komaas-consortium-folio .gallery-head strong{flex:2}
+}
+@media print{
+.komaas-consortium-folio{background:white;font-size:12px}
+.komaas-consortium-folio .reader{display:block}
+.komaas-consortium-folio .navigator, .komaas-consortium-folio .pager, .komaas-consortium-folio .gallery-actions, .komaas-consortium-folio .gallery-views, .komaas-consortium-folio .enlarge-tag, .komaas-consortium-folio .primary, .komaas-consortium-folio .end-band button, .komaas-consortium-folio dialog{display:none!important}
+.komaas-consortium-folio .chapter[hidden]{display:block!important}
+.komaas-consortium-folio .chapter{break-before:page;animation:none}
+.komaas-consortium-folio .chapter:first-of-type{break-before:auto}
+.komaas-consortium-folio .mast, .komaas-consortium-folio .mineral-hero, .komaas-consortium-folio .cover-copy, .komaas-consortium-folio .chapter-head, .komaas-consortium-folio .architecture, .komaas-consortium-folio .chamber-tree, .komaas-consortium-folio .treasury, .komaas-consortium-folio .gallery-head, .komaas-consortium-folio .end-band{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.komaas-consortium-folio .cover-image{min-height:220px}
+.komaas-consortium-folio .mineral-hero{min-height:230px;grid-template-columns:1fr 1fr}
+.komaas-consortium-folio .cover-copy{padding:25px}
+.komaas-consortium-folio .cover-copy h1{font-size:37px}
+.komaas-consortium-folio .chapter-head h1{font-size:32px}
+.komaas-consortium-folio .split-layout, .komaas-consortium-folio .equal-layout, .komaas-consortium-folio .intro-grid{grid-template-columns:1fr 1fr;gap:14px}
+.komaas-consortium-folio .media-head{grid-template-columns:1fr 1fr}
+.komaas-consortium-folio .media-head .photo{min-height:180px}
+.komaas-consortium-folio .capture img{height:200px}
+.komaas-consortium-folio .chamber-tree, .komaas-consortium-folio .entry-board, .komaas-consortium-folio .architecture, .komaas-consortium-folio .treasury, .komaas-consortium-folio .gallery, .komaas-consortium-folio .scenario, .komaas-consortium-folio .refs, .komaas-consortium-folio .block{break-inside:avoid}
+.komaas-consortium-folio .refs summary{display:none}
+.komaas-consortium-folio .refs:not([open])>*:not(summary){display:block!important}
+.komaas-consortium-folio .footnote{margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+.komaas-consortium-folio{scroll-behavior:auto}
+.komaas-consortium-folio .chapter{animation:none}
+}
+.komaas-consortium-folio{
+  --coal:#202724;--graphite:#303934;--paper:#f8f6f0;--ink:#26302a;
+  --muted:#646e64;--line:#c9c9bd;--shadow:0 13px 32px #17251e19,0 2px 6px #17251e11;
+}
+.komaas-consortium-folio{background:#d9dcd3;color:var(--ink);font-size:15px;line-height:1.56}
+.komaas-consortium-folio .mast{border-bottom:2px solid #ad905e;box-shadow:0 3px 14px #14231d24}
+.komaas-consortium-folio .mast-inner{min-height:75px;padding-block:15px}
+.komaas-consortium-folio .wordmark{font-size:15.5px;letter-spacing:.125em}
+.komaas-consortium-folio .wordmark span{font-size:9.5px;letter-spacing:.11em}
+.komaas-consortium-folio .mastnote{font-size:10.5px;letter-spacing:.095em}
+.komaas-consortium-folio .reader{max-width:1530px;margin:21px auto 28px;border:1px solid #aeb6a8;box-shadow:0 22px 54px #18281f24,0 3px 10px #17231d16;min-height:calc(100vh - 130px);background:var(--paper)}
+.komaas-consortium-folio .navigator{background:#e8e9e0;border-right:1px solid #c4cbbd;box-shadow:inset -5px 0 12px -10px #34463b70}
+.komaas-consortium-folio .navwrap{padding-block:19px;gap:3px}
+.komaas-consortium-folio .nav-btn{font-size:12.8px;line-height:1.32;min-height:45px;align-items:center;border-left-width:3px}
+.komaas-consortium-folio .nav-btn span{font-size:15px;color:#82643b}
+.komaas-consortium-folio .nav-btn[aria-current=true]{background:#303e34;border-left-color:#c7aa75;box-shadow:0 3px 8px #17291f20}
+.komaas-consortium-folio .nav-btn[aria-current=true] span{color:#eccb93}
+.komaas-consortium-folio .workspace{background:var(--paper)}
+.komaas-consortium-folio main{padding:clamp(24px,3vw,42px) clamp(20px,3.2vw,46px) 27px}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3, .komaas-consortium-folio h4{font-weight:700;color:#29352d}
+.komaas-consortium-folio h1{font-size:clamp(31px,3.25vw,43px);letter-spacing:-.034em;line-height:1.16;text-wrap:balance}
+.komaas-consortium-folio h2{font-size:clamp(20px,2vw,25px);letter-spacing:-.025em;line-height:1.24}
+.komaas-consortium-folio h3{font-size:16px;letter-spacing:-.012em;line-height:1.28}
+.komaas-consortium-folio .eyebrow, .komaas-consortium-folio .label{font-size:10.5px;letter-spacing:.115em;font-weight:700;line-height:1.35}
+.komaas-consortium-folio .eyebrow{color:#795b31}
+.komaas-consortium-folio .chapter-head{gap:11px;padding-bottom:20px;margin-bottom:25px;border-color:#bfc6b7}
+.komaas-consortium-folio .chapter-head .eyebrow{gap:8px}
+.komaas-consortium-folio .chapter-head .eyebrow:before{width:18px;background:#ad905e}
+.komaas-consortium-folio .chapter-head h1{max-width:820px}
+.komaas-consortium-folio .chapter-head .lead{max-width:760px}
+.komaas-consortium-folio .lead{font-size:clamp(15px,1.45vw,17px);line-height:1.55;color:#4c5b50}
+.komaas-consortium-folio .section-title{font-size:19px;letter-spacing:-.023em;margin-bottom:12px}
+.komaas-consortium-folio p{margin-top:9px}
+.komaas-consortium-folio small, .komaas-consortium-folio .quiet, .komaas-consortium-folio .subtle{line-height:1.46}
+.komaas-consortium-folio .callout{border-left:3px solid #a18554;background:#ede9df;padding:13px 16px;margin-top:18px;box-shadow:0 1px 0 #cfc9ba55}
+.komaas-consortium-folio .callout p{font-size:13.8px;line-height:1.5}
+.komaas-consortium-folio .refs{border-color:#c4c8ba}
+.komaas-consortium-folio .refs summary{font-size:13px;letter-spacing:0}
+.komaas-consortium-folio .refs p{font-size:13px;line-height:1.55}
+.komaas-consortium-folio .primary, .komaas-consortium-folio .secondary{font-size:13.5px;line-height:1.35;border-radius:2px}
+.komaas-consortium-folio .primary{box-shadow:0 3px 7px #162c2025}
+.komaas-consortium-folio .mineral-hero{grid-template-columns:1.08fr 1fr;min-height:390px;border-top-width:3px;box-shadow:var(--shadow);border-radius:3px 3px 0 0}
+.komaas-consortium-folio .cover-copy{padding:clamp(25px,3.7vw,48px) clamp(23px,3.2vw,43px)}
+.komaas-consortium-folio .cover-copy h1{font-size:clamp(36px,4.15vw,53px);line-height:1.09;letter-spacing:-.043em;color:#fffdf5;margin-top:13px;text-wrap:balance}
+.komaas-consortium-folio .cover-copy p{font-size:clamp(15px,1.43vw,17px);line-height:1.52;margin-top:16px}
+.komaas-consortium-folio .cover-copy .eyebrow{font-size:10.5px;letter-spacing:.14em}
+.komaas-consortium-folio .launchline{margin-top:20px;padding-top:16px}
+.komaas-consortium-folio .launch-date{font-size:19px;letter-spacing:-.01em;line-height:1.25}
+.komaas-consortium-folio .launch-note{font-size:12.5px}
+.komaas-consortium-folio .cover-image figcaption, .komaas-consortium-folio .photo figcaption{font-size:10.5px;letter-spacing:.015em;line-height:1.4}
+.komaas-consortium-folio .intro-grid{gap:32px;margin-top:28px}
+.komaas-consortium-folio .glossary{border-top-color:#a48554}
+.komaas-consortium-folio .glossary strong{font-size:13.8px}
+.komaas-consortium-folio .glossary span{font-size:13.5px}
+.komaas-consortium-folio .media-head .photo{box-shadow:var(--shadow);border:1px solid #b5bbaa;min-height:205px}
+.komaas-consortium-folio .media-head .head-content{gap:10px}
+.komaas-consortium-folio #chapter-1 h1{max-width:460px}
+.komaas-consortium-folio .charge{padding:15px 0;grid-template-columns:32px 1fr;gap:11px}
+.komaas-consortium-folio .charge .num{font-size:24px}
+.komaas-consortium-folio .charge strong{font-size:16px}
+.komaas-consortium-folio .charge p{font-size:14px;line-height:1.48}
+.komaas-consortium-folio .architecture{background:#e4e8de;border-color:#b1bdac;box-shadow:var(--shadow);padding:20px}
+.komaas-consortium-folio .arch-cards>div, .komaas-consortium-folio .arch-node{background:#fffdf6;box-shadow:0 2px 5px #293d2e0c}
+.komaas-consortium-folio .arch-cards h3{font-size:16px}
+.komaas-consortium-folio .arch-node strong{font-size:15.5px}
+.komaas-consortium-folio #chapter-2 .chapter-head{box-shadow:var(--shadow);padding:23px 24px;border-left:3px solid #b39765;background-image:linear-gradient(90deg,#24362bef 0%,#26392ce6 65%,#26392c8c),var(--mineral)}
+.komaas-consortium-folio #chapter-2 .chapter-head h1{color:#fffdf5}
+.komaas-consortium-folio #chapter-2 .chapter-head .lead{color:#e1e8dd}
+.komaas-consortium-folio .principles-group li{font-size:13.5px;line-height:1.4;padding:6px 5px}
+.komaas-consortium-folio .principles-group>.label{letter-spacing:.06em}
+.komaas-consortium-folio .manifesto-stages span{font-size:12px;font-weight:700}
+.komaas-consortium-folio .chamber-tree{background-color:#27312b;background-image:radial-gradient(#bac8ae25 1px,transparent 1px);background-size:17px 17px;box-shadow:0 12px 28px #18271d25, inset 0 1px 0 #ffffff0f;border:1px solid #3e5141;padding:23px 23px;gap:25px}
+.komaas-consortium-folio .origin{background:#344d3b;border-color:#71886d;border-left:3px solid #d0b278;box-shadow:0 6px 15px #101e18a0}
+.komaas-consortium-folio .origin h2{font-size:21px;line-height:1.2;color:#fefbf2}
+.komaas-consortium-folio .origin p{font-size:12.5px;line-height:1.48;color:#e7eadd}
+.komaas-consortium-folio .origin .label{color:#e6d0a7}
+.komaas-consortium-folio .branch:before{width:26px;left:-26px;background:#c5a570}
+.komaas-consortium-folio .branch-box{background:#e9ede3;border:1px solid #9aa993;padding:14px 13px;box-shadow:0 6px 15px #121e1694}
+.komaas-consortium-folio .branch-box .label{color:#536348;letter-spacing:.075em}
+.komaas-consortium-folio .branch-box h3{font-size:16px;line-height:1.25;color:#2a4232}
+.komaas-consortium-folio .branch-box p{font-size:12.5px;color:#46594b;line-height:1.46}
+.komaas-consortium-folio .branch-box.commercial{background:#e8ddc4;border-color:#bfa66e}
+.komaas-consortium-folio .branch-box.commercial h3{color:#413c2c}
+.komaas-consortium-folio .branch-box.commercial .label{color:#745a2f}
+.komaas-consortium-folio .branch-box.commercial p{color:#4d5242}
+.komaas-consortium-folio .anchor-list{border-top:2px solid #aa8f5d}
+.komaas-consortium-folio .anchor-list strong{font-size:13.8px}
+.komaas-consortium-folio .anchor-list span{font-size:13.5px}
+.komaas-consortium-folio .entry-board{background:#e7e9df;box-shadow:var(--shadow);border-color:#b7c1b0;padding:19px}
+.komaas-consortium-folio .inlet{background:#fdfcf6;box-shadow:0 2px 7px #253b2a13}
+.komaas-consortium-folio .inlet h3{font-size:17px;line-height:1.23}
+.komaas-consortium-folio .inlet p{font-size:13.5px;line-height:1.48}
+.komaas-consortium-folio .intake-flow{box-shadow:0 3px 8px #293d2e14;background:#fdfbf5}
+.komaas-consortium-folio .flow-step .num{font-size:24px;margin-bottom:8px}
+.komaas-consortium-folio .flow-step b{font-size:14px;line-height:1.25}
+.komaas-consortium-folio .flow-step p{font-size:12.5px;line-height:1.46}
+.komaas-consortium-folio #chapter-5 .media-head{box-shadow:var(--shadow)}
+.komaas-consortium-folio #chapter-5 .media-head .photo{box-shadow:none;border:none}
+.komaas-consortium-folio #chapter-5 .media-head h1{font-size:clamp(30px,3.1vw,41px);color:#fffdf5}
+.komaas-consortium-folio #chapter-5 .media-head .lead{color:#e5e9de;font-size:15px}
+.komaas-consortium-folio .sequence{border-color:#b5c2ad;box-shadow:0 2px 7px #30433410}
+.komaas-consortium-folio .sequence strong{font-size:19px}
+.komaas-consortium-folio .sequence>div{font-size:13.1px;line-height:1.35}
+.komaas-consortium-folio .question h3{font-size:16px}
+.komaas-consortium-folio .question p{font-size:14px}
+.komaas-consortium-folio .treasury{box-shadow:var(--shadow);padding:24px 25px;border-top:3px solid #b69762}
+.komaas-consortium-folio .treasury h2{color:#fffdf5;font-size:23px}
+.komaas-consortium-folio .percent b{font-size:73px;line-height:.98;color:#efc987}
+.komaas-consortium-folio .percent span{font-size:14px}
+.komaas-consortium-folio .bar{box-shadow:inset 0 1px 2px #152a1e44;height:17px}
+.komaas-consortium-folio .treasury p{font-size:13.8px;line-height:1.52}
+.komaas-consortium-folio .ops-row .num{font-size:23px}
+.komaas-consortium-folio .ops-row h3{font-size:16px}
+.komaas-consortium-folio .ops-row p{font-size:13.5px}
+.komaas-consortium-folio .readiness{box-shadow:0 2px 8px #233b2914}
+.komaas-consortium-folio .ready-date{font-size:19px}
+.komaas-consortium-folio #chapter-7 .block{box-shadow:var(--shadow)}
+.komaas-consortium-folio #chapter-7 .block h2{font-size:21px;line-height:1.25}
+.komaas-consortium-folio .scenario{box-shadow:0 2px 7px #20372a12;background:#fffdf7}
+.komaas-consortium-folio .scenario h3{font-size:16px;line-height:1.27}
+.komaas-consortium-folio .end-band{box-shadow:var(--shadow)}
+.komaas-consortium-folio .end-band h2{font-size:23px;color:#fffdf5}
+.komaas-consortium-folio .footnote{font-size:11.5px;line-height:1.48;color:#61695e}
+.komaas-consortium-folio .pager{background:#eeefe7;border-color:#bac3b2}
+.komaas-consortium-folio .pager button{border-radius:2px}
+.komaas-consortium-folio .pager button:not(:disabled){box-shadow:0 1px 3px #182d2018}
+.komaas-consortium-folio .pager-status{font-size:12px;letter-spacing:.035em}
+.komaas-consortium-folio .gallery{border:1px solid #a4b09d;background:#eef0e7;box-shadow:0 13px 27px #25382a1e,0 3px 8px #1e2c2215;border-radius:3px;overflow:hidden}
+.komaas-consortium-folio .gallery-head{background:#293c30;border-bottom:1px solid #546b55;gap:12px;align-items:center;padding:13px 15px}
+.komaas-consortium-folio .gallery-head .gallery-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
+.komaas-consortium-folio .gallery-head .gallery-heading .walkthrough-label{color:#d6bb86;font-size:9.8px;line-height:1.25;font-weight:700;letter-spacing:.11em;text-transform:uppercase;text-align:left}
+.komaas-consortium-folio .gallery-head .gallery-heading strong{font-size:15px;line-height:1.24;font-weight:700;letter-spacing:-.01em;color:#fffdf4}
+.komaas-consortium-folio .gallery-head .gallery-index{font-size:12px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.045em;color:#eef1e6;white-space:nowrap;flex:none;text-transform:none;text-align:right}
+.komaas-consortium-folio .gallery-stage{display:flex;align-items:baseline;gap:9px;padding:12px 15px;background:#faf9f2;border-bottom:1px solid #c8cfc0}
+.komaas-consortium-folio .gallery-stage .capture-title{font-size:15px;line-height:1.34;color:#304b36;letter-spacing:-.015em}
+.komaas-consortium-folio .gallery-stage .stage-index{font-size:11px;font-weight:700;color:#775f33;white-space:nowrap;flex:none}
+.komaas-consortium-folio .capture-frame{background:#39463e;padding:13px;box-shadow:inset 0 2px 8px #14271d60}
+.komaas-consortium-folio .capture{border:1px solid #aeb8a8;background:#edf0e7;box-shadow:0 6px 16px #101d1670;min-height:170px}
+.komaas-consortium-folio .capture img{background:#eaece5;object-fit:contain}
+.komaas-consortium-folio .enlarge-tag{background:#24382ced;border:1px solid #b9bf9e;bottom:8px;right:8px;font-size:11px;line-height:1.35;padding:7px 10px;box-shadow:0 2px 5px #14251c40}
+.komaas-consortium-folio .gallery-note{background:#fdfbf5;padding:13px 15px 12px}
+.komaas-consortium-folio .gallery-note .capture-caption{font-size:13.5px;line-height:1.45;margin:0;color:#445348}
+.komaas-consortium-folio .gallery-note .capture-disclosure{display:block;font-size:11px;color:#657267;margin:7px 0 0}
+.komaas-consortium-folio .gallery-actions{padding-top:11px;border-top:1px solid #d4d8ca;margin-top:11px}
+.komaas-consortium-folio .gallery-actions button{background:#f0f2e9;border-color:#b2bdab;font-size:12px;border-radius:2px;line-height:1.35;padding:7px 10px}
+.komaas-consortium-folio .gallery-actions small{font-size:11.5px;color:#515f50;line-height:1.3}
+.komaas-consortium-folio .gallery-views{background:#e8ece1;padding:11px 12px 13px;border-top:1px solid #c5cdbc;gap:7px}
+.komaas-consortium-folio .viewBtn{background:#faf9f2;border-color:#b7c1af;border-radius:2px;padding:5px;gap:6px;box-shadow:0 1px 4px #23362b0c}
+.komaas-consortium-folio .viewBtn span{font-size:11px;line-height:1.26;color:#45584a;font-weight:400}
+.komaas-consortium-folio .viewBtn[aria-pressed=true]{outline-color:#9e7e45;background:#d8e2d2;box-shadow:0 2px 6px #233c2a20}
+.komaas-consortium-folio .viewBtn[aria-pressed=true] span{font-weight:700;color:#2e4532}
+.komaas-consortium-folio #chapter-6 .desk-plate .capture-frame{padding:15px}
+.komaas-consortium-folio dialog{border-radius:4px;box-shadow:0 21px 80px #12261da6}
+.komaas-consortium-folio dialog img{border:1px solid #bac5b4}
+.komaas-consortium-folio .modal-head strong{font-size:14px;line-height:1.25}
+@media(min-width:1575px){
+.komaas-consortium-folio .reader{margin-inline:auto}
+}
+@media(min-width:981px) and (max-width:1574px){
+.komaas-consortium-folio .reader{margin-inline:18px}
+}
+@media(max-width:1150px) and (min-width:981px){
+.komaas-consortium-folio .nav-btn{font-size:12px}
+.komaas-consortium-folio .chamber-tree{padding:17px;gap:20px}
+.komaas-consortium-folio .branch:before{width:21px;left:-21px}
+.komaas-consortium-folio .origin h2{font-size:19px}
+.komaas-consortium-folio .branch-box h3{font-size:15px}
+.komaas-consortium-folio .branch-box p{font-size:12px}
+}
+@media(max-width:980px){
+.komaas-consortium-folio .reader{margin:0;border:0;box-shadow:none;min-height:calc(100vh - 80px)}
+.komaas-consortium-folio .navigator{box-shadow:0 2px 8px #1e32220c;border-right:0}
+.komaas-consortium-folio .navwrap{padding-block:8px}
+.komaas-consortium-folio .nav-btn{border-left:0;min-height:42px}
+.komaas-consortium-folio .nav-btn[aria-current=true]{border-left:0}
+.komaas-consortium-folio .mast-inner{min-height:70px}
+.komaas-consortium-folio .cover-copy h1{font-size:clamp(34px,4.75vw,50px)}
+}
+@media(max-width:720px){
+.komaas-consortium-folio main{padding-block:20px}
+.komaas-consortium-folio .mineral-hero{grid-template-columns:1fr;min-height:0}
+.komaas-consortium-folio .cover-copy h1{font-size:clamp(34px,7.15vw,47px)}
+.komaas-consortium-folio .cover-copy{padding:27px 22px}
+.komaas-consortium-folio .cover-image{min-height:230px}
+.komaas-consortium-folio .chapter-head h1{font-size:clamp(29px,5.7vw,39px)}
+.komaas-consortium-folio #chapter-5 .media-head h1{font-size:clamp(29px,5.6vw,39px)}
+.komaas-consortium-folio .media-head .photo{min-height:200px}
+.komaas-consortium-folio .chamber-tree{padding:19px;gap:19px}
+.komaas-consortium-folio .branch:before{width:1px;height:20px;left:50%;top:-20px}
+.komaas-consortium-folio .entry-board{padding:13px}
+.komaas-consortium-folio .capture-frame{padding:10px}
+.komaas-consortium-folio .percent b{font-size:66px}
+.komaas-consortium-folio .treasury{padding:20px}
+.komaas-consortium-folio .end-band h2{font-size:21px}
+.komaas-consortium-folio .gallery-head{padding:12px}
+.komaas-consortium-folio .gallery-stage{padding:10px 12px}
+.komaas-consortium-folio .gallery-note{padding:12px}
+.komaas-consortium-folio .gallery-views{padding:9px}
+.komaas-consortium-folio .gallery-head .gallery-heading strong{font-size:14px}
+}
+@media(max-width:480px){
+.komaas-consortium-folio .mast-inner{min-height:65px;padding-block:14px}
+.komaas-consortium-folio .wordmark{font-size:14px}
+.komaas-consortium-folio .wordmark span{font-size:9px}
+.komaas-consortium-folio .nav-btn{font-size:10.5px;line-height:1.25;min-height:48px}
+.komaas-consortium-folio .nav-btn span{font-size:13.5px}
+.komaas-consortium-folio .navwrap{padding-block:6px}
+.komaas-consortium-folio .cover-image{min-height:205px}
+.komaas-consortium-folio .cover-copy h1{font-size:36px}
+.komaas-consortium-folio .capture-frame{padding:8px}
+.komaas-consortium-folio .gallery-head .gallery-index{font-size:11px}
+.komaas-consortium-folio .gallery-stage .capture-title{font-size:14px}
+.komaas-consortium-folio .gallery-stage .stage-index{font-size:10px}
+.komaas-consortium-folio .gallery-actions button{font-size:11px;padding:7px 8px}
+.komaas-consortium-folio .gallery-actions small{font-size:10.5px}
+.komaas-consortium-folio .viewBtn span{font-size:10.5px}
+.komaas-consortium-folio .flow-step .num{margin-bottom:0}
+.komaas-consortium-folio .chamber-tree{gap:19px}
+.komaas-consortium-folio .percent b{font-size:63px}
+.komaas-consortium-folio .treasury h2{font-size:21px}
+}
+@media print{
+.komaas-consortium-folio{background:#fff}
+.komaas-consortium-folio .reader{margin:0;box-shadow:none;border:0;display:block}
+.komaas-consortium-folio .mast, .komaas-consortium-folio .gallery, .komaas-consortium-folio .chamber-tree, .komaas-consortium-folio .entry-board, .komaas-consortium-folio .architecture, .komaas-consortium-folio .mineral-hero, .komaas-consortium-folio .treasury, .komaas-consortium-folio .end-band{box-shadow:none}
+.komaas-consortium-folio .gallery-stage, .komaas-consortium-folio .capture-frame, .komaas-consortium-folio .gallery-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@font-face{font-family:KomaasFolioInter;src:url("./assets/folio-material-05.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:KomaasFolioInter;src:url("./assets/folio-material-06.ttf") format("truetype");font-weight:700;font-display:swap}
+.komaas-consortium-folio{--graphite:#191d1c;--iron:#2d3431;--shale:#777c72;--bronze:#aa9269;--bronze-dark:#775e37;--limestone:#f0eee7;--quartz:#e0dbd1;--line:#cbc8bd;--green:#51675a;--ink:#212825;--muted:#5e655d;--rail:176px}
+.komaas-consortium-folio, .komaas-consortium-folio *{box-sizing:border-box}
+.komaas-consortium-folio [hidden]{display:none!important}
+.komaas-consortium-folio{margin:0;background:#d3d3c9;color:var(--ink);font:14.5px/1.58 KomaasFolioInter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3, .komaas-consortium-folio p, .komaas-consortium-folio figure{margin:0}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3{font-weight:400;line-height:1.16;letter-spacing:-.035em}
+.komaas-consortium-folio h1{font-size:clamp(30px,3.2vw,44px)}
+.komaas-consortium-folio h2{font-size:clamp(21px,2vw,26px)}
+.komaas-consortium-folio h3{font-size:17px;line-height:1.28;letter-spacing:-.021em}
+.komaas-consortium-folio p{margin-top:10px}
+.komaas-consortium-folio button{font:inherit;color:inherit;cursor:pointer}
+.komaas-consortium-folio button:disabled{opacity:.38;cursor:default}
+.komaas-consortium-folio button:focus-visible, .komaas-consortium-folio summary:focus-visible{outline:2px solid #9e733b;outline-offset:3px}
+.komaas-consortium-folio .small{font-size:12px;color:var(--muted)}
+.komaas-consortium-folio .micro{font-size:10px;letter-spacing:.13em;text-transform:uppercase;line-height:1.45;font-weight:700}
+.komaas-consortium-folio .visual-label{font-size:10.5px;line-height:1.4;color:#d0c4ac}
+.komaas-consortium-folio .shell{max-width:1580px;min-height:calc(100vh - 42px);margin:21px auto;background:var(--limestone);display:grid;grid-template-columns:var(--rail) minmax(0,1fr);border:1px solid #a8aaa0;box-shadow:0 20px 58px #282f2525,0 2px 8px #282f2520}
+.komaas-consortium-folio .rail{background:var(--graphite);color:#efeee5;padding:24px 14px 16px;position:relative;border-right:1px solid #434a41}
+.komaas-consortium-folio .rail-inner{position:sticky;top:24px;display:flex;flex-direction:column;min-height:530px}
+.komaas-consortium-folio .identity{padding:0 9px 22px;border-bottom:1px solid #3d4540}
+.komaas-consortium-folio .identity b{display:block;font-size:14px;line-height:1.25;letter-spacing:.16em;font-weight:700;color:#f4f0e6}
+.komaas-consortium-folio .identity span{display:block;font-size:10px;line-height:1.45;letter-spacing:.08em;color:#b4beb3;margin-top:7px;text-transform:uppercase}
+.komaas-consortium-folio .rail-nav{margin-top:20px;display:grid;gap:2px}
+.komaas-consortium-folio .study-btn{background:transparent;color:#d3d9d0;border:0;border-left:2px solid transparent;text-align:left;display:grid;grid-template-columns:22px 1fr;gap:8px;padding:12px 8px;align-items:baseline;letter-spacing:-.01em;font-size:12.5px;line-height:1.4}
+.komaas-consortium-folio .study-btn .letter{font-size:11px;color:#aa9c7d;font-weight:700}
+.komaas-consortium-folio .study-btn[aria-current=true]{background:#2b3430;color:#fffdf4;border-left-color:#bd9c67}
+.komaas-consortium-folio .study-btn[aria-current=true] .letter{color:#e3c592}
+.komaas-consortium-folio .study-btn:hover{background:#29312d}
+.komaas-consortium-folio .rail-foot{margin-top:auto;border-top:1px solid #3d4540;padding:15px 9px 1px;color:#aeb7ac;font-size:11px;line-height:1.6}
+.komaas-consortium-folio .content{min-width:0;display:flex;flex-direction:column}
+.komaas-consortium-folio .bar{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 28px;border-bottom:1px solid #c5c4ba;color:#555d54;background:#e7e6df}
+.komaas-consortium-folio .bar .micro{color:#454f46}
+.komaas-consortium-folio .bar .part{font-size:11.5px;letter-spacing:.07em;color:#62695f;text-align:right}
+.komaas-consortium-folio main{flex:1}
+.komaas-consortium-folio .study{min-width:0}
+.komaas-consortium-folio .study-inner{padding:33px clamp(20px,3.3vw,46px) 26px}
+.komaas-consortium-folio .study-note{padding:18px clamp(20px,3.3vw,46px) 22px;border-top:1px solid #c9c8be;color:#646e62;font-size:12.5px;line-height:1.5;background:#e8e7df}
+.komaas-consortium-folio .study-note strong{font-weight:700;color:#4c584e}
+.komaas-consortium-folio .footer{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#e9e8e0;border-top:1px solid #c5c6b9;padding:13px 28px}
+.komaas-consortium-folio .footer button{background:transparent;border:1px solid #b3b8aa;font-size:12px;font-weight:700;padding:8px 13px}
+.komaas-consortium-folio .footer button:hover:not(:disabled){background:#dbded3}
+.komaas-consortium-folio .footer span{color:#4e5a50;font-size:11px;letter-spacing:.11em;text-transform:uppercase}
+.komaas-consortium-folio .threshold{position:relative;min-height:520px;overflow:hidden;background:#202624;color:#f5f3eb;display:flex;align-items:flex-end;isolation:isolate;border-bottom:2px solid #a68a5b}
+.komaas-consortium-folio .threshold>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;z-index:-2}
+.komaas-consortium-folio .threshold:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#151b19f2 0%,#171d1bdc 24%,#191f1bc4 39%,#252b2352 60%,#1d211908 82%),linear-gradient(0deg,#1219169c,transparent 48%);z-index:-1}
+.komaas-consortium-folio .threshold-copy{max-width:570px;padding:40px 34px 42px clamp(24px,4.4vw,59px);border-left:1px solid #c6ae7f;margin:34px 0 40px clamp(22px,4vw,48px)}
+.komaas-consortium-folio .threshold-copy .micro{color:#d9bb84}
+.komaas-consortium-folio .threshold-copy h1{font-size:clamp(34px,4vw,53px);line-height:1.1;letter-spacing:-.048em;margin-top:21px;color:#fffdf3}
+.komaas-consortium-folio .threshold-copy p{max-width:420px;color:#e5e5da;font-size:15px;line-height:1.6;margin-top:16px}
+.komaas-consortium-folio .opening{border-top:1px solid #abb09b65;margin-top:23px;padding-top:15px;color:#e4cca2;line-height:1.5;font-size:13px}
+.komaas-consortium-folio .opening span{display:block;font-size:11px;color:#c5cbbf;max-width:390px;margin-top:5px}
+.komaas-consortium-folio .threshold-copy button{display:inline-flex;gap:21px;align-items:center;background:#d1b98a;border:1px solid #d1b98a;color:#212923;padding:10px 14px;margin-top:21px;font-size:12.5px;font-weight:700}
+.komaas-consortium-folio .threshold-copy button:hover{background:#e1c99e}
+.komaas-consortium-folio .threshold figcaption{position:absolute;right:15px;bottom:10px;font-size:10px;color:#e1ddd0;text-shadow:0 1px 3px #111;background:#191c1570;padding:3px 6px}
+.komaas-consortium-folio .entry-context{display:grid;grid-template-columns:1.2fr 1fr;gap:31px;padding:29px clamp(20px,3.3vw,46px);background:#f0eee7}
+.komaas-consortium-folio .entry-context .statement h2{max-width:520px;font-size:24px;line-height:1.25}
+.komaas-consortium-folio .entry-context .statement p{font-size:14px;max-width:570px;color:#4e5a50}
+.komaas-consortium-folio .anchors{list-style:none;margin:0;padding:0;border-top:1px solid #a99979}
+.komaas-consortium-folio .anchors li{border-bottom:1px solid #c7c8bd;padding:10px 0;display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;font-size:12.5px;line-height:1.4}
+.komaas-consortium-folio .anchors li b{font-size:12px;font-weight:700;color:#3c4b3c}
+.komaas-consortium-folio .anchors li span{color:#5a665b}
+.komaas-consortium-folio .b-header{display:grid;grid-template-columns:1fr minmax(0,.78fr);gap:30px;align-items:end;margin-bottom:25px}
+.komaas-consortium-folio .b-header .micro{color:#8a7147;margin-bottom:11px}
+.komaas-consortium-folio .b-header p{font-size:14px;margin:0;color:#4e5b50;max-width:490px}
+.komaas-consortium-folio .b-header h1{max-width:660px}
+.komaas-consortium-folio .plan{position:relative;overflow:hidden;background:#202725;padding:24px 25px 25px;border:1px solid #354137;color:#f0f1e8;box-shadow:0 12px 28px #29342b23;background-image:radial-gradient(#78827830 1px,transparent 1.1px);background-size:16px 16px}
+.komaas-consortium-folio .plan-head{display:flex;justify-content:space-between;gap:13px;align-items:center;border-bottom:1px solid #4a564b;padding-bottom:14px;margin-bottom:22px}
+.komaas-consortium-folio .plan-head .micro{color:#d5c399;letter-spacing:.12em}
+.komaas-consortium-folio .plan-head span:last-child{font-size:11px;color:#b7c4b7}
+.komaas-consortium-folio .topology{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.18fr) 34px minmax(0,1.04fr);gap:0;align-items:stretch}
+.komaas-consortium-folio .node{padding:16px 15px;background:#2e3b33;border:1px solid #657969;min-width:0;box-shadow:0 5px 15px #111d1699}
+.komaas-consortium-folio .node .micro{color:#b6c7b2;font-weight:400;letter-spacing:.11em;margin-bottom:10px}
+.komaas-consortium-folio .node h3{font-size:18px;color:#f3f3eb;line-height:1.25}
+.komaas-consortium-folio .node p{font-size:12px;line-height:1.48;color:#c8d2c5;margin-top:10px}
+.komaas-consortium-folio .binding{display:block;border-top:1px solid #6b7a65;margin-top:13px;padding-top:10px;font-size:11px;line-height:1.4;color:#d8c7a1}
+.komaas-consortium-folio .node.origin{border-top:2px solid #ba9d6c}
+.komaas-consortium-folio .node.relationship{background:#36433a;border-color:#7e8e76}
+.komaas-consortium-folio .node.commercial{border:1px solid #b69d72;background:#383b30}
+.komaas-consortium-folio .node.commercial .micro{color:#e0c89e}
+.komaas-consortium-folio .line{position:relative;min-width:0;display:grid;place-items:center}
+.komaas-consortium-folio .line:before{content:"";height:1px;left:0;right:0;position:absolute;background:#99a994}
+.komaas-consortium-folio .line:after{content:"";position:absolute;right:0;height:7px;width:7px;transform:rotate(45deg);border-top:1px solid #99a994;border-right:1px solid #99a994}
+.komaas-consortium-folio .line.gate:before{background:#d2b67e}
+.komaas-consortium-folio .line.gate:after{border-color:#d2b67e}
+.komaas-consortium-folio .gate-description{grid-column:3/6;display:flex;align-items:center;gap:8px;margin-top:9px;color:#e0c695;font-size:10.5px;line-height:1.35}
+.komaas-consortium-folio .gate-description:before{content:"";width:7px;height:7px;border:1px solid #d4b77f;transform:rotate(45deg);flex:none}
+.komaas-consortium-folio .plan-foot{display:flex;gap:20px;justify-content:space-between;align-items:flex-start;border-top:1px solid #4b574c;margin-top:19px;padding-top:13px}
+.komaas-consortium-folio .plan-foot p{font-size:11.5px;color:#c0cfc0;max-width:720px;margin:0}
+.komaas-consortium-folio .plan-foot .micro{font-size:10px;color:#d8c399;white-space:nowrap}
+.komaas-consortium-folio .b-lower{display:grid;grid-template-columns:1fr minmax(0,1.2fr);align-items:stretch;gap:22px;margin-top:26px}
+.komaas-consortium-folio .material{display:grid;grid-template-columns:37% 1fr;min-width:0;border:1px solid #bfc0b2;background:#e5e1d6}
+.komaas-consortium-folio .material figure{position:relative;min-width:0;min-height:170px;overflow:hidden;background:#2b3028}
+.komaas-consortium-folio .material img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.komaas-consortium-folio .material figcaption{position:absolute;bottom:0;left:0;right:0;font-size:9px;padding:6px;background:#1e221aba;color:#e9e0cd}
+.komaas-consortium-folio .material div{padding:17px 15px}
+.komaas-consortium-folio .material h3{font-size:17px;color:#35483a}
+.komaas-consortium-folio .material p{font-size:12.5px;line-height:1.45;color:#59675b}
+.komaas-consortium-folio .b-lower .anchors li{grid-template-columns:115px 1fr}
+.komaas-consortium-folio .b-lower .anchors{align-self:start}
+.komaas-consortium-folio .c-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:25px;align-items:end;margin-bottom:21px}
+.komaas-consortium-folio .c-header .micro{color:#8a7147;margin-bottom:10px}
+.komaas-consortium-folio .c-header p{font-size:14px;color:#505d52;margin:0}
+.komaas-consortium-folio .routes{display:grid;grid-template-columns:1fr 1fr;margin:0 0 24px;border-top:1px solid #aa9d83;border-bottom:1px solid #bdc0b1}
+.komaas-consortium-folio .route{padding:12px 16px 12px 0;display:grid;gap:3px}
+.komaas-consortium-folio .route+ .route{border-left:1px solid #bdc0b1;padding-left:16px}
+.komaas-consortium-folio .route .micro{font-size:9.5px;color:#78623f}
+.komaas-consortium-folio .route strong{font-size:13px;line-height:1.35;color:#3f5042}
+.komaas-consortium-folio .route p{font-size:12px;margin:2px 0 0;color:#56645a}
+.komaas-consortium-folio .exhibit{display:grid;grid-template-columns:minmax(155px,.31fr) minmax(0,1fr);border:1px solid #aeb5a6;min-width:0;box-shadow:0 12px 27px #27352b19}
+.komaas-consortium-folio .process-nav{min-width:0;background:#e1e4d9;padding:16px 11px;border-right:1px solid #b5bead}
+.komaas-consortium-folio .process-nav .micro{display:block;color:#6e745e;margin:0 6px 11px}
+.komaas-consortium-folio .steps{display:grid;gap:0}
+.komaas-consortium-folio .step{display:grid;grid-template-columns:16px 1fr;gap:7px;padding:10px 7px;text-align:left;border:0;border-left:2px solid transparent;background:transparent;font-size:12px;line-height:1.4;color:#445447;min-height:44px;align-items:baseline}
+.komaas-consortium-folio .step span{font-variant-numeric:tabular-nums;font-size:10px;color:#8a744e;font-weight:700}
+.komaas-consortium-folio .step[aria-pressed=true]{background:#28392e;color:#fffdf1;border-left-color:#bc9c68}
+.komaas-consortium-folio .step[aria-pressed=true] span{color:#dec292}
+.komaas-consortium-folio .step:hover:not([aria-pressed=true]){background:#d1d9cc}
+.komaas-consortium-folio .exhibit-body{min-width:0;background:#f9f7ef}
+.komaas-consortium-folio .exhibit-head{padding:13px 15px;background:#2b3730;color:#f4f4e9;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.komaas-consortium-folio .exhibit-head .micro{color:#ccb78e;font-size:10px;display:block;margin-bottom:3px;letter-spacing:.1em}
+.komaas-consortium-folio .exhibit-head strong{display:block;font-size:14px;line-height:1.35;font-weight:700;color:#f2f2e8}
+.komaas-consortium-folio .exhibit-head .counter{font-size:12px;color:#d4dfd0;white-space:nowrap;letter-spacing:.08em}
+.komaas-consortium-folio .capture-wrap{padding:13px;background:#3a433b;box-shadow:inset 0 2px 5px #202a2170}
+.komaas-consortium-folio .capture{width:100%;min-width:0;background:#dfe2d8;border:1px solid #a8b2a0;display:block;position:relative;padding:0;cursor:zoom-in;box-shadow:0 6px 17px #14201677}
+.komaas-consortium-folio .capture img{display:block;width:100%;height:clamp(245px,33vw,448px);object-fit:contain;background:#e5e8df}
+.komaas-consortium-folio .capture .zoom{position:absolute;right:9px;bottom:8px;padding:6px 9px;color:#f5f3e6;background:#25362aeb;border:1px solid #bbbda4;font-size:11px}
+.komaas-consortium-folio .caption{padding:16px 16px 17px;border-bottom:0}
+.komaas-consortium-folio .caption p{font-size:13px;line-height:1.5;color:#455649;margin:0}
+.komaas-consortium-folio .caption .small{display:block;font-size:11px;margin-top:7px;color:#637062}
+.komaas-consortium-folio .exhibit-actions{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #c7cebe;padding:11px 16px;background:#edf0e5;gap:8px}
+.komaas-consortium-folio .exhibit-actions button{font-size:12px;font-weight:700;background:transparent;border:1px solid #b5c0ad;padding:7px 10px}
+.komaas-consortium-folio .exhibit-actions button:hover:not(:disabled){background:#dbe3d3}
+.komaas-consortium-folio .exhibit-actions span{font-size:11px;color:#4a5d4d;text-align:center}
+.komaas-consortium-folio .caveat{border-left:2px solid #ad9160;padding:10px 13px;margin-top:18px;background:#e7e7dc;font-size:12.5px;line-height:1.5;color:#4b5b50}
+.komaas-consortium-folio dialog{padding:15px;width:min(95vw,1400px);max-height:94vh;max-height:94dvh;background:#f5f3eb;border:1px solid #9fae9a;color:#273c2d;box-shadow:0 18px 68px #0a1b10ab}
+.komaas-consortium-folio dialog::backdrop{background:#17231aeb}
+.komaas-consortium-folio .modal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.komaas-consortium-folio .modal-top strong{font-size:14px;line-height:1.3}
+.komaas-consortium-folio .modal-top button{padding:7px 10px;border:1px solid #acbaa6;background:transparent;font-size:12px}
+.komaas-consortium-folio dialog img{display:block;width:100%;height:min(72vh,72dvh);object-fit:contain;background:#e0e7d9}
+.komaas-consortium-folio dialog p{font-size:12px;color:#50664f;margin-top:9px}
+@media(min-width:1580px){
+.komaas-consortium-folio .shell{margin-inline:auto}
+}
+@media(min-width:901px) and (max-width:1579px){
+.komaas-consortium-folio .shell{margin-inline:18px}
+}
+@media(max-width:1110px){
+.komaas-consortium-folio{--rail:148px}
+.komaas-consortium-folio .rail{padding-inline:9px}
+.komaas-consortium-folio .study-btn{font-size:12px;gap:5px;grid-template-columns:17px 1fr}
+.komaas-consortium-folio .threshold{min-height:490px}
+.komaas-consortium-folio .threshold-copy{margin-left:25px;padding-left:24px}
+.komaas-consortium-folio .node{padding:13px 11px}
+.komaas-consortium-folio .node h3{font-size:16px}
+.komaas-consortium-folio .node p{font-size:11.5px}
+.komaas-consortium-folio .topology{grid-template-columns:minmax(0,1fr) 23px minmax(0,1.18fr) 23px minmax(0,1.04fr)}
+.komaas-consortium-folio .plan{padding:19px}
+.komaas-consortium-folio .entry-context{gap:20px}
+.komaas-consortium-folio .anchors li{grid-template-columns:110px 1fr}
+.komaas-consortium-folio .b-lower{grid-template-columns:1fr 1.1fr}
+}
+@media(max-width:900px){
+.komaas-consortium-folio .shell{margin:0;border:0;display:block;min-height:100vh;box-shadow:none}
+.komaas-consortium-folio .rail{padding:12px 18px;border-right:0}
+.komaas-consortium-folio .rail-inner{position:static;min-height:0;display:grid;grid-template-columns:140px 1fr;align-items:center;gap:11px}
+.komaas-consortium-folio .identity{border:0;padding:0}
+.komaas-consortium-folio .identity b{font-size:13px}
+.komaas-consortium-folio .identity span{font-size:9px;margin-top:4px}
+.komaas-consortium-folio .rail-nav{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:2px}
+.komaas-consortium-folio .study-btn{border-left:0;border-bottom:2px solid transparent;padding:9px 6px;display:flex;align-items:center;gap:6px;font-size:12px}
+.komaas-consortium-folio .study-btn[aria-current=true]{border-left:0;border-bottom-color:#bd9c67}
+.komaas-consortium-folio .rail-foot{display:none}
+.komaas-consortium-folio .bar{padding:10px 20px}
+.komaas-consortium-folio .threshold{min-height:475px}
+.komaas-consortium-folio .threshold-copy{margin:20px 0 32px 25px}
+.komaas-consortium-folio .b-header, .komaas-consortium-folio .c-header{gap:22px}
+.komaas-consortium-folio .study-inner{padding-top:25px}
+}
+@media(max-width:620px){
+.komaas-consortium-folio .rail-inner{grid-template-columns:1fr;gap:9px}
+.komaas-consortium-folio .identity{display:flex;align-items:center;gap:10px}
+.komaas-consortium-folio .identity span{margin:0}
+.komaas-consortium-folio .rail-nav{border-top:1px solid #3c4840;padding-top:7px}
+.komaas-consortium-folio .study-btn{padding:8px 5px;font-size:11.5px;min-height:38px;gap:6px}
+.komaas-consortium-folio .bar .part{font-size:10px}
+.komaas-consortium-folio .bar{padding-inline:16px;min-height:44px}
+.komaas-consortium-folio .bar .micro{font-size:9px}
+.komaas-consortium-folio .threshold{min-height:550px;align-items:end}
+.komaas-consortium-folio .threshold>img{object-position:58% center}
+.komaas-consortium-folio .threshold:after{background:linear-gradient(0deg,#101815f6 0%,#18201be6 45%,#18201b56 72%,#1c251824 100%)}
+.komaas-consortium-folio .threshold-copy{margin:145px 0 23px 14px;padding:15px 20px 20px 17px;max-width:100%}
+.komaas-consortium-folio .threshold-copy h1{font-size:35px;margin-top:14px}
+.komaas-consortium-folio .threshold-copy p{font-size:14px;margin-top:13px}
+.komaas-consortium-folio .opening{margin-top:17px;padding-top:12px}
+.komaas-consortium-folio .threshold-copy button{margin-top:16px}
+.komaas-consortium-folio .threshold figcaption{font-size:9px}
+.komaas-consortium-folio .entry-context, .komaas-consortium-folio .b-header, .komaas-consortium-folio .c-header, .komaas-consortium-folio .b-lower{grid-template-columns:1fr;gap:18px}
+.komaas-consortium-folio .entry-context .statement h2{font-size:22px}
+.komaas-consortium-folio .anchors li{grid-template-columns:110px 1fr}
+.komaas-consortium-folio .b-header h1, .komaas-consortium-folio .c-header h1{font-size:30px}
+.komaas-consortium-folio .b-header .micro, .komaas-consortium-folio .c-header .micro{margin-bottom:8px}
+.komaas-consortium-folio .plan{padding:15px}
+.komaas-consortium-folio .plan-head{flex-direction:column;align-items:start;gap:5px;margin-bottom:14px}
+.komaas-consortium-folio .topology{grid-template-columns:1fr;gap:0}
+.komaas-consortium-folio .line{height:24px}
+.komaas-consortium-folio .line:before{height:100%;width:1px;left:50%;right:auto}
+.komaas-consortium-folio .line:after{top:auto;bottom:0;right:auto;left:calc(50% - 3px);transform:rotate(135deg)}
+.komaas-consortium-folio .node{padding:14px}
+.komaas-consortium-folio .node h3{font-size:18px}
+.komaas-consortium-folio .node p{font-size:12px}
+.komaas-consortium-folio .gate-description{grid-column:auto;margin:12px 0 0}
+.komaas-consortium-folio .plan-foot{flex-direction:column;gap:8px}
+.komaas-consortium-folio .b-lower .anchors li{grid-template-columns:110px 1fr}
+.komaas-consortium-folio .routes{grid-template-columns:1fr}
+.komaas-consortium-folio .route{padding:11px 0}
+.komaas-consortium-folio .route+.route{border-left:0;border-top:1px solid #bdc0b1;padding:11px 0}
+.komaas-consortium-folio .exhibit{grid-template-columns:1fr}
+.komaas-consortium-folio .process-nav{border-right:0;border-bottom:1px solid #b5bead;padding:12px 10px}
+.komaas-consortium-folio .steps{grid-template-columns:repeat(2,1fr)}
+.komaas-consortium-folio .step{font-size:11.5px;min-height:40px;padding:9px 7px}
+.komaas-consortium-folio .capture-wrap{padding:8px}
+.komaas-consortium-folio .capture img{height:clamp(235px,75vw,405px)}
+.komaas-consortium-folio .exhibit-head{padding:11px 12px}
+.komaas-consortium-folio .exhibit-head strong{font-size:13px}
+.komaas-consortium-folio .exhibit-head .counter{font-size:11px}
+.komaas-consortium-folio .caption{padding:12px}
+.komaas-consortium-folio .exhibit-actions{padding:10px 12px}
+.komaas-consortium-folio .exhibit-actions button{font-size:11px; padding:7px 8px}
+.komaas-consortium-folio .footer{padding:12px 16px}
+.komaas-consortium-folio .footer button{font-size:11px}
+.komaas-consortium-folio .footer span{font-size:10px}
+.komaas-consortium-folio .study-note{font-size:12px}
+}
+@media print{
+.komaas-consortium-folio{background:white}
+.komaas-consortium-folio .shell{border:0;box-shadow:none;margin:0;display:block}
+.komaas-consortium-folio .rail, .komaas-consortium-folio .bar, .komaas-consortium-folio .footer, .komaas-consortium-folio .threshold-copy button, .komaas-consortium-folio .exhibit-actions, .komaas-consortium-folio dialog{display:none!important}
+.komaas-consortium-folio .study[hidden]{display:block!important}
+.komaas-consortium-folio .study{break-before:page}
+.komaas-consortium-folio .study:first-of-type{break-before:auto}
+.komaas-consortium-folio .threshold{min-height:380px}
+.komaas-consortium-folio .threshold, .komaas-consortium-folio .plan, .komaas-consortium-folio .exhibit-head, .komaas-consortium-folio .capture-wrap{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.komaas-consortium-folio .study-inner{padding:20px}
+.komaas-consortium-folio .capture img{height:245px}
+.komaas-consortium-folio .study-note{padding:14px 20px}
+.komaas-consortium-folio .plan, .komaas-consortium-folio .exhibit{break-inside:avoid}
+}
+@font-face{font-family:KomaasFolioPlex;src:url("./assets/folio-material-01.ttf") format("truetype");font-weight:400;font-display:swap}
+.komaas-consortium-folio{--graphite:#1a1d1b;--ink:#202724;--bronze:#b49a6b;--limestone:#f2f0ea;--muted:#5e665e;--rail:178px}
+.komaas-consortium-folio{background:#cbc9c0;font-size:14px}
+.komaas-consortium-folio h1, .komaas-consortium-folio h2, .komaas-consortium-folio h3{font-family:"KomaasFolioPlex",KomaasFolioInter,system-ui,sans-serif;letter-spacing:-.028em}
+.komaas-consortium-folio h1{font-size:clamp(29px,3.05vw,42px);line-height:1.13}
+.komaas-consortium-folio h2{font-size:clamp(22px,2vw,26px)}
+.komaas-consortium-folio .micro{letter-spacing:.12em;font-size:10px}
+.komaas-consortium-folio .shell{border-color:#989b91;box-shadow:0 22px 65px #20292130,0 2px 10px #272d2520}
+.komaas-consortium-folio .rail{background:linear-gradient(175deg,#1b201e,#181c1a 70%);border-color:#393f38;padding-top:28px}
+.komaas-consortium-folio .identity{padding-bottom:25px}
+.komaas-consortium-folio .rail-nav{gap:5px}
+.komaas-consortium-folio .study-btn{min-height:46px;border-left-width:1px;transition:background .16s,color .16s}
+.komaas-consortium-folio .study-btn[aria-current=true]{background:linear-gradient(90deg,#373c32,#242b26 84%,transparent);border-left-color:#d6b780}
+.komaas-consortium-folio .rail-foot{color:#b4b9ad}
+.komaas-consortium-folio .bar{background:#ebe9e1;border-bottom-color:#c5c4b9;min-height:49px}
+.komaas-consortium-folio .footer{background:#ebe9e2}
+.komaas-consortium-folio .footer button{border-color:#b6b6ab;padding:9px 13px}
+.komaas-consortium-folio .study-inner{padding-top:32px}
+.komaas-consortium-folio .study-note{background:#eae8e1;color:#62695f;font-size:12px}
+.komaas-consortium-folio .threshold{min-height:510px;border-bottom:1px solid #9d8457}
+.komaas-consortium-folio .threshold:after{background:linear-gradient(90deg,#131a17f7 0%,#151c19e5 24%,#19221bc4 37%,#1a211c45 64%,transparent 88%),linear-gradient(0deg,#12181282,transparent 38%)}
+.komaas-consortium-folio .threshold-copy{margin:42px 0 43px clamp(22px,4.2vw,56px);padding:28px 30px 24px clamp(25px,3.6vw,48px);max-width:615px;border-left-color:#a58b61}
+.komaas-consortium-folio .threshold-copy h1{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.027em;line-height:1.12;margin-top:19px}
+.komaas-consortium-folio .threshold-copy p{font-size:14px;line-height:1.65;max-width:385px}
+.komaas-consortium-folio .opening{border-color:#b4b7a84c;margin-top:25px;padding-top:15px;font-weight:700}
+.komaas-consortium-folio .opening span{font-weight:400;line-height:1.55}
+.komaas-consortium-folio .threshold-copy button{width:min(300px,100%);justify-content:space-between;gap:15px;border:0;border-top:1px solid #cdb387;border-bottom:1px solid #cdb387;color:#f0dfc3;background:#20282075;padding:11px 1px 11px 0;font-size:12px;margin-top:24px;transition:background .18s,padding .18s;letter-spacing:.035em}
+.komaas-consortium-folio .threshold-copy button:hover{background:#c5a57325;padding-left:8px}
+.komaas-consortium-folio .threshold-copy button span{font-size:18px;line-height:1}
+.komaas-consortium-folio .threshold figcaption{color:#bfc2b7;background:#131a16ac}
+.komaas-consortium-folio .entry-context{padding-top:33px;padding-bottom:34px;gap:clamp(30px,4vw,60px)}
+.komaas-consortium-folio .entry-context .statement h2{font-size:26px}
+.komaas-consortium-folio .anchors{border-top:1px solid #a5916b}
+.komaas-consortium-folio .anchors li{padding:11px 0;grid-template-columns:126px minmax(0,1fr)}
+.komaas-consortium-folio .anchors li b{color:#263b30;font-size:12px}
+.komaas-consortium-folio .anchors li span{font-size:12.5px;color:#565f54}
+.komaas-consortium-folio .b-header, .komaas-consortium-folio .c-header{gap:clamp(24px,4vw,52px);margin-bottom:25px}
+.komaas-consortium-folio .b-header p, .komaas-consortium-folio .c-header p{font-size:14px;line-height:1.58;color:#4d5b51}
+.komaas-consortium-folio .plan{padding:26px 28px 22px;border-color:#38463e;background-color:#1d2522;background-image:linear-gradient(125deg,#30393044,transparent 55%),radial-gradient(#98a18a24 .75px,transparent 1px);background-size:auto,14px 14px;box-shadow:0 16px 28px #2029202c}
+.komaas-consortium-folio .plan-head{margin-bottom:33px;padding-bottom:14px;border-color:#465147}
+.komaas-consortium-folio .plan-head .micro{color:#d7c198}
+.komaas-consortium-folio .topology{grid-template-columns:minmax(0,1fr) 44px minmax(0,1.17fr) 48px minmax(0,1.08fr);align-items:stretch}
+.komaas-consortium-folio .node{position:relative;border:none;box-shadow:none;min-height:178px;padding:17px 15px 19px;background:linear-gradient(120deg,#35423899,#27302b88);border-left:1px solid #677660;border-bottom:1px solid #677660}
+.komaas-consortium-folio .node .micro{font-size:9.5px;font-weight:700;color:#bdc7b6;letter-spacing:.09em;margin-bottom:13px}
+.komaas-consortium-folio .node h3{font:400 19px/1.18 "KomaasFolioPlex",KomaasFolioInter,sans-serif;letter-spacing:-.015em}
+.komaas-consortium-folio .node p{font-size:12px;line-height:1.5;color:#c5d0c1}
+.komaas-consortium-folio .node.origin{border-top:1px solid #bba170;border-right:0}
+.komaas-consortium-folio .node.origin::after, .komaas-consortium-folio .node.relationship::after{content:'';position:absolute;top:-1px;right:0;width:14px;height:14px;border-top:1px solid #b5bca5;border-right:1px solid #b5bca5;pointer-events:none}
+.komaas-consortium-folio .binding{border-color:#8b98725c;color:#e1cc9f;font-size:11px;padding-top:9px}
+.komaas-consortium-folio .node.relationship{background:linear-gradient(155deg,#465547,#344137 65%,#303b34);border:0;border-top:1px solid #a1af98;border-bottom:1px solid #82917f;box-shadow:0 9px 19px #101a1366;z-index:1}
+.komaas-consortium-folio .node.relationship::before{content:'';position:absolute;inset:-6px 5px 5px -5px;border-left:1px solid #879c7d55;border-top:1px solid #879c7d55;pointer-events:none}
+.komaas-consortium-folio .node.commercial{background:linear-gradient(145deg,#49433488,#292f2688);border:1px dashed #ae966e;border-left:1px solid #c4a671}
+.komaas-consortium-folio .node.commercial .micro{color:#dfc28c}
+.komaas-consortium-folio .line:before{background:#9aa993}
+.komaas-consortium-folio .line:after{right:2px;width:6px;height:6px}
+.komaas-consortium-folio .line.gate:before{background:linear-gradient(90deg,#d9ba83 0 38%,transparent 38% 62%,#d9ba83 62%)}
+.komaas-consortium-folio .line.gate::after{right:auto;left:calc(50% - 5px);border:1px solid #dbba7d;width:10px;height:10px;background:#282f27;transform:rotate(45deg);box-shadow:0 0 11px #ae946b55}
+.komaas-consortium-folio .gate-description{grid-column:4/6;align-items:flex-start;margin:11px 0 0 1px;padding:4px 0 0;font-size:11px;line-height:1.4;color:#e1c692}
+.komaas-consortium-folio .gate-description:before{margin-top:4px}
+.komaas-consortium-folio .plan-foot{margin-top:23px;padding-top:15px;border-color:#48564b}
+.komaas-consortium-folio .plan-foot .micro{white-space:normal;text-align:right}
+.komaas-consortium-folio .b-lower{margin-top:28px;grid-template-columns:1.04fr 1fr;gap:28px}
+.komaas-consortium-folio .material{border:0;border-bottom:1px solid #bdb9aa;background:#e6e2d8;grid-template-columns:42% 1fr;box-shadow:0 7px 15px #292d2410}
+.komaas-consortium-folio .material figure{min-height:170px}
+.komaas-consortium-folio .material img{object-position:45% 50%}
+.komaas-consortium-folio .material div{padding:17px 16px}
+.komaas-consortium-folio .material h3{font-size:18px;color:#2a3b2e;line-height:1.3}
+.komaas-consortium-folio .material p{font-size:12.5px;line-height:1.5;color:#566252}
+.komaas-consortium-folio .material figcaption{padding:8px;font-size:10px}
+.komaas-consortium-folio .routes{border-bottom-color:#bcbbaa;margin-bottom:23px}
+.komaas-consortium-folio .route{padding-block:14px}
+.komaas-consortium-folio .route strong{color:#314639}
+.komaas-consortium-folio .exhibit{border:0;box-shadow:0 12px 30px #262e2324,0 1px 4px #262e2324;grid-template-columns:minmax(165px,.29fr) minmax(0,1fr)}
+.komaas-consortium-folio .process-nav{background:#e6e5dc;border:0;border-right:1px solid #cac9bd;padding:16px 12px}
+.komaas-consortium-folio .process-nav .micro{color:#646d5a}
+.komaas-consortium-folio .steps{gap:2px}
+.komaas-consortium-folio .step{border-left:1px solid transparent;font-size:12.5px;min-height:46px;padding:11px 8px;transition:background .14s}
+.komaas-consortium-folio .step[aria-pressed=true]{border-left:2px solid #9b7740;background:linear-gradient(90deg,#d2d8ca,#dfe2d6);color:#22392c;font-weight:700}
+.komaas-consortium-folio .step[aria-pressed=true] span{color:#7c5f31}
+.komaas-consortium-folio .step:hover:not([aria-pressed=true]){background:#d8dbd0}
+.komaas-consortium-folio .exhibit-head{background:#242d27;padding:16px 17px;color:#f6f2e7}
+.komaas-consortium-folio .exhibit-head strong{font-size:15px;font-family:"KomaasFolioPlex",KomaasFolioInter,sans-serif;font-weight:400}
+.komaas-consortium-folio .exhibit-head .counter{font-variant-numeric:tabular-nums;color:#d3bd94}
+.komaas-consortium-folio .capture-wrap{background:#313a33;padding:16px 17px 18px;box-shadow:inset 0 2px 7px #151e1858}
+.komaas-consortium-folio .capture{border:0;box-shadow:0 7px 22px #0d1710a0}
+.komaas-consortium-folio .capture img{height:clamp(240px,33vw,460px);background:#e9e8e0}
+.komaas-consortium-folio .capture .zoom{padding:7px 9px;background:#202b24f5;border:1px solid #b7b9a2;bottom:12px;right:12px;letter-spacing:.02em}
+.komaas-consortium-folio .capture:hover .zoom{background:#465243}
+.komaas-consortium-folio .caption{padding:16px 18px}
+.komaas-consortium-folio .caption .small{color:#626a60}
+.komaas-consortium-folio .exhibit-actions{background:#f1f0e8;border-color:#d1d0c4;padding:12px 17px}
+.komaas-consortium-folio .exhibit-actions button{border:0;border-bottom:1px solid #858f79;padding:7px 1px;color:#354738}
+.komaas-consortium-folio .caveat{background:#e8e6dd;border-left-width:1px}
+.komaas-consortium-folio dialog{background:#eeece3;border-color:#a6a99b;padding:18px;max-height:95vh;max-height:95dvh}
+.komaas-consortium-folio dialog::backdrop{background:#121915ed}
+.komaas-consortium-folio .modal-top{padding-bottom:10px;border-bottom:1px solid #c4c5b7}
+.komaas-consortium-folio .modal-top strong{font-family:"KomaasFolioPlex",KomaasFolioInter,sans-serif;font-size:17px;font-weight:400}
+.komaas-consortium-folio .modal-controls{display:flex;align-items:center;gap:6px}
+.komaas-consortium-folio .modal-controls button{background:transparent;border:1px solid #a9af9e;min-width:34px;min-height:34px}
+.komaas-consortium-folio #modal-counter{font-size:11px;letter-spacing:.07em;color:#5d6a58;white-space:nowrap;margin-right:6px}
+.komaas-consortium-folio dialog img{height:min(72vh,72dvh);background:#e0e1d8;box-shadow:0 5px 10px #232d241a}
+@media(max-width:1110px){
+.komaas-consortium-folio{--rail:148px}
+.komaas-consortium-folio .topology{grid-template-columns:minmax(0,1fr) 27px minmax(0,1.18fr) 31px minmax(0,1.08fr)}
+.komaas-consortium-folio .node{padding-inline:12px}
+.komaas-consortium-folio .node h3{font-size:17px}
+.komaas-consortium-folio .plan{padding:21px}
+.komaas-consortium-folio .threshold-copy{padding-left:25px;margin-left:26px}
+.komaas-consortium-folio .b-lower{gap:20px}
+.komaas-consortium-folio .material div{padding:13px}
+}
+@media(max-width:900px){
+.komaas-consortium-folio .rail{padding:12px 18px}
+.komaas-consortium-folio .identity{padding:0}
+.komaas-consortium-folio .study-btn{border-left:0;border-bottom:1px solid transparent;min-height:38px}
+.komaas-consortium-folio .study-btn[aria-current=true]{border-bottom-color:#d6b780}
+.komaas-consortium-folio .threshold{min-height:470px}
+.komaas-consortium-folio .threshold-copy{margin-block:30px}
+.komaas-consortium-folio .entry-context{gap:25px}
+}
+@media(max-width:620px){
+.komaas-consortium-folio .threshold{min-height:525px}
+.komaas-consortium-folio .threshold:after{background:linear-gradient(0deg,#131915fc 0%,#18201be6 49%,#18201b4f 80%,#1c25180a 100%)}
+.komaas-consortium-folio .threshold-copy{margin:135px 0 24px 14px;padding:16px 19px 14px}
+.komaas-consortium-folio .threshold-copy h1{font-size:33px}
+.komaas-consortium-folio .threshold-copy button{margin-top:18px}
+.komaas-consortium-folio .entry-context{gap:20px;padding-block:25px}
+.komaas-consortium-folio .entry-context .statement h2{font-size:24px}
+.komaas-consortium-folio .anchors li{grid-template-columns:111px minmax(0,1fr)}
+.komaas-consortium-folio .topology{grid-template-columns:1fr}
+.komaas-consortium-folio .node{min-height:0;padding:16px}
+.komaas-consortium-folio .plan{padding:16px}
+.komaas-consortium-folio .plan-head{margin-bottom:24px}
+.komaas-consortium-folio .line{height:30px}
+.komaas-consortium-folio .line:before{height:100%;width:1px;left:50%;right:auto}
+.komaas-consortium-folio .line:after{right:auto;left:calc(50% - 3px)}
+.komaas-consortium-folio .line.gate:before{background:linear-gradient(180deg,#d9ba83 0 35%,transparent 35% 65%,#d9ba83 65%)}
+.komaas-consortium-folio .line.gate:after{top:calc(50% - 5px);left:calc(50% - 5px);bottom:auto;transform:rotate(45deg)}
+.komaas-consortium-folio .gate-description{grid-column:auto;margin-top:12px}
+.komaas-consortium-folio .plan-foot .micro{text-align:left}
+.komaas-consortium-folio .b-lower{grid-template-columns:1fr}
+.komaas-consortium-folio .route+.route{padding-block:12px}
+.komaas-consortium-folio .exhibit{grid-template-columns:1fr}
+.komaas-consortium-folio .process-nav{border-right:0;border-bottom:1px solid #c4c3b7;padding:12px 10px}
+.komaas-consortium-folio .step{font-size:11.5px;min-height:40px;padding:9px 7px}
+.komaas-consortium-folio .capture-wrap{padding:9px}
+.komaas-consortium-folio .capture img{height:clamp(235px,75vw,405px)}
+.komaas-consortium-folio .capture .zoom{bottom:8px;right:8px}
+.komaas-consortium-folio .exhibit-head{padding:13px}
+.komaas-consortium-folio .caption{padding:13px}
+.komaas-consortium-folio .exhibit-actions{padding:10px 13px}
+.komaas-consortium-folio .modal-top{align-items:flex-start;flex-direction:column}
+.komaas-consortium-folio .modal-controls{align-self:flex-end}
+.komaas-consortium-folio dialog{padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+.komaas-consortium-folio, .komaas-consortium-folio *{transition:none!important}
+}
+@media print{
+.komaas-consortium-folio .threshold{min-height:380px}
+.komaas-consortium-folio .node{min-height:0}
+.komaas-consortium-folio .capture img{height:245px}
+.komaas-consortium-folio .rail{display:none}
+.komaas-consortium-folio .plan{box-shadow:none}
+.komaas-consortium-folio .exhibit{box-shadow:none}
+.komaas-consortium-folio .modal-controls{display:none}
+}
+.komaas-consortium-folio .shell{--rail:188px;max-width:1580px}
+.komaas-consortium-folio .shell .content{background:#f0eee7;min-width:0}
+.komaas-consortium-folio .shell main{padding:0;max-width:none;width:100%;}
+.komaas-consortium-folio .chapter{padding:33px clamp(20px,3.3vw,46px) 30px;animation:none}
+.komaas-consortium-folio .chapter#chapter-0{padding:0}
+.komaas-consortium-folio .chapter#chapter-0 .intro-grid{padding:29px clamp(20px,3.3vw,46px);margin:0}
+.komaas-consortium-folio .chapter-head{border-bottom:1px solid #c7c3b7}
+.komaas-consortium-folio .chapter-head h1{font-family:KomaasFolioPlex,KomaasFolioInter,sans-serif;font-size:clamp(28px,3vw,42px);font-weight:400;letter-spacing:-.035em}
+.komaas-consortium-folio .chapter h2, .komaas-consortium-folio .chapter h3{font-family:KomaasFolioPlex,KomaasFolioInter,sans-serif;font-weight:400}
+.komaas-consortium-folio .chapter .plan{margin-bottom:28px}
+.komaas-consortium-folio .chapter .plan .origin{background:linear-gradient(130deg,#303b32,#242d27);padding:19px;display:block}
+.komaas-consortium-folio .chapter .plan .origin h3{color:#f2efe6}
+.komaas-consortium-folio .chapter .plan .origin p{color:#c7cec0}
+.komaas-consortium-folio .chapter .plan .origin .binding{color:#d5bc8b}
+.komaas-consortium-folio .chapter .split-layout{gap:24px}
+.komaas-consortium-folio .chapter .gallery{display:grid;grid-template-columns:minmax(140px,.29fr) minmax(0,1fr);border:0;box-shadow:0 12px 30px #262e2324;max-width:none;margin:20px 0}
+.komaas-consortium-folio .gallery .process-nav{grid-column:1;grid-row:1/5}
+.komaas-consortium-folio .gallery .gallery-head, .komaas-consortium-folio .gallery .gallery-stage, .komaas-consortium-folio .gallery .capture-frame, .komaas-consortium-folio .gallery .gallery-note{grid-column:2}
+.komaas-consortium-folio .gallery .gallery-head{background:#242d27;padding:16px}
+.komaas-consortium-folio .gallery .gallery-stage{background:#242d27;color:#f6f2e7;border:0;padding:0 16px 12px}
+.komaas-consortium-folio .gallery .gallery-stage strong{color:#f6f2e7;font-weight:400}
+.komaas-consortium-folio .gallery .capture-frame{background:#313a33;padding:14px}
+.komaas-consortium-folio .gallery .capture{border:0;box-shadow:0 7px 22px #0d171060}
+.komaas-consortium-folio .gallery .capture img{height:clamp(240px,33vw,460px)}
+.komaas-consortium-folio .gallery .gallery-note{background:#f1f0e8;padding:16px}
+.komaas-consortium-folio .gallery .gallery-actions button{border:0;border-bottom:1px solid #858f79}
+.komaas-consortium-folio .gallery .viewBtn{display:grid;grid-template-columns:24px 1fr;align-items:center;min-height:43px;padding:9px 7px;background:transparent;border:0;border-left:2px solid transparent;gap:5px;font-size:12px;text-align:left}
+.komaas-consortium-folio .gallery .viewBtn[aria-pressed=true]{outline:0;border-left-color:#9b7740;background:linear-gradient(90deg,#d2d8ca,#dfe2d6)}
+.komaas-consortium-folio .gallery .viewBtn span{font-size:12px;color:#354738}
+.komaas-consortium-folio .gallery .viewBtn .step-num{font-size:10px;color:#8a7147;font-weight:700}
+.komaas-consortium-folio .gallery .process-nav .micro{margin-bottom:10px}
+.komaas-consortium-folio .gallery .gallery-views{display:grid;grid-template-columns:1fr;padding:0;gap:2px}
+.komaas-consortium-folio .gallery .gallery-views[hidden]{display:none}
+.komaas-consortium-folio .chapter .split-layout:has(.gallery){display:flex;flex-direction:column}
+.komaas-consortium-folio .chapter .split-layout:has(.gallery)>.left{max-width:none}
+.komaas-consortium-folio .chapter .split-layout:has(.gallery)>div{width:100%;min-width:0}
+.komaas-consortium-folio .chapter .gallery[data-assets="15"]{grid-template-columns:1fr}
+.komaas-consortium-folio .gallery[data-assets="15"] .process-nav{display:none}
+.komaas-consortium-folio .gallery[data-assets="15"]>*{grid-column:1!important}
+.komaas-consortium-folio .rail-nav{margin-top:20px}
+.komaas-consortium-folio .rail-inner{min-height:650px}
+.komaas-consortium-folio .pager{margin-top:auto}
+.komaas-consortium-folio .pager-inner{max-width:none}
+.komaas-consortium-folio .chapter .end-band{background:#242d27}
+.komaas-consortium-folio .chapter .refs{border-color:#bdb9aa}
+.komaas-consortium-folio .chapter .eyebrow, .komaas-consortium-folio .chapter .label{color:#846b42}
+.komaas-consortium-folio .chapter .treasury .label, .komaas-consortium-folio .chapter .end-band .label{color:#e0c99e}
+@media(max-width:900px){
+.komaas-consortium-folio .shell{display:block;margin:0;border:0}
+.komaas-consortium-folio .rail-inner{min-height:0;position:static}
+.komaas-consortium-folio .rail-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px}
+.komaas-consortium-folio .rail-foot{display:none}
+.komaas-consortium-folio .study-btn{font-size:11px;grid-template-columns:18px 1fr;gap:3px}
+.komaas-consortium-folio .chapter{padding:24px 20px}
+.komaas-consortium-folio .chapter .gallery{grid-template-columns:1fr}
+.komaas-consortium-folio .gallery .process-nav{grid-column:1;grid-row:auto}
+.komaas-consortium-folio .gallery .gallery-head, .komaas-consortium-folio .gallery .gallery-stage, .komaas-consortium-folio .gallery .capture-frame, .komaas-consortium-folio .gallery .gallery-note{grid-column:1}
+.komaas-consortium-folio .gallery .gallery-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+.komaas-consortium-folio .gallery .capture img{height:clamp(220px,60vw,420px)}
+}
+@media print{
+.komaas-consortium-folio .shell{display:block;margin:0}
+.komaas-consortium-folio .rail{display:none}
+.komaas-consortium-folio .chapter[hidden]{display:block!important}
+.komaas-consortium-folio .chapter .gallery{display:block}
+.komaas-consortium-folio .gallery .process-nav{display:none}
+.komaas-consortium-folio .chapter{break-before:page}
+.komaas-consortium-folio .chapter:first-child{break-before:auto}
+}
+.komaas-consortium-folio .treasury.treasury-folio{display:block;padding:clamp(22px,3.2vw,42px);background:linear-gradient(115deg,#202a25,#29362d 60%,#202923);border-top:1px solid #b89b69;box-shadow:0 12px 28px #1b241c25;color:#eeeae0}
+.komaas-consortium-folio .tf-head, .komaas-consortium-folio .tf-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px;letter-spacing:.1em;color:#c6b58e;text-transform:uppercase}
+.komaas-consortium-folio .tf-head{padding-bottom:16px;border-bottom:1px solid #a5aa963d}
+.komaas-consortium-folio .tf-intro{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:end;padding:22px 0 26px}
+.komaas-consortium-folio .treasury-folio .tf-intro h2{font-size:clamp(24px,2.6vw,36px);font-weight:400;line-height:1.12;letter-spacing:-.035em;margin:0}
+.komaas-consortium-folio .treasury-folio .tf-intro p{margin:0;color:#cbd0c5}
+.komaas-consortium-folio .tf-body{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(24px,4vw,48px);align-items:start}
+.komaas-consortium-folio .tf-figure{border-top:1px solid #a5aa9650;padding-top:18px}
+.komaas-consortium-folio .tf-total{display:flex;align-items:center;gap:20px}
+.komaas-consortium-folio .tf-total>b{font-family:KomaasFolioPlex,sans-serif;font-size:clamp(65px,8vw,104px);font-weight:400;line-height:1;letter-spacing:-.07em;color:#e0c391}
+.komaas-consortium-folio .tf-total>b span{font-size:.52em;letter-spacing:-.04em}
+.komaas-consortium-folio .tf-total>div{font-size:15px;color:#f0ede3}
+.komaas-consortium-folio .tf-total small, .komaas-consortium-folio .tf-alloc small{display:block;font-size:11px;line-height:1.5;color:#b8c0b3;margin-top:4px}
+.komaas-consortium-folio .tf-chart{width:100%;height:auto;display:block;margin:15px 0 10px}
+.komaas-consortium-folio .tf-alloc>div{display:grid;grid-template-columns:65px 1fr;gap:12px;align-items:center;border-top:1px solid #a5aa963d;padding:12px 0}
+.komaas-consortium-folio .tf-alloc b{font-size:24px;font-weight:400;color:#a5b79a;font-variant-numeric:tabular-nums}
+.komaas-consortium-folio .tf-alloc>div:nth-child(2) b{color:#d9b77a}
+.komaas-consortium-folio .tf-alloc>div:nth-child(3) b{color:#b9beb4}
+.komaas-consortium-folio .tf-alloc span{font-size:13px}
+.komaas-consortium-folio .tf-explain{border-left:1px solid #a5aa9650;padding-left:24px}
+.komaas-consortium-folio .tf-explain h3{font-size:22px;font-weight:400;color:#f2eee4;margin:12px 0}
+.komaas-consortium-folio .tf-note{border-left:2px solid #d9b77a;padding:9px 12px;margin:18px 0;color:#e0c391;font-size:13px;background:#ffffff06}
+.komaas-consortium-folio .tf-foot{border-top:1px solid #a5aa963d;padding-top:16px;margin-top:24px}
+.komaas-consortium-folio .tf-foot span{color:#b8c0b3;letter-spacing:.04em;text-transform:none}
+@media(max-width:780px){
+.komaas-consortium-folio .tf-intro, .komaas-consortium-folio .tf-body{grid-template-columns:1fr;gap:20px}
+.komaas-consortium-folio .tf-explain{border-left:0;border-top:1px solid #a5aa9650;padding:20px 0 0}
+.komaas-consortium-folio .tf-total>b{font-size:76px}
+}
+.komaas-consortium-folio .chapter .guide-heading{font-size:clamp(21px,2.05vw,28px);line-height:1.23;font-weight:400;letter-spacing:-.023em;color:#293a30;margin:26px 0 13px;padding:0 0 10px;border-bottom:1px solid #a99a7a}
+.komaas-consortium-folio .chapter .guide-heading:first-child{margin-top:0}
+.komaas-consortium-folio .chapter .guide-label{font-size:10px;line-height:1.4;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#886b3e;margin:0 0 8px}
+.komaas-consortium-folio .chapter .guidance-callout{border-left:2px solid #a18a5d;background:#e5e4d9;padding:15px 18px;margin-top:19px}
+.komaas-consortium-folio .chapter .guidance-title{font:400 19px/1.25 KomaasFolioPlex,KomaasFolioInter,sans-serif;color:#283b30;margin:0 0 5px}
+.komaas-consortium-folio .chapter .guidance-callout p{margin:0;color:#4d5a50}
+.komaas-consortium-folio .chapter .guidance-callout p:empty{display:none}
+.komaas-consortium-folio .chapter .question h3{font-size:20px;color:#2d4035;padding-bottom:5px}
+.komaas-consortium-folio .chapter .question{border-bottom-color:#aeb5a6}
+.komaas-consortium-folio .chapter .ops-row h3{font-size:19px;line-height:1.2;color:#283d30}
+.komaas-consortium-folio .chapter .ops-row .num{font-family:KomaasFolioPlex,KomaasFolioInter,sans-serif;font-weight:400}
+.komaas-consortium-folio .network-map{padding:24px 26px;margin:0 0 30px;background:#1f2823;color:#eceee5;border:1px solid #415046;box-shadow:0 13px 27px #1b241c2b}
+.komaas-consortium-folio .network-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid #506258;padding-bottom:18px;margin-bottom:8px}
+.komaas-consortium-folio .network-head .micro{color:#d7c198}
+.komaas-consortium-folio .network-head h2{color:#f4f0e5;font-size:clamp(22px,2.5vw,32px);margin-top:8px;line-height:1.15}
+.komaas-consortium-folio .network-key{font-size:11px;color:#c6d2c2;text-align:right;white-space:nowrap;line-height:1.5}
+.komaas-consortium-folio .network-key i{display:inline-block;width:6px;height:6px;background:#d2b478;border-radius:50%;margin-right:5px;box-shadow:0 0 12px #d2b47880}
+.komaas-consortium-folio .nw-diagram{display:block;width:100%;height:auto;overflow:visible}
+.komaas-consortium-folio .nw-diagram text{font-family:KomaasFolioInter,system-ui,sans-serif}
+.komaas-consortium-folio .nw-diagram .nw-kicker{font-size:11px;letter-spacing:1.15px;font-weight:700;fill:#d4ba85}
+.komaas-consortium-folio .nw-diagram .nw-name{font-family:KomaasFolioPlex,KomaasFolioInter,sans-serif;font-size:18px;fill:#f3f0e8}
+.komaas-consortium-folio .nw-diagram .nw-detail{font-size:11.5px;fill:#c4d0c2}
+.komaas-consortium-folio .network-legend{display:flex;align-items:center;gap:10px 26px;flex-wrap:wrap;border-top:1px solid #4b5a50;padding-top:13px;margin-top:5px;font-size:11px;color:#cfdbc8}
+.komaas-consortium-folio .network-legend span{display:flex;gap:9px;align-items:center}
+.komaas-consortium-folio .linkmark{display:inline-block;width:18px;height:1px;background:#9aa993}
+.komaas-consortium-folio .gatemark{display:inline-block;width:8px;height:8px;border:1px solid #d3b27a;transform:rotate(45deg)}
+.komaas-consortium-folio .network-map figcaption{border:0;padding:0;margin-top:11px;font-size:12px;line-height:1.5;color:#b9c4b6;background:transparent}
+.komaas-consortium-folio .nw-mobile{display:none}
+.komaas-consortium-folio .custodian-panel{margin:28px 0 22px;background:#e5e2d7;border-top:1px solid #a18a5d;display:grid;grid-template-columns:1.1fr .9fr;gap:18px 30px;padding:24px;box-shadow:0 7px 18px #26352b11}
+.komaas-consortium-folio .custodian-panel h2{font-size:clamp(23px,2.35vw,30px);max-width:410px;line-height:1.16;color:#2d3d33}
+.komaas-consortium-folio .custodian-panel p, .komaas-consortium-folio .custodian-panel li{font-size:14px;line-height:1.55;color:#49594e}
+.komaas-consortium-folio .custodian-duties h3{font-size:19px;margin-top:2px;color:#2d3d33}
+.komaas-consortium-folio .custodian-duties ul{padding-left:19px;margin:11px 0 0}
+.komaas-consortium-folio .custodian-duties li+li{margin-top:8px}
+.komaas-consortium-folio .custodian-boundary{grid-column:1/-1;font-size:12px;color:#515f53;line-height:1.55;border-top:1px solid #bdb9aa;padding-top:13px}
+.komaas-consortium-folio .custodian-boundary strong{color:#2f4938}
+.komaas-consortium-folio .people-panel{margin:34px 0 6px}
+.komaas-consortium-folio .people-intro{border-top:1px solid #a18a5d;padding:20px 0 16px}
+.komaas-consortium-folio .people-intro h2, .komaas-consortium-folio .routing-panel h2{font-size:clamp(26px,2.8vw,35px);line-height:1.15;color:#263b30}
+.komaas-consortium-folio .people-intro p, .komaas-consortium-folio .routing-panel>p{font-size:14px;color:#566057;margin-top:9px}
+.komaas-consortium-folio .people-roster{border-top:1px solid #aaa48f}
+.komaas-consortium-folio .person{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:26px;align-items:start;padding:21px 3px;border-bottom:1px solid #c2c1b3}
+.komaas-consortium-folio .person-area{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#876b3e;font-weight:700;margin-bottom:8px}
+.komaas-consortium-folio .person h3{font-size:25px;letter-spacing:-.025em;color:#2c3c32;line-height:1.1}
+.komaas-consortium-folio .person-role{font-size:12px;font-weight:700;color:#4d6051;margin-top:8px;line-height:1.4}
+.komaas-consortium-folio .person-practice p{color:#4a574c;font-size:14px;line-height:1.55;margin:0}
+.komaas-consortium-folio .person-flow{font-size:11.5px;color:#856d43;font-weight:700;margin-top:10px}
+.komaas-consortium-folio .people-convergence{margin-top:22px;background:#26332b;color:#f0eee3;padding:21px 22px;box-shadow:0 8px 18px #1e2b221a}
+.komaas-consortium-folio .people-convergence .micro{color:#d8bf8f}
+.komaas-consortium-folio .convergence-track{display:grid;grid-template-columns:1fr 22px 1.15fr 22px 1.1fr;gap:9px;align-items:center;margin-top:18px}
+.komaas-consortium-folio .convergence-track span{border-top:1px solid #9bab93;padding:12px 0;color:#f2f1e7;font-size:13px;line-height:1.4}
+.komaas-consortium-folio .convergence-track i{font-style:normal;font-size:18px;color:#cdb182;text-align:center}
+.komaas-consortium-folio .convergence-base{border-top:1px solid #bba575;padding-top:13px;font-size:13px;color:#e3cfa8}
+.komaas-consortium-folio .people-convergence p{margin:10px 0 0;color:#c1ccbe;font-size:11.5px}
+.komaas-consortium-folio .planned-drop{margin-top:20px;border-left:2px solid #a18a5d;background:#e8e4d8;padding:17px 20px}
+.komaas-consortium-folio .planned-drop h3{font-size:21px;color:#293d31}
+.komaas-consortium-folio .planned-drop p{font-size:13px;color:#4b5a4d;line-height:1.55}
+.komaas-consortium-folio .routing-panel{margin:30px 0}
+.komaas-consortium-folio .routing-head{display:grid;grid-template-columns:1fr 1fr;gap:28px;background:#26332b;color:#deded0;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:12px 18px;margin-top:20px}
+.komaas-consortium-folio .routing-head span+span{padding-left:30px}
+.komaas-consortium-folio .routing-list{border-bottom:1px solid #aeb1a4}
+.komaas-consortium-folio .routing-row{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:19px 18px;border-bottom:1px solid #c6c7ba;align-items:center;background:#efeee6}
+.komaas-consortium-folio .routing-row:nth-child(even){background:#e9e8df}
+.komaas-consortium-folio .routing-row:last-child{border-bottom:0}
+.komaas-consortium-folio .routing-event, .komaas-consortium-folio .route-target{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.komaas-consortium-folio .route-num{font:400 24px/1.1 KomaasFolioPlex,KomaasFolioInter,sans-serif;color:#917649}
+.komaas-consortium-folio .route-arrow{color:#8a7147;font-size:21px;line-height:1}
+.komaas-consortium-folio .routing-row h3{font-size:17px;line-height:1.25;color:#2a3d30}
+.komaas-consortium-folio .routing-row p{font-size:13px;line-height:1.46;color:#536153;margin:5px 0 0}
+.komaas-consortium-folio .route-target h3{font-weight:700;font-size:15px}
+@media(max-width:1050px){
+.komaas-consortium-folio .network-map{padding:19px}
+.komaas-consortium-folio .nw-diagram .nw-name{font-size:19px}
+.komaas-consortium-folio .nw-diagram .nw-detail{font-size:12px}
+}
+@media(max-width:720px){
+.komaas-consortium-folio .network-head{align-items:start;flex-direction:column;gap:10px}
+.komaas-consortium-folio .network-key{text-align:left;white-space:normal}
+.komaas-consortium-folio .nw-diagram{display:none}
+.komaas-consortium-folio .nw-mobile{display:block;margin:18px 0}
+.komaas-consortium-folio .nw-mobile-root, .komaas-consortium-folio .nw-mobile-hub{border:1px solid #bda674;padding:12px;text-align:center;color:#efece0;background:#303f35}
+.komaas-consortium-folio .nw-mobile-root small, .komaas-consortium-folio .nw-mobile-arm small{display:block;color:#c5d0c2;font-size:11px;line-height:1.5;margin-top:4px}
+.komaas-consortium-folio .nw-mobile-hub{border-color:#83977f;margin:10px auto;background:#37483a}
+.komaas-consortium-folio .nw-mobile-arm{display:grid;grid-template-columns:1fr 22px 1fr;gap:6px;align-items:center;border-top:1px solid #647363;padding:13px 0;font-size:12px}
+.komaas-consortium-folio .nw-mobile-arm>div:first-child, .komaas-consortium-folio .nw-mobile-arm>div:last-child{min-width:0;padding:10px 8px;background:#354539;border:1px solid #84977c}
+.komaas-consortium-folio .nw-mobile-arm>div:last-child{background:#383b2e;border-color:#c7a976}
+.komaas-consortium-folio .nw-mobile-gate{color:#d0b277;text-align:center}
+.komaas-consortium-folio .custodian-panel{display:block;padding:19px}
+.komaas-consortium-folio .custodian-duties{margin-top:18px}
+.komaas-consortium-folio .custodian-boundary{margin-top:18px}
+.komaas-consortium-folio .person{grid-template-columns:1fr;gap:10px}
+.komaas-consortium-folio .person h3{font-size:24px}
+.komaas-consortium-folio .convergence-track{grid-template-columns:1fr}
+.komaas-consortium-folio .convergence-track i{transform:rotate(90deg);line-height:1}
+.komaas-consortium-folio .convergence-track span{padding:9px 0}
+.komaas-consortium-folio .routing-head{display:none}
+.komaas-consortium-folio .routing-list{border-top:1px solid #a18a5d;margin-top:16px}
+.komaas-consortium-folio .routing-row{grid-template-columns:1fr;gap:14px;padding:17px 12px}
+.komaas-consortium-folio .route-target{margin-left:6px}
+.komaas-consortium-folio .route-arrow{transform:rotate(90deg);text-align:center}
+.komaas-consortium-folio .person-flow{line-height:1.5}
+.komaas-consortium-folio .network-legend{display:grid}
+}
+@media print{
+.komaas-consortium-folio .nw-diagram{display:block}
+.komaas-consortium-folio .nw-mobile{display:none}
+.komaas-consortium-folio .network-map, .komaas-consortium-folio .people-convergence{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.komaas-consortium-folio .network-map, .komaas-consortium-folio .custodian-panel, .komaas-consortium-folio .person, .komaas-consortium-folio .routing-row{break-inside:avoid}
+}
+.komaas-consortium-folio{color-scheme:light;min-height:100dvh;isolation:isolate}
+.komaas-consortium-folio dialog{position:fixed;inset:0;margin:auto;overflow:auto}
+.komaas-consortium-folio button:focus-visible{outline:2px solid #b28c4f;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.komaas-consortium-folio *, .komaas-consortium-folio *::before, .komaas-consortium-folio *::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Founder refinement: compact coordinating register and documentary practice. */
+.komaas-consortium-folio .refined-people{margin:30px 0 8px}
+.komaas-consortium-folio .refined-people .people-intro{padding:17px 0 15px}
+.komaas-consortium-folio .refined-people .people-intro h2{font-size:clamp(22px,2.45vw,28px);line-height:1.2;letter-spacing:-.025em}
+.komaas-consortium-folio .refined-people .people-intro p{font-size:13px;line-height:1.5;margin:7px 0 0}
+.komaas-consortium-folio .refined-people .people-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border-top:1px solid #aaa48f}
+.komaas-consortium-folio .refined-people .person{display:grid;grid-template-columns:25px minmax(0,1fr);gap:10px;padding:15px 0 16px;min-width:0;border-bottom:1px solid #c2c1b3;align-content:start}
+.komaas-consortium-folio .refined-people .person-icon{display:grid;place-items:center;width:25px;height:25px;color:#856d43}
+.komaas-consortium-folio .refined-people .person-icon svg{display:block;width:21px;height:21px}
+.komaas-consortium-folio .refined-people .person-copy{min-width:0}
+.komaas-consortium-folio .refined-people .person h3{font-size:17px;line-height:1.3;letter-spacing:-.01em;margin:2px 0 0;overflow-wrap:break-word}
+.komaas-consortium-folio .refined-people .person-role{font-size:11.5px;line-height:1.45;color:#536353;font-weight:650;margin:5px 0 7px}
+.komaas-consortium-folio .refined-people .person-practice{font-size:13px;line-height:1.55;color:#4a574c;margin:0}
+.komaas-consortium-folio .coordination-note{font-size:12px;line-height:1.6;color:#596357;margin:13px 0 0;max-width:88ch}
+.komaas-consortium-folio .documentary-practice{margin-top:23px;padding:15px 0 3px 16px;border-left:1px solid #a18a5d;background:transparent;max-width:96ch}
+.komaas-consortium-folio .documentary-practice h3{font-size:20px;line-height:1.25;color:#293d31;margin:0 0 10px}
+.komaas-consortium-folio .documentary-practice p{font-size:13px;line-height:1.6;color:#4b5a4d;margin:0 0 9px}
+.komaas-consortium-folio .documentary-practice .documentary-boundary{font-size:12px;font-weight:500;color:#64654e;margin:12px 0 0}
+.komaas-consortium-folio .shell{box-shadow:0 8px 30px #20292118}
+.komaas-consortium-folio .network-map,.komaas-consortium-folio .custodian-panel{box-shadow:none}
+
+/* The complete desktop rail remains; mobile uses one chapter selector. */
+.komaas-consortium-folio .rail .mobile-chapter-nav,
+.komaas-consortium-folio .identity .mobile-identity{display:none}
+@media(max-width:900px){
+  .komaas-consortium-folio .shell{box-shadow:none}
+  .komaas-consortium-folio .rail{position:sticky;top:0;z-index:10;padding:10px 14px 11px;border-bottom:1px solid #555b4f;background:#1c221e}
+  .komaas-consortium-folio .rail .rail-inner{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;position:static}
+  .komaas-consortium-folio .rail .rail-nav,.komaas-consortium-folio .rail .rail-foot,.komaas-consortium-folio .content>header.bar,.komaas-consortium-folio .identity .desktop-identity{display:none}
+  .komaas-consortium-folio .rail .identity{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:0;border:0}
+  .komaas-consortium-folio .identity b{font-size:12px;line-height:1.3}
+  .komaas-consortium-folio .identity .mobile-identity{display:block;font-size:9px;line-height:1.3;letter-spacing:.04em;color:#b5beb3;margin:0;white-space:nowrap}
+  .komaas-consortium-folio .rail .mobile-chapter-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+  .komaas-consortium-folio .mobile-chapter-nav button{height:44px;min-width:0;width:44px;padding:0;display:grid;place-items:center;border:1px solid #566156;background:transparent;color:#eae9df;font-size:18px;line-height:1;border-radius:3px}
+  .komaas-consortium-folio .mobile-chapter-nav button:disabled{opacity:.36;cursor:default}
+  .komaas-consortium-folio .mobile-chapter-field{height:44px;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;min-width:0;border:1px solid #566156;border-radius:3px;background:#29332b}
+  .komaas-consortium-folio .mobile-chapter-number{font-size:11px;text-align:center;color:#d6bc8a;line-height:1.2}
+  .komaas-consortium-folio .mobile-chapter-field select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;padding:0 5px;border:0;background:#29332b;color:#f1eee5;color-scheme:dark;font:inherit;font-size:12px;font-weight:550;white-space:nowrap;text-overflow:ellipsis}
+  .komaas-consortium-folio .mobile-chapter-field select:focus-visible{outline:2px solid #b28c4f;outline-offset:1px}
+}
+@media(max-width:720px){
+  .komaas-consortium-folio .refined-people .people-roster{grid-template-columns:minmax(0,1fr);gap:0}
+  .komaas-consortium-folio .refined-people .person{padding:14px 0}
+  .komaas-consortium-folio .documentary-practice{margin-top:18px;padding-left:13px}
+}
+@media print{
+  .komaas-consortium-folio .rail,.komaas-consortium-folio .rail .mobile-chapter-nav{display:none}
+}
+
+/* Final folio refinement: imagery is a material layer, never a separate plate. */
+.komaas-consortium-folio .chapter-head.atmospheric-head {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
+  min-height:0; padding:clamp(22px,3vw,42px); gap:0;
+  background:#26382e; border:1px solid #556458; border-left:3px solid #ad905e;
+}
+.komaas-consortium-folio .atmospheric-head .atmospheric-image {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  object-position:70% 52%; z-index:-2;
+}
+.komaas-consortium-folio .atmospheric-head::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,rgba(24,38,30,.98) 0%,rgba(24,38,30,.94) 43%,rgba(24,38,30,.78) 72%,rgba(24,38,30,.5) 100%);
+}
+.komaas-consortium-folio .chapter .atmospheric-head .head-content {
+  padding:0; gap:10px; max-width:69ch; position:relative;
+}
+.komaas-consortium-folio .chapter .atmospheric-head .eyebrow {color:#e4c99a}
+.komaas-consortium-folio .chapter .atmospheric-head h1 {
+  color:#fffdf5; font-size:clamp(26px,2.55vw,37px); line-height:1.16; margin:0;
+}
+.komaas-consortium-folio .chapter .atmospheric-head .lead {
+  color:#eef0e8; font-size:14px; line-height:1.6; margin:0; max-width:62ch;
+}
+
+/* The reading and specimen frames share the desktop folio width. */
+.komaas-consortium-folio #chapter-2 .manifesto-dual-frame {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+  gap:clamp(16px,2vw,28px); align-items:start;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-dual-frame>div {
+  min-width:0; width:auto;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-reading-frame {
+  padding:clamp(14px,1.5vw,22px); border:1px solid #c1c3b5;
+  border-top:2px solid #a68b59; background:#f5f3eb;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-reading-frame .guide-heading {
+  margin:0 0 10px;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-reading-frame .principles {
+  margin-top:13px;
+}
+.komaas-consortium-folio #chapter-2 .principles-group {
+  grid-template-columns:minmax(68px,.23fr) minmax(0,1fr); padding:8px 0;
+}
+.komaas-consortium-folio #chapter-2 .principles-group li {
+  grid-template-columns:25px minmax(0,1fr); font-size:12.5px; padding:4px 3px;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery {
+  display:grid; grid-template-columns:minmax(0,1fr); margin:0;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery>* {
+  min-width:0; grid-column:1;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery .process-nav {
+  grid-row:auto; padding:12px 14px;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery-views {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery .capture img {
+  height:clamp(205px,24vw,350px); object-fit:contain;
+}
+.komaas-consortium-folio #chapter-2 .manifesto-dual-frame .callout {
+  margin-top:14px;
+}
+@media(max-width:960px) {
+  .komaas-consortium-folio #chapter-2 .manifesto-dual-frame {
+    grid-template-columns:minmax(0,1fr); gap:20px;
+  }
+  .komaas-consortium-folio .atmospheric-head::before {
+    background:linear-gradient(90deg,rgba(24,38,30,.96),rgba(24,38,30,.78));
+  }
+  .komaas-consortium-folio #chapter-2 .manifesto-exhibit-frame .gallery .capture img {
+    height:clamp(220px,60vw,420px);
+  }
+}
+@media(max-width:480px) {
+  .komaas-consortium-folio .chapter-head.atmospheric-head {padding:19px 16px}
+  .komaas-consortium-folio #chapter-2 .manifesto-reading-frame {padding:13px}
+  .komaas-consortium-folio #chapter-2 .principles-group {
+    grid-template-columns:minmax(0,1fr); gap:3px;
+  }
+}

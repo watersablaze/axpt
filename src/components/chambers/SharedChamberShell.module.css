@@ -306,3 +306,29 @@
   .brand { gap:.28rem; }
   .locationBand { gap:.3rem; }
 }
+
+/* Authenticated identity is separate from represented institution. */
+.accountAnchor {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: .8rem;
+  border-inline-start: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+.accountAnchor strong {
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .accountAnchor {
+    padding-inline: .45rem;
+  }
+  .accountAnchor strong {
+    font-size: .8rem;
+  }
+}

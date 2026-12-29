@@ -1,5 +1,4 @@
 import { validManifestoConfirmation, verifiedManifestoManuscript } from "@/domains/institutions/french-ward/commercial/loe/manifestoReception";
-import { LoeInstrument } from "../LoeInstrument";
 import { createHash } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { getPrincipal } from "@/domains/auth/getPrincipal";
@@ -8,6 +7,12 @@ import { getSessionFromCookie } from "@/lib/auth/session";
 import { isLoeRuntimeEnabled } from "@/domains/institutions/french-ward/commercial/loe/loeRuntimeBoundary";
 import { LoeEntranceStatusError, resolveLoeRecipientEntranceWithClient } from "@/domains/institutions/french-ward/commercial/loe/resolveLoeRecipientEntranceWithClient";
 import LoeRecipientClient from "./LoeRecipientClient";
+import { cookies } from "next/headers";
+import {
+  deliveredCredentialCookie,
+  deliveredCredentialOptions,
+  validDeliveredCredential,
+} from "@/domains/institutions/french-ward/commercial/loe/loeDeliveredCredential";
 
 export const dynamic = "force-dynamic";
 
@@ -71,5 +76,31 @@ export default async function LoeRecipientPage({ params }: { params: Promise<{ r
     }
   }
 
-  return <main><LoeInstrument><LoeRecipientClient openInvitation={openInvitation} /></LoeInstrument></main>;
+  async function openDeliveredInvitation() {
+    "use server";
+    const jar = await cookies();
+    const name = deliveredCredentialCookie(reference);
+    const credential = jar.get(name)?.value;
+
+    if (!validDeliveredCredential(credential)) return null;
+
+    // Consume the temporary transport credential. Existing entrance
+    // verification remains the sole admission boundary.
+    jar.set(name, "", {
+      ...deliveredCredentialOptions(reference), maxAge: 0,
+    });
+
+    const result = await openInvitation(credential);
+    return result.ok ? { result, credential } : { result };
+  }
+
+  const hasDeliveredCredential = validDeliveredCredential(
+    (await cookies()).get(deliveredCredentialCookie(reference))?.value,
+  );
+
+  return <main><LoeRecipientClient
+    openInvitation={openInvitation}
+    openDeliveredInvitation={openDeliveredInvitation}
+    hasDeliveredCredential={hasDeliveredCredential}
+  /></main>;
 }

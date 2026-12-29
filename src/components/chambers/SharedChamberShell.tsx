@@ -22,6 +22,8 @@ export type ChamberShellIdentity = Readonly<{
   /** Must be independently verified by server for non-rehearsal consumers. */
   actorCapacityLabel: string;
   postureLabel: string;
+  /** Authenticated display identity; never confers authority. */
+  authenticatedAccountName?: string;
 }>;
 
 export type ChamberShellProps = Readonly<{
@@ -78,6 +80,18 @@ export function SharedChamberShell({
             <Image className={styles.sigil} src="/sigil/v4/axpt_sigil_V4_globe.png" alt="" width={42} height={42} />
             <span className={styles.brand}>AXPT <span>Chambers</span></span>
           </div>
+          {identity.authenticatedAccountName && (
+            <div className={styles.accountAnchor}
+              aria-label="Authenticated account">
+              <span className={styles.identityCaption}>
+                Authenticated account
+              </span>
+              <strong>{identity.authenticatedAccountName}</strong>
+              <span className={styles.capacity}>
+                Chamber participant
+              </span>
+            </div>
+          )}
           <div className={styles.identityAnchor} aria-label="Represented institutional context">
             <div className={styles.identityText}>
               <span className={styles.identityCaption}>Represented institution</span>
