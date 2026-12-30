@@ -42,3 +42,24 @@
 .orientation button:disabled { background: #e4e8db; border-color: #9ca793; color: #465643; }
 .check input { accent-color: #214b3a; }
 .orientation :focus-visible { outline: 2px solid #79551e; outline-offset: 3px; }
+
+/* Study 09 */
+.orientation { background:#f0ece3; color:#292e29; border-color:#b6a38a; box-shadow:none; }
+.orientation h1 { font-size:2rem; color:#292e29; }
+
+/* Study 09.06 — consolidated material refinement */
+.orientation h1 { font:500 1.75rem/1.25 system-ui,sans-serif; letter-spacing:normal; }
+.orientation .subtitle,.foundation h2 { font:500 1rem/1.5 system-ui,sans-serif; }
+
+.orientation{background:#f0ece3;border:1px solid #b6a38a;border-top:3px solid #525b49;border-radius:2px;box-shadow:none;max-width:44rem}.orientation h1{font:500 clamp(1.5rem,3vw,1.9rem)/1.3 system-ui,sans-serif;letter-spacing:normal}.recognition{border-block:1px solid #b6a38a;padding:.75rem 0;margin:1rem 0}.orientation .participant{font-size:1.35rem;font-weight:600;margin:.2rem 0}.orientation .eyebrow{letter-spacing:.09em;text-transform:uppercase}.orientation button{background:#525b49;border-color:#525b49;border-radius:2px}.orientation button:disabled{background:#e4e8db;border-color:#9ca793;color:#465643}
+
+/* Personal reception: Study 09 material treatment, mobile-safe actions. */
+.orientation.personal { min-width:0; max-width:44rem; width:min(calc(100% - 1.5rem),44rem); overflow-wrap:anywhere; }
+.orientation.personal a { color:#292e29; text-decoration:underline; }
+.orientation.personal .check { min-height:2.75rem; align-items:center; }
+.orientation.personal button { min-height:2.75rem; max-width:100%; white-space:normal; }
+@media(max-width:44rem) {
+  .orientation.personal { width:calc(100% - 1rem); margin:.75rem auto; padding:1rem; }
+  .orientation.personal h1 { font-size:1.5rem; }
+  .orientation.personal form { justify-items:stretch; }
+}

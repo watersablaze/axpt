@@ -278,3 +278,5 @@
 .page[data-embedded="true"] .masthead { padding-inline:clamp(.85rem,2.4vw,1.5rem); flex-wrap:wrap; }
 .page[data-embedded="true"] .content { width:100%; min-width:0; padding-inline:clamp(.55rem,1.5vw,1.15rem); }
 .hero .coordination { display:block; margin-top:.8rem; letter-spacing:.035em; color:#385e53; }
+
+.page{background:#f0ece3;color:#292e29}.masthead{background:#292e29;color:#f0ece3}.hero h1{font-family:system-ui,sans-serif;font-weight:500}.hero p{color:#525b49}

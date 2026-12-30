@@ -1,0 +1,295 @@
+{
+  "sourceSha256": "fd68c3d35dcb0f226aa0bfc11697a4ba7ce2a615503f2702089bbdd38ed2b403",
+  "specimens": [
+    {
+      "n": 1,
+      "title": "Personal foundational reception",
+      "caption": "Personal reception under the foundational partnership.",
+      "short": "Personal welcome",
+      "file": "specimen-01.png"
+    },
+    {
+      "n": 2,
+      "title": "Originating Chamber · Introduction",
+      "caption": "The originating Chamber’s introduction guidance and institutional anchors.",
+      "short": "Introduction",
+      "file": "specimen-02.png"
+    },
+    {
+      "n": 3,
+      "title": "Originating Chamber · Reception",
+      "caption": "French-Ward coordinates private institutional reception.",
+      "short": "Reception",
+      "file": "specimen-03.png"
+    },
+    {
+      "n": 4,
+      "title": "Originating Chamber · Participation",
+      "caption": "Independent participation becomes a separate commercial coordination pathway.",
+      "short": "Participation",
+      "file": "specimen-04.png"
+    },
+    {
+      "n": 5,
+      "title": "Unified Institutional Introduction",
+      "caption": "One introduction captures institution, representative and consent particulars.",
+      "short": "Introduction form",
+      "file": "specimen-05.png"
+    },
+    {
+      "n": 6,
+      "title": "Representative Welcome",
+      "caption": "Personalized welcome and the passage ahead.",
+      "short": "Welcome",
+      "file": "specimen-06.png"
+    },
+    {
+      "n": 7,
+      "title": "Manifesto Opening",
+      "caption": "The contained foundational manuscript and reading index.",
+      "short": "Manifesto opening",
+      "file": "specimen-07.png"
+    },
+    {
+      "n": 8,
+      "title": "Individual Principle Acknowledgement",
+      "caption": "Individual acknowledgement reflected in the index and progress footer.",
+      "short": "Acknowledgement",
+      "file": "specimen-08.png"
+    },
+    {
+      "n": 9,
+      "title": "Foundational Acknowledgement Pending",
+      "caption": "Progress toward completion of the nine individual acknowledgements.",
+      "short": "Progress",
+      "file": "specimen-09.png"
+    },
+    {
+      "n": 10,
+      "title": "Nine principles acknowledged",
+      "caption": "Nine principles acknowledged; final confirmation is still pending in this specimen.",
+      "short": "9 of 9",
+      "file": "specimen-10.png"
+    },
+    {
+      "n": 11,
+      "title": "Letter of Expression",
+      "caption": "Six-article institutional and commercial expression.",
+      "short": "LOE form",
+      "file": "specimen-11.png"
+    },
+    {
+      "n": 12,
+      "title": "Expression Confirmation",
+      "caption": "Expression receipt and continuation into the institutional relationship; not automatic admission.",
+      "short": "Receipt",
+      "file": "specimen-12.png"
+    },
+    {
+      "n": 13,
+      "title": "Living Institutional Relationship",
+      "caption": "Institutional home, foundational recognition and separate Chamber standing.",
+      "short": "Relationship",
+      "file": "specimen-13.png"
+    },
+    {
+      "n": 14,
+      "title": "Commercial Chamber · Dormant orientation",
+      "caption": "Dormant Chamber and guidance toward qualification. This specimen does not represent an activated commercial Chamber.",
+      "short": "Dormant Chamber",
+      "file": "specimen-14.png"
+    },
+    {
+      "n": 15,
+      "title": "French-Ward LOE Desk",
+      "caption": "Administrative specimen showing a received Expression and its receipt reference.",
+      "short": "LOE desk",
+      "file": "specimen-15.png"
+    }
+  ],
+  "usage": {
+    "0": {
+      "specimens": [],
+      "artwork": [
+        "artwork-01.webp"
+      ]
+    },
+    "1": {
+      "specimens": [],
+      "artwork": [
+        "artwork-02.webp"
+      ]
+    },
+    "2": {
+      "specimens": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "artwork": []
+    },
+    "3": {
+      "specimens": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "artwork": []
+    },
+    "4": {
+      "specimens": [
+        5,
+        6,
+        7,
+        11,
+        12,
+        13
+      ],
+      "artwork": []
+    },
+    "5": {
+      "specimens": [
+        13,
+        14
+      ],
+      "artwork": [
+        "artwork-03.webp"
+      ]
+    },
+    "6": {
+      "specimens": [
+        15
+      ],
+      "artwork": []
+    },
+    "7": {
+      "specimens": [],
+      "artwork": []
+    }
+  },
+  "fileInfo": {
+    "specimen-01.png": {
+      "mime": "image/png",
+      "sha256": "d1f7e5e42993428286569ce56b1eff328e0374a22b0a281edf224c190d9c1a88",
+      "bytes": 303296
+    },
+    "specimen-02.png": {
+      "mime": "image/png",
+      "sha256": "296dd0908b12f4383ce2c527d5df2c56439d325ddfd76f2830f1acce4700465c",
+      "bytes": 439101
+    },
+    "specimen-03.png": {
+      "mime": "image/png",
+      "sha256": "4323f67bd401b85db128508c878006c137f36b7d7b61e56c32b556211b37b2fc",
+      "bytes": 439057
+    },
+    "specimen-04.png": {
+      "mime": "image/png",
+      "sha256": "714b98676db838efbd9ef3314d0f7fa8df7fbc96e8788bd0a1236fa83e620288",
+      "bytes": 447664
+    },
+    "specimen-05.png": {
+      "mime": "image/png",
+      "sha256": "4bba73aba961819890bbf8459675ea0e66df5e3a592cd46812593c1a4d1d74eb",
+      "bytes": 232402
+    },
+    "specimen-06.png": {
+      "mime": "image/png",
+      "sha256": "17f7c2179cee6ddbd03127a9f28bde928abeca7edec64c76d45d268f81d51b3d",
+      "bytes": 284338
+    },
+    "specimen-07.png": {
+      "mime": "image/png",
+      "sha256": "b8d0d5ca93b4fe29c16e6e62cf9fd14fec77ef616bafada1b65bf616a43055ac",
+      "bytes": 319055
+    },
+    "specimen-08.png": {
+      "mime": "image/png",
+      "sha256": "4b3194c0f4c4c0628b36eaa6a3f79d5efa0d79fe6edc1adee4031bee291cf906",
+      "bytes": 714667
+    },
+    "specimen-09.png": {
+      "mime": "image/png",
+      "sha256": "823309dd5f799fb88614701951439f9f532b5794c6fd0044be2dcd15fbce09ba",
+      "bytes": 564856
+    },
+    "specimen-10.png": {
+      "mime": "image/png",
+      "sha256": "8f91337ea2c18e81ab1ab8086ee4b1fbf70e0bf0a4c44b9f13f5fdd0fed1b306",
+      "bytes": 411146
+    },
+    "specimen-11.png": {
+      "mime": "image/png",
+      "sha256": "2f5bf0d41ecb9479b7d5aa7b74749a662b63eb25202fc40b9c4977257cfe6aa3",
+      "bytes": 507115
+    },
+    "specimen-12.png": {
+      "mime": "image/png",
+      "sha256": "daaa416948ec4daf7a120b0b57e76c50dc0db8a4c8ffc178379ee17cec2a2a32",
+      "bytes": 715513
+    },
+    "specimen-13.png": {
+      "mime": "image/png",
+      "sha256": "21619c59276d18ab610f302ec2964f85f7736e8a7d66ccc550f46779c37c3a3a",
+      "bytes": 369127
+    },
+    "specimen-14.png": {
+      "mime": "image/png",
+      "sha256": "1dcfb50c3403acc0f8f4bd526f6a1af9f516602232e6734c46795db1b94a04cd",
+      "bytes": 551608
+    },
+    "specimen-15.png": {
+      "mime": "image/png",
+      "sha256": "6ffa0efee45ff11e166ddf36c5409692705c7f6ba0551fc834917f1766b496e4",
+      "bytes": 135621
+    },
+    "artwork-01.webp": {
+      "mime": "image/webp",
+      "sha256": "9af89a4ad4abd8cf099f2522e257760a0f2b7e72ddf824a7dedde98e3e4fd0cc",
+      "bytes": 408680
+    },
+    "artwork-02.webp": {
+      "mime": "image/webp",
+      "sha256": "a3d27c11339701c9612359967ef34d6b5a8f12673855726a1620f962bd2e98d6",
+      "bytes": 620564
+    },
+    "artwork-03.webp": {
+      "mime": "image/webp",
+      "sha256": "cf2ae0533aaec2e196d231fabef7c72a95c6c5cc9496c372966c920e383f52ac",
+      "bytes": 245902
+    },
+    "folio-material-01.ttf": {
+      "mime": "font/ttf",
+      "sha256": "8685116dfbcfa639621631c4af0ad62e52ddeb9979acbec0007ccef2e4801a27",
+      "bytes": 218236
+    },
+    "folio-material-02.ttf": {
+      "mime": "font/ttf",
+      "sha256": "cf74841e461235ac7205369329b14fd13a126af4c93927f8b287cad9aa6ffaab",
+      "bytes": 218212
+    },
+    "folio-material-03.ttf": {
+      "mime": "font/ttf",
+      "sha256": "53550669f93c07de6221e051905462f862066459eb50148268b5628104a58a30",
+      "bytes": 104316
+    },
+    "folio-material-04.webp": {
+      "mime": "image/webp",
+      "sha256": "8e2eb7821e1490242e9cb4cec75c777efb076c7cf0898321d1e6c2ffaa7ac441",
+      "bytes": 462734
+    },
+    "folio-material-05.ttf": {
+      "mime": "font/ttf",
+      "sha256": "a414b48aa577ef2c62ebb135341ddeef33ee26a4f5dc9f787f93c1aab08ebb50",
+      "bytes": 342408
+    },
+    "folio-material-06.ttf": {
+      "mime": "font/ttf",
+      "sha256": "fbe825cbfc749317f57a1433d3905aa9d3f388732fd29b8e8a36f34845e3bc3e",
+      "bytes": 344072
+    }
+  },
+  "footnote": "Internal Komaas Network × French-Ward orientation · 2027 opening preparation. Interface captures are synthetic specimens of the accepted experiential design, not live access or confirmation of operational release. Documentary references are explanatory; governing instruments and applicable authorizations prevail. Mineral and industrial photography is illustrative, not a representation of a specific partner operation."
+}

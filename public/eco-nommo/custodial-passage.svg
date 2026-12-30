@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320">
+  <defs>
+    <radialGradient id="air"><stop stop-color="#31584a"/><stop offset="1" stop-color="#15382f"/></radialGradient>
+    <linearGradient id="stone" x2="1" y2="1"><stop stop-color="#b4a077"/><stop offset="1" stop-color="#665d48"/></linearGradient>
+  </defs>
+  <rect width="480" height="320" fill="url(#air)"/>
+  <g fill="none" stroke="#b4a077" stroke-width="1" opacity=".44">
+    <path d="M12 283Q110 246 198 248m84 0Q370 246 468 283M40 305Q133 271 205 267m70 0Q347 271 440 305M172 319Q201 281 223 266m34 0Q279 281 308 319"/>
+  </g>
+  <g fill="url(#stone)" stroke="#d1be97" stroke-width="1">
+    <path d="M90 245h65v10H90zm6-8h53v8H96zm7-171h39v171h-39zm-7-10h53v10H96zm-5-9h63v9H91z"/>
+    <path d="M325 245h65v10h-65zm6-8h53v8h-53zm7-171h39v171h-39zm-7-10h53v10h-53zm-5-9h63v9h-63z"/>
+  </g>
+  <g fill="#24493d" stroke="#b4a077" stroke-width="2">
+    <path d="M148 83l48 29v125l-48 20z"/>
+    <path d="M332 83l-48 29v125l48 20z"/>
+  </g>
+  <g fill="none" stroke="#b4a077" opacity=".62">
+    <path d="M156 98l32 19v114l-32 14zM324 98l-32 19v114l32 14z"/>
+  </g>
+  <g fill="#d3bf94"><circle cx="182" cy="177" r="2.5"/><circle cx="298" cy="177" r="2.5"/></g>
+</svg>
