@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
 
   outputFileTracingIncludes: {
+    "/orientation/komaas": [
+      "./app/chambers/komaas/_consortiumOrientation/assets/**/*",
+    ],
     "/admin/chambers/komaas/manifesto": [
       "./private-assets/ecn/edition-01.md",
     ],
