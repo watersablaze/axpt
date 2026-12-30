@@ -1414,3 +1414,66 @@
     grid-template-columns:minmax(0,1fr); gap:3px;
   }
 }
+
+
+/* ORIENTATION-09G.3C.23B.1 */
+
+#chapter-2 .manifesto-editorial {
+  display: grid;
+  grid-template-columns:
+    minmax(0, .95fr) minmax(0, 1.05fr);
+  grid-template-areas:
+    "commitment principles"
+    "guidance principles";
+  column-gap: clamp(24px, 3.2vw, 42px);
+  row-gap: 16px;
+  align-items: start;
+  padding-block: 4px 24px;
+}
+
+#chapter-2 .manifesto-commitment {
+  grid-area: commitment;
+  min-width: 0;
+}
+
+#chapter-2 .manifesto-principles {
+  grid-area: principles;
+  min-width: 0;
+}
+
+#chapter-2 .manifesto-principles .principles {
+  margin-top: 0;
+}
+
+#chapter-2 .manifesto-guidance {
+  grid-area: guidance;
+  min-width: 0;
+}
+
+#chapter-2 .manifesto-guidance .callout:first-child {
+  margin-top: 0;
+}
+
+#chapter-2 .manifesto-walkthrough {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+#chapter-2 .manifesto-walkthrough .gallery {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 960px) {
+  #chapter-2 .manifesto-editorial {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "commitment"
+      "principles"
+      "guidance";
+    gap: 20px;
+    padding-bottom: 18px;
+  }
+}
