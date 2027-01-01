@@ -16,6 +16,7 @@ datasource db {
 }
 
 model User {
+  recipientEntranceChallenges RecipientEntranceChallenge[]
   fwDropGrantsReceived FrenchWardDropGrant[] @relation("FWDropRecipient")
   fwDropGrantsIssued FrenchWardDropGrant[] @relation("FWDropIssuer")
   fwDropGrantsRevoked FrenchWardDropGrant[] @relation("FWDropRevoker")
@@ -458,6 +459,8 @@ model InstrumentAccessGrant {
 }
 
 model InstrumentAuthority {
+  recipientEntranceChallenges RecipientEntranceChallenge[] @relation("RecipientEntrancePublicationAuthority")
+
   id              String                   @id @default(cuid())
   instrumentId    String
   authorityKey    String
@@ -1871,6 +1874,8 @@ model ContractInteractionLog {
 }
 
 model Session {
+  authenticationMethod SessionAuthenticationMethod @default(LEGACY)
+  recipientEntranceChallenge RecipientEntranceChallenge?
   id            String    @id @default(cuid())
   userId        String
   deviceInfo    String?
@@ -3940,6 +3945,8 @@ model InstitutionalAccessRequest {
 }
 
 model InstitutionalAccessGrant {
+  recipientEntranceChallenges RecipientEntranceChallenge[] @relation("RecipientEntranceGrant")
+
   buyerDossierLoi RepresentativeBuyerDossier? @relation("BuyerDossierLoi")
   buyerDossierItem RepresentativeBuyerDossierItem?
 
@@ -5054,4 +5061,50 @@ model DocumentInspectionEvent {
   effectiveFor DocumentInspection[] @relation("DocumentInspectionEffective")
   @@unique([inspectionId, attempt])
   @@unique([inspectionId,id])
+}
+
+enum SessionAuthenticationMethod {
+  LEGACY
+  INSTITUTIONAL_PIN
+  RECIPIENT_EMAIL_LINK
+}
+
+model RecipientEntranceChallenge {
+  institutionalGrantId String?
+  publicationAuthorityId String?
+  foundationalInvitationId String?
+  foundationalAgreementSha256 String?
+  institutionalGrant InstitutionalAccessGrant? @relation("RecipientEntranceGrant", fields: [institutionalGrantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publicationAuthority InstrumentAuthority? @relation("RecipientEntrancePublicationAuthority", fields: [publicationAuthorityId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([institutionalGrantId])
+  @@index([publicationAuthorityId])
+
+  id               String    @id @default(cuid())
+  credentialHash   String    @unique
+  policy           String
+  userId           String
+  recipientEmail   String
+  destination      String
+  issuedAt         DateTime  @default(now())
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  revokedAt        DateTime?
+  sessionId        String?   @unique
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  session          Session?  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model RecipientEntranceRequestWindow {
+  scope           String
+  subjectHash     String
+  windowStartedAt DateTime
+  requestCount    Int      @default(1)
+  expiresAt       DateTime
+
+  @@id([scope, subjectHash, windowStartedAt])
+  @@index([expiresAt])
 }

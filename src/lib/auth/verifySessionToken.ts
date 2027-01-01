@@ -1,3 +1,4 @@
+import { permitsConventionalSession } from '@/domains/auth/recipientEntrance/sessionPolicy'
 import { prisma } from '@/infrastructure/db/prisma'
 import { SIGNING_SECRET } from '@/infrastructure/env/secrets'
 import type { VerifiedSessionPayload } from '@/shared/types/auth'
@@ -11,8 +12,8 @@ export async function verifySessionToken(
   const verified = await verifySignedPersistedSession(
     token,
     SIGNING_SECRET,
-    async (tokenId) =>
-      prisma.session.findUnique({
+    async (tokenId) => {
+      const session = await prisma.session.findUnique({
         where: { tokenId },
         select: {
           id: true,
@@ -21,8 +22,21 @@ export async function verifySessionToken(
           expiresAt: true,
           invalidatedAt: true,
           endedAt: true,
+          authenticationMethod: true,
         },
-      }),
+      })
+
+      if (
+        !session ||
+        !permitsConventionalSession(
+          session.authenticationMethod,
+        )
+      ) {
+        return null
+      }
+
+      return session
+    },
   )
   return verified?.persistedSessionId ? verified : null
 }

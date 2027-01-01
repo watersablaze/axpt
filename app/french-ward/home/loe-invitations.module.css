@@ -63,3 +63,16 @@
 .creation summary.primary { padding: .65rem 1rem; font-weight: 650; }
 .correspondence { border-top: 1px solid #afc5c5; padding-top: .85rem; }
 .correspondence summary { cursor: pointer; font-weight: 650; }
+.styledMailPreview { display: block; width: 100%; min-height: 34rem; margin-block: .75rem; border: 1px solid #b4a077; background: #f5f2e8; }
+
+/* Study 09 */
+.detail,.creation { background:#f0ece3; color:#292e29; }
+.root .primary { background:#525b49; border-color:#525b49; }
+.root button[aria-pressed="true"] { background:#d4c6b0; color:#292e29; }
+
+/* Study 09.06 — consolidated material refinement */
+.root,.queue,.preview { background:#e6e0d4; color:#343832; }
+.root :is(h2,h3,p,dt,dd,span,strong,summary) { color:#343832; }
+.root button { background:#f0ece3; border-color:#898b72; color:#343832; }
+.root .primary { color:#fff; }
+.creation :is(input,select),.correspondence :is(input,textarea) { border-color:#898b72; color:#343832; }

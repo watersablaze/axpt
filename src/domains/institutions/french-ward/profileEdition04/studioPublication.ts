@@ -5,7 +5,17 @@ import { requirePublicationExecutor } from "../publicationDecision";
 import { expectedProfile04Digest, profile04CompositionDigest, profile04Edition, profile04NativePayload, profile04Reference } from "./issuedIdentity";
 import type { Prisma } from "@axpt/source-authority-join";
 
-export async function loadStudioProfile04(client: Prisma.TransactionClient = atelierPrisma) {
+export type Profile04PublicationReadClient = Pick<
+  Prisma.TransactionClient,
+  "institutionalInstrument" |
+  "instrumentEvidence" |
+  "instrumentAuthority" |
+  "domainEvent"
+>;
+
+export async function loadStudioProfile04(
+  client: Profile04PublicationReadClient = atelierPrisma,
+) {
   const instrument = await client.institutionalInstrument.findUnique({
     where: { reference: profile04Reference }, select: { id: true },
   });
@@ -13,7 +23,9 @@ export async function loadStudioProfile04(client: Prisma.TransactionClient = ate
   return getEdition(client, instrument.id, profile04Edition);
 }
 
-export async function issuedStudioProfile04(client: Prisma.TransactionClient = atelierPrisma) {
+export async function issuedStudioProfile04(
+  client: Profile04PublicationReadClient = atelierPrisma,
+) {
   const edition = await loadStudioProfile04(client);
   const publication = edition?.publication;
   if (!edition || !publication || publication.digest !== expectedProfile04Digest(edition) || !isIssued(edition)) return null;
@@ -35,7 +47,11 @@ export async function issuedStudioProfile04(client: Prisma.TransactionClient = a
       decision.streamId !== edition.version.id || approval?.digest !== publication.digest ||
       approval.decisionByUserId !== conditions.decisionByUserId || approval.evidenceReference !== conditions.evidenceReference ||
       approval.evidenceDigest !== conditions.evidenceDigest) return null;
-  return { digest: publication.digest, title: edition.instrument.title };
+  return {
+    digest: publication.digest,
+    title: edition.instrument.title,
+    authorityId: authority.id,
+  };
 }
 
 export async function prepareStudioProfile04(executorId: string) {

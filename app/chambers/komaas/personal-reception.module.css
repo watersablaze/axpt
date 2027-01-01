@@ -1,0 +1,299 @@
+/* Personal adaptation of Study 09's contained folio and material palette.
+   This surface has no institutional-expression or commercial controls. */
+.surface { background:#d4c6b0; color:#292e29; min-width:0; min-height:100svh; padding:clamp(.5rem,3vw,2rem); box-sizing:border-box; font:400 1rem/1.65 system-ui,sans-serif; }
+.folio { max-width:60rem; margin-inline:auto; background:#f0ece3; border:1px solid #b6a38a; box-sizing:border-box; min-width:0; }
+.header { background:linear-gradient(135deg,#292e29,#465248); color:#f0ece3; display:flex; justify-content:space-between; flex-wrap:wrap; gap:.4rem 1rem; padding:1rem clamp(1rem,4vw,2rem); letter-spacing:.07em; text-transform:uppercase; font-size:.75rem; }
+.navigation { display:flex; flex-wrap:wrap; gap:.4rem 1rem; padding:.65rem clamp(1rem,4vw,2rem); border-bottom:1px solid #b6a38a; }
+.navigation a { color:#292e29; min-height:2.75rem; display:inline-flex; align-items:center; text-decoration:none; border-bottom:1px solid transparent; }
+.navigation a:hover { border-color:#525b49; }
+.home,.documents,.foundation { padding:clamp(1rem,4vw,2rem); min-width:0; scroll-margin-top:1rem; overflow-wrap:anywhere; }
+.recognition { display:grid; gap:.2rem; padding:1rem 0; border-block:1px solid #b6a38a; }
+.recognition span { text-transform:uppercase; letter-spacing:.1em; font-size:.72rem; color:#525b49; }
+.recognition strong { font-size:1.25rem; font-weight:600; }
+.welcome { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:start; gap:1.5rem; padding:1.5rem 0 0; }
+.welcome h1 { font:500 clamp(1.5rem,3vw,2rem)/1.25 system-ui,sans-serif; letter-spacing:normal; margin:0 0 1rem; }
+.surface h2 { font:500 1.25rem/1.35 system-ui,sans-serif; margin:0 0 .75rem; }
+.surface h3 { font:600 1rem/1.5 system-ui,sans-serif; margin:0; }
+.surface p { margin:.5rem 0; }
+.standing { color:#525b49; font-weight:600; }
+.relationship { padding:clamp(1rem,3vw,1.5rem); background:linear-gradient(145deg,#adb6a3,#d5ddc9 48%,#eeeddf); border:1px solid #a5b09c; min-width:0; }
+.fine { font-size:.875rem; }
+.documents,.foundation { border-top:1px solid #b6a38a; }
+.documentGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.documentGrid article { background:#f5f1e7; border:1px solid #b6a38a; padding:1rem; min-width:0; }
+.documentGrid a { display:inline-flex; align-items:center; min-height:2.75rem; color:#292e29; font-weight:600; text-decoration:underline; overflow-wrap:anywhere; }
+.surface a:focus-visible,.documentNav a:focus-visible { outline:2px solid #525b49; outline-offset:3px; }
+.documentSurface { min-width:0; max-width:100%; background:#d4c6b0; color:#292e29; }
+.documentNav { display:flex; justify-content:flex-start; padding:.65rem clamp(.75rem,4vw,2rem); background:#292e29; }
+.documentNav a { color:#f0ece3; display:inline-flex; align-items:center; min-height:2.75rem; padding:.25rem; overflow-wrap:anywhere; }
+@media(max-width:44rem) {
+  .surface { padding:.5rem; }
+  .welcome,.documentGrid { grid-template-columns:minmax(0,1fr); }
+  .header { font-size:.7rem; }
+  .home,.documents,.foundation { padding:1rem; }
+  .navigation { gap:.35rem .85rem; }
+}
+
+
+/* FI.19F.2 — narrow-screen personal Chamber only.
+   Native Study 09 desktop, shared Shell, institution and commercial views are unchanged. */
+@media (max-width: 720px) {
+  .personalChamber {
+    height: auto;
+    min-height: 100dvh;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+  }
+  .personalChamber :global([data-chamber-shell]) {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  /* Separate AXPT brand from the two identity anchors. */
+  .personalChamber :global([data-chamber-shell]) > header {
+    position: relative;
+    height: auto;
+    min-width: 0;
+  }
+  .personalChamber :global([data-chamber-shell]) > header > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    justify-items: stretch;
+    gap: .65rem .85rem;
+    height: auto;
+    padding: .85rem 1rem;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .personalChamber :global([data-chamber-shell]) > header > div:first-child > div:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    gap: .5rem;
+    padding: 0 0 .45rem;
+    border-bottom: 1px solid rgba(231, 237, 224, .22);
+  }
+  .personalChamber :global([data-chamber-shell]) > header > div:first-child > div:first-child img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    flex: 0 0 30px;
+  }
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Authenticated account"]),
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Represented institutional context"]) {
+    display: block;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    align-self: start;
+    overflow-wrap: break-word;
+    word-break: normal;
+    white-space: normal;
+  }
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Authenticated account"]) > *,
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Represented institutional context"]) > *,
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Represented institutional context"]) > div > * {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+  }
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Authenticated account"]) strong,
+  .personalChamber :global([data-chamber-shell]) :global([aria-label="Represented institutional context"]) strong {
+    font-size: .9rem;
+    font-weight: 650;
+  }
+  .personalChamber :global([data-chamber-shell]) > header > div:nth-child(2) {
+    min-width: 0;
+    height: auto;
+    padding: .5rem 1rem;
+    flex-wrap: wrap;
+    gap: .35rem;
+  }
+  .personalChamber :global([aria-label="Chamber navigation path"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    white-space: normal;
+    row-gap: .2rem;
+  }
+
+  /* One reading flow: Chamber name, section tabs, compact documentary rail, working stage. */
+  .personalChamber :global([data-chamber-grid]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+  }
+  .personalChamber :global([data-chamber-directory]) {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: .9rem 1rem .65rem;
+    margin: 0;
+    overflow: visible;
+    gap: .6rem;
+    border-right: 0;
+    border-bottom: 1px solid #b6a38a;
+    background: #f0ece3;
+    color: #292e29;
+  }
+  .personalChamber :global([data-chamber-directory]) > div:first-child {
+    margin: 0;
+    padding: 0;
+  }
+  .personalChamber :global([data-chamber-directory]) h1 {
+    margin: .2rem 0 .35rem;
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+  .personalChamber :global([aria-label="Chamber sections"]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+  }
+  .personalChamber :global([aria-label="Chamber sections"]) button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .4rem .25rem;
+    text-align: center;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  /* Preserve both real document links, compact their guidance into adjacent rails. */
+  .personalChamber .mobileVoice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: .2rem .75rem;
+    align-items: start;
+    margin: .55rem 0 0;
+    padding: .65rem 0 .2rem;
+    border-top: 1px solid #b6a38a;
+    min-width: 0;
+  }
+  .personalChamber .mobileVoice > h2 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    font-size: .9rem;
+    line-height: 1.35;
+  }
+  .personalChamber .mobileVoice > h2 svg { flex: 0 0 16px; width: 16px; height: 16px; }
+  .personalChamber .mobileVoice > p { display: none; }
+  .personalChamber .mobileVoice > button {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .personalChamber .mobileVoice > a {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .personalChamber .mobileFoundation {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 0 0 .65rem;
+    margin: 0;
+    border-top: 0;
+    border-left: 1px solid #b6a38a;
+    align-self: stretch;
+  }
+  .personalChamber .mobileFoundation > p {
+    margin: 0 0 .2rem;
+    line-height: 1.35;
+  }
+  .personalChamber .mobileFoundation > p:nth-child(3) { display: none; }
+  .personalChamber .mobileFoundation strong { display: block; font-size: .8rem; line-height: 1.35; }
+  .personalChamber .mobileVoice button,
+  .personalChamber .mobileVoice a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 0;
+    margin: 0;
+    padding: .2rem 0;
+    font-size: .8rem;
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .personalChamber :global([data-chamber-directory]) > div:last-child {
+    min-height: 0;
+    height: auto;
+    padding: .3rem 0 0;
+    margin: 0;
+    font-size: .72rem;
+    line-height: 1.4;
+  }
+  .personalChamber :global([data-chamber-directory]) > div:last-child p { margin: .2rem 0 0; }
+
+  /* Prevent nested desktop scroll regions and empty sidebar height on mobile. */
+  .personalChamber :global([data-chamber-stage-column]) {
+    position: static;
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    background: #f4f1e9;
+  }
+  .personalChamber :global([data-chamber-stage-column]) > div:first-child {
+    padding: .5rem 1rem;
+    min-height: 0;
+    height: auto;
+    background: #f4f1e9;
+  }
+  .personalChamber :global([data-chamber-stage]) {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding: .85rem 1rem 1.2rem;
+    background: #f4f1e9;
+  }
+  .personalChamber :global([data-chamber-stage]) > div { min-width: 0; }
+  .personalChamber :global([data-chamber-stage]) button { min-height: 44px; max-width: 100%; }
+  .personalChamber :global([data-chamber-inspector])[hidden] { display: none; }
+}
