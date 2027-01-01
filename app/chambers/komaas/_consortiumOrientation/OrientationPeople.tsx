@@ -31,7 +31,7 @@ const people = [
   },
   {
     name: "Ma’yá Siobhán Redding",
-    role: "System Architect · AXPT · Digital Infrastructure Administrator",
+    role: "AXPT Founder · System Architect · Digital Infrastructure Administrator",
     practice: "Establishes the common operational architecture, maintaining documentary continuity, accountability and authorized coordination.",
     icon: "architecture",
   },
